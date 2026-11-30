@@ -4,6 +4,8 @@
 
 # Izanagi
 
+*[English version](README.en.md)*
+
 Plugin Claude Code qui pose le cadre de travail d'un projet, conduit chaque changement de l'idée à la PR fusionnée, et applique ses règles par des hooks.
 
 Concrètement, Izanagi fait trois choses :
@@ -118,16 +120,10 @@ La 1.0 se reçoit sur Rust. TypeScript et Python gardent leur gabarit complet, t
 
 ## Contribuer
 
-Izanagi n'a pas de jalons. Chaque changement passe par une PR, relue par `/izanagi:jalon convergente`. La version suit semver dans `.claude-plugin/plugin.json`, avec un tag `vX.Y.Z` par version. Depuis un clone local, `claude --plugin-dir <clone>` charge le plugin en place, et `/reload-plugins` prend une modification en compte. Avant de pousser :
+Une question ou une idée va dans les [Discussions](https://github.com/Alextradus/izanagi/discussions). Un bug ou un retour tiré d'un flux va dans une issue, avec l'un des deux modèles. Pour proposer un changement, lis [CONTRIBUTING.md](CONTRIBUTING.md) : il décrit le chargement du plugin depuis un clone, les tests à lancer et la forme d'une PR.
 
-```bash
-claude plugin validate .
-```
+## Licence
 
-```bash
-bash tests/install.sh && bash tests/check-contract.sh && bash tests/skills.sh && bash tests/state.sh && bash tests/hooks.sh && bash tests/risk.sh && bash tests/tools.sh
-```
+Izanagi est distribué sous la licence GNU GPL, version 3 ou ultérieure ([LICENSE](LICENSE)). Une version modifiée que tu redistribues reste sous cette licence.
 
-`tests/skills.sh` contrôle la structure du plugin : les dix-huit skills, les cinq sous-agents, les outils des relecteurs et l'absence de renvoi à un skill externe obligatoire. `tests/state.sh` teste `scripts/state.sh`, `tests/hooks.sh` les quatre hooks, `tests/risk.sh` le calcul du niveau de risque, et `tests/tools.sh` les migrations, `status.sh`, `doctor.sh`, `refus.sh`, `mutation.sh`, `historique.sh`, `attendre-ci.sh` et la recherche de secrets de `check.sh`. Ce dernier prend plus de dix minutes sous Windows.
-
-Les skills et les sous-agents dérivent des skills de Matt Pocock et de Superpowers, tous deux sous licence MIT. `NOTICE` cite les deux sources.
+Les skills et les sous-agents dérivent des skills de Matt Pocock et de Superpowers, tous deux sous licence MIT. `NOTICE` cite les deux sources et leur licence.

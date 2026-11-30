@@ -1,5 +1,8 @@
 Izanagi
 
+Izanagi est distribué sous la licence GNU GPL, version 3 ou ultérieure, dont le
+texte est dans LICENSE.
+
 Les skills et les sous-agents d'Izanagi dérivent de deux projets publiés sous
 licence MIT. Leurs textes ont été réécrits en français et réduits à ce que les
 flux d'Izanagi utilisent.

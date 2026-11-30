@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Question ou idée
+    url: https://github.com/Alextradus/izanagi/discussions
+    about: Pour une question sur l'usage du plugin ou une idée encore floue, ouvre une discussion plutôt qu'une issue.
