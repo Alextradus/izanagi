@@ -6,6 +6,8 @@
   "author": {
     "name": "Alextradus"
   },
+  "homepage": "https://github.com/Alextradus/izanagi",
   "repository": "https://github.com/Alextradus/izanagi",
-  "keywords": ["workflow", "jalon", "revue", "harnais"]
+  "license": "GPL-3.0-or-later",
+  "keywords": ["workflow", "jalon", "revue", "harnais", "tdd", "code-review", "milestone"]
 }
