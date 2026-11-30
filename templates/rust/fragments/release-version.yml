@@ -3,7 +3,7 @@
       # dernier `@` ou `#`. La commande demande le Cargo.lock commité (lu le
       # 2026-11-20 sur https://doc.rust-lang.org/cargo/commands/cargo-pkgid.html,
       # forme essayée avec cargo le même jour).
-      - name: Version de {{composant}}
+      - name: Version de {{component}}
         id: version
         working-directory: {{chemin}}
         shell: bash

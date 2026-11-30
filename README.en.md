@@ -8,7 +8,7 @@
 
 A Claude Code plugin that sets up a project's working framework, drives each change from the idea to the merged pull request, and enforces its rules with hooks.
 
-**Language.** Izanagi is written in French. Its skills, its reviewers and the conversation during a flow are in French, and so is the [guide](docs/guide/README.md). A project's public texts, the changelog and the release notes, can be in English: set `langue_publique=en` in `.izanagi/config.env`.
+**Language.** Izanagi is written in French. Its skills, its reviewers and the conversation during a flow are in French, and so is the [guide](docs/guide/README.md). A project's public texts, the changelog and the release notes, can be in English: set `language=en` in `.izanagi/config.env`.
 
 Izanagi does three things:
 
@@ -57,7 +57,7 @@ flowchart TD
     Q -->|"a small change"| T["/izanagi:task<br/>short framing, tested code,<br/>review, PR"]
     Q -->|"a bug"| F["/izanagi:fix<br/>red test, fix,<br/>review, PR"]
 
-    subgraph J["/izanagi:jalon"]
+    subgraph J["/izanagi:milestone"]
         J1["Framing"] --> J2["Plan in slices"]
         J2 --> J3["Slices<br/>tested code, review, PR, your test"]
         J3 --> J4["Milestone review"]
@@ -86,12 +86,12 @@ Each change gets a risk level (low, normal or high), which sets the depth of the
 | Command | What it does |
 |---|---|
 | `/izanagi:init` | sets up the framework of a project, in an empty folder or an existing project |
-| `/izanagi:jalon [phase]` | drives a milestone: framing, plan, slices, milestone review, test, closing. `/izanagi:jalon convergente` runs the review alone, for a pull request outside any flow |
+| `/izanagi:milestone [phase]` | drives a milestone: framing, plan, slices, milestone review, test, closing. `/izanagi:milestone convergent` runs the review alone, for a pull request outside any flow |
 | `/izanagi:task [issue]` | drives a small change, from the issue to the pull request, with no spec or plan. If the change is too big, it stops and suggests a milestone |
 | `/izanagi:fix [issue]` | drives a fix: the cause proven by a red test, then the fix, the review and the pull request. Started during a milestone, it branches from it and returns to it |
 | `/izanagi:retro [branch]` | draws the lessons of a flow (journal, reviews, hook refusals, git history) and suggests one rule per lesson |
 | `/izanagi:grilling [topic]` | questions you in rounds about a plan or a decision, until every point is settled |
-| `/izanagi:contribuer [language]` | proposes to the plugin, as a pull request, the language rules that the retrospective judged general |
+| `/izanagi:contribute [language]` | proposes to the plugin, as a pull request, the language rules that the retrospective judged general |
 | `/izanagi:upgrade` | updates the framework of a project already set up, as a pull request |
 | `/izanagi:status` | lists the open flows, with their phase, slice and review round |
 | `/izanagi:doctor` | checks the machine and the framework, and suggests a fix for each gap |

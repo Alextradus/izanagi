@@ -7,7 +7,7 @@ Izanagi accepte les retours, les corrections et les propositions. Le plugin et s
 - **Une question, une idée encore floue** : les [Discussions](https://github.com/Alextradus/izanagi/discussions).
 - **Un bug** : une issue avec le modèle « Bug ». Donne la version du plugin, la commande lancée, ce que tu attendais et ce que tu as vu.
 - **Un retour tiré d'un flux** : une issue avec le modèle « Retour de flux ». C'est ce que `/izanagi:retro` rédige quand une leçon concerne le plugin : un constat, une preuve tirée du journal, une piste. La preuve ne cite ni le nom du projet, ni ses chemins, ni son code.
-- **Une règle de langage** que la rétrospective a jugée générale : `/izanagi:contribuer <langage>` ouvre la PR pour toi.
+- **Une règle de langage** que la rétrospective a jugée générale : `/izanagi:contribute <langage>` ouvre la PR pour toi.
 
 ## Préparer un clone
 
@@ -21,7 +21,7 @@ claude --plugin-dir <clone>
 
 ## Faire un changement
 
-Izanagi n'a pas de jalons. Chaque changement passe par une branche et une PR vers `main`. La PR est relue par `/izanagi:jalon convergente`.
+Izanagi n'a pas de jalons. Chaque changement passe par une branche et une PR vers `main`. La PR est relue par `/izanagi:milestone convergent`.
 
 - **Commits.** Le titre suit la forme `type: phrase en français`. Les types en usage sont `feat`, `fix`, `docs`, `test`, `refactor` et `chore`.
 - **PR.** Le corps suit les quatre titres du modèle : Quoi, Pourquoi, Vérification, Risque. La section Pourquoi lie l'issue traitée (`Closes #N`).
@@ -41,7 +41,7 @@ bash tests/install.sh && bash tests/check-contract.sh && bash tests/skills.sh &&
 - `tests/state.sh` teste `scripts/state.sh`.
 - `tests/hooks.sh` teste les quatre hooks.
 - `tests/risk.sh` teste le calcul du niveau de risque.
-- `tests/tools.sh` teste les migrations, `status.sh`, `doctor.sh`, `refus.sh`, `mutation.sh`, `historique.sh`, `attendre-ci.sh` et la recherche de secrets de `check.sh`. Sous Windows, il prend plus de dix minutes.
+- `tests/tools.sh` teste les migrations, `status.sh`, `doctor.sh`, `refusals.sh`, `mutation.sh`, `history.sh`, `wait-ci.sh` et la recherche de secrets de `check.sh`. Sous Windows, il prend plus de dix minutes.
 
 Colle dans la section Vérification de la PR ce que ces commandes ont rendu. Si un test est sauté, par exemple parce que `gitleaks` manque sur ton poste, dis-le.
 

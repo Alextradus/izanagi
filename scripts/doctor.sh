@@ -70,7 +70,7 @@ for pile in $piles; do
   esac
 done
 
-# Navigateurs Playwright et outils de mutation. `navigateur` et `mutation` se lisent
+# Navigateurs Playwright et outils de mutation. `browser` et `mutation` se lisent
 # dans config.env ; une clé absente vaut `non`, sans contrôle ni écart.
 # Faits lus le 2026-11-19 :
 # - Playwright télécharge ses navigateurs dans `%USERPROFILE%\AppData\Local\ms-playwright`
@@ -91,7 +91,7 @@ cache_present() { # cache_present <dossier> : un chromium-* s'y trouve (préfixe
 }
 couche_fonctionnelle=0
 [[ -f $harness ]] && grep -qE '^- couche : [^|]*\| *fonctionnelle *\|' "$harness" && couche_fonctionnelle=1
-if [[ $couche_fonctionnelle -eq 1 && $(kv_get "$config" navigateur 2>/dev/null || true) == oui ]]; then
+if [[ $couche_fonctionnelle -eq 1 && $(kv_get "$config" browser 2>/dev/null || true) == yes ]]; then
   cache_poste="${PLAYWRIGHT_BROWSERS_PATH:-}"
   if [[ -z $cache_poste ]]; then
     case "$(uname -s)" in
@@ -119,7 +119,7 @@ if [[ $couche_fonctionnelle -eq 1 && $(kv_get "$config" navigateur 2>/dev/null |
   esac
 fi
 
-if [[ -f $harness && $(kv_get "$config" mutation 2>/dev/null || true) == oui ]]; then
+if [[ -f $harness && $(kv_get "$config" mutation 2>/dev/null || true) == yes ]]; then
   while IFS='|' read -r nom chemin pile _; do
     nom="$(trim "${nom#- composant :}")"
     chemin="$(trim "$chemin")"
@@ -175,8 +175,8 @@ if [[ -f $config ]]; then
     ligne="${ligne%$'\r'}"
     [[ $ligne =~ $re_gabarit ]] || continue
     cle="${BASH_REMATCH[1]}"
-    # `chemins_sensibles` peut rester vide : la ligne doit seulement exister.
-    if [[ $cle == chemins_sensibles ]]; then
+    # `sensitive_paths` peut rester vide : la ligne doit seulement exister.
+    if [[ $cle == sensitive_paths ]]; then
       kv_get "$config" "$cle" >/dev/null || manquantes+="${manquantes:+, }$cle"
       continue
     fi
@@ -195,13 +195,13 @@ if [[ -f $config ]]; then
 
   for cle in hook_push hook_verification; do
     valeur="$(kv_get "$config" "$cle" || true)"
-    if [[ $valeur == bloque ]]; then ok "$cle"; else ecart "$cle" "en avertissement (${valeur:-absent})"; fi
+    if [[ $valeur == block ]]; then ok "$cle"; else ecart "$cle" "en avertissement (${valeur:-absent})"; fi
   done
-  valeur="$(kv_get "$config" hook_destructif || true)"
-  if [[ $valeur == demande || $valeur == bloque ]]; then
-    ok hook_destructif
+  valeur="$(kv_get "$config" hook_destructive || true)"
+  if [[ $valeur == ask || $valeur == block ]]; then
+    ok hook_destructive
   else
-    ecart hook_destructif "en avertissement (${valeur:-absent})"
+    ecart hook_destructive "en avertissement (${valeur:-absent})"
   fi
 else
   ecart "config.env" "absent : lance /izanagi:upgrade"
@@ -249,12 +249,12 @@ fi
 # Cohérence de l'état avec git : git l'emporte, ce contrôle signale l'écart.
 etat="$cible/.izanagi/state.env"
 branche="$(git -C "$cible" rev-parse --abbrev-ref HEAD 2>/dev/null || true)"
-principale="$(kv_get "$config" branche || true)"
+principale="$(kv_get "$config" branch || true)"
 if [[ -f $etat ]]; then
-  flux="$(kv_get "$etat" flux || true)"
-  nom="$(kv_get "$etat" nom || true)"
+  flux="$(kv_get "$etat" flow || true)"
+  nom="$(kv_get "$etat" name || true)"
   plan="$(kv_get "$etat" plan || true)"
-  correctif="$(kv_get "$etat" correctif || true)"
+  correctif="$(kv_get "$etat" fix || true)"
   re_tranche="^$flux/$nom(-t[0-9]+)?\$"
   if [[ $branche == "$principale" ]]; then
     ecart "état" "state.env sur la branche principale, qui n'en porte jamais"

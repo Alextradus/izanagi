@@ -1,6 +1,6 @@
 ---
 name: retro
-description: Conduire la rétrospective d'un flux Izanagi (jalon, task, fix) et transformer ce qu'il a coûté en règles du projet, ou en brouillons d'issue pour le plugin. À lancer quand l'utilisateur le demande par /izanagi:retro, depuis la clôture de izanagi:jalon, ou depuis la question de clôture de izanagi:task et izanagi:fix.
+description: Conduire la rétrospective d'un flux Izanagi (jalon, task, fix) et transformer ce qu'il a coûté en règles du projet, ou en brouillons d'issue pour le plugin. À lancer quand l'utilisateur le demande par /izanagi:retro, depuis la clôture de izanagi:milestone, ou depuis la question de clôture de izanagi:task et izanagi:fix.
 argument-hint: "[branche du flux]"
 ---
 
@@ -31,8 +31,8 @@ Lis, et rien d'autre :
 - le journal du flux : lignes de tâches, tours de revue, `Décision :`, constats écartés, retours de test ;
 - les lignes `Correction : ` du journal, chacune une reprise de l'utilisateur ;
 - les rapports de revue du dossier du plan, quand il existe ;
-- les refus des hooks pour cette branche : `bash "${CLAUDE_PLUGIN_ROOT}/scripts/refus.sh" <branche>`. Chaque ligne a la forme `<date>|<branche>|<hook>|<motif>` ;
-- l'historique git de la branche : `bash "${CLAUDE_PLUGIN_ROOT}/scripts/historique.sh" <branche>`, qui compte ses commits par type, avec à part les commits de suivi `chore(izanagi)` (journal et état). Pour un correctif né d'un jalon, passe la branche du jalon en second argument. Lis ensuite les titres eux-mêmes (`git log --no-merges --format=%s <branche principale>..<branche>`) : une suite de `fix` sur le même fichier après une revue, un `revert`, un commit qui défait le précédent.
+- les refus des hooks pour cette branche : `bash "${CLAUDE_PLUGIN_ROOT}/scripts/refusals.sh" <branche>`. Chaque ligne a la forme `<date>|<branche>|<hook>|<motif>` ;
+- l'historique git de la branche : `bash "${CLAUDE_PLUGIN_ROOT}/scripts/history.sh" <branche>`, qui compte ses commits par type, avec à part les commits de suivi `chore(izanagi)` (journal et état). Pour un correctif né d'un jalon, passe la branche du jalon en second argument. Lis ensuite les titres eux-mêmes (`git log --no-merges --format=%s <branche principale>..<branche>`) : une suite de `fix` sur le même fichier après une revue, un `revert`, un commit qui défait le précédent.
 
 Le journal ne dit que ce que le flux y a écrit. L'historique montre ce qu'il n'y écrit pas : le bruit des commits de suivi, les reprises, les allers-retours.
 
@@ -51,7 +51,7 @@ Un incident isolé, déjà corrigé, sans règle à en tirer, n'est pas une leç
 
 Pour chaque leçon, donne à l'utilisateur, en une ligne chacun :
 
-1. le constat et sa preuve, tirée du journal ou de `refus.log` ;
+1. le constat et sa preuve, tirée du journal ou de `refusals.log` ;
 2. son classement : **projet**, si la leçon tient à ce dépôt, ou **harnais**, si elle tient à un skill, un sous-agent ou un hook d'Izanagi ;
 3. pour une leçon projet, le fichier cible et la ligne exacte à ajouter.
 
@@ -62,15 +62,15 @@ Pour chaque leçon, donne à l'utilisateur, en une ligne chacun :
 | règle de code d'un langage, valable hors de ce projet | `docs/standards/<langage>.md`, sous `## À proposer au plugin` |
 | consigne de conduite de l'agent | `CLAUDE.md` |
 | connaissance du domaine | `CONTEXT.md`, ou `docs/agents/domain.md` |
-| chemin qui devrait relever le niveau de risque | clé `chemins_sensibles` de `.izanagi/config.env` |
+| chemin qui devrait relever le niveau de risque | clé `sensitive_paths` de `.izanagi/config.env` |
 
 Le projet n'a pas de fichier « leçons » à part. Une règle de code ne porte que sur un jugement qu'aucun outil ne vérifie : une leçon qu'une lint attraperait devient une proposition de lint, pas une règle.
 
 ## 4. Appliquer les leçons projet
 
-L'utilisateur accepte, modifie ou écarte chaque ligne. Écris les lignes acceptées, telles qu'il les a validées. Un motif de `chemins_sensibles` ne s'écrit qu'avec son accord explicite, puisqu'il change le niveau de risque des flux suivants.
+L'utilisateur accepte, modifie ou écarte chaque ligne. Écris les lignes acceptées, telles qu'il les a validées. Un motif de `sensitive_paths` ne s'écrit qu'avec son accord explicite, puisqu'il change le niveau de risque des flux suivants.
 
-Commite les ajouts sur la branche du flux, avant la fusion : `docs(izanagi): leçons de <flux> <nom>`. Puis vide les refus traités : `bash "${CLAUDE_PLUGIN_ROOT}/scripts/refus.sh" <branche> --vider`.
+Commite les ajouts sur la branche du flux, avant la fusion : `docs(izanagi): leçons de <flux> <nom>`. Puis vide les refus traités : `bash "${CLAUDE_PLUGIN_ROOT}/scripts/refusals.sh" <branche> --vider`.
 
 Fin : chaque leçon projet est écrite, modifiée ou écartée, et le commit est sur la branche du flux.
 
@@ -80,7 +80,7 @@ Chaque leçon harnais devient un brouillon d'issue pour le dépôt d'Izanagi :
 
 - un titre qui nomme le skill, le sous-agent ou le hook ;
 - le constat, en deux ou trois phrases ;
-- la preuve, tirée du journal, sans nom de projet, sans chemin du projet ni du poste et sans extrait de son code. Les motifs de `refus.log` contiennent souvent des chemins absolus (`rm -rf /c/Users/…`) : remplace-les par un chemin neutre.
+- la preuve, tirée du journal, sans nom de projet, sans chemin du projet ni du poste et sans extrait de son code. Les motifs de `refusals.log` contiennent souvent des chemins absolus (`rm -rf /c/Users/…`) : remplace-les par un chemin neutre.
 
 Montre le brouillon à l'utilisateur. Sur son accord explicite, et seulement alors, ouvre-le :
 
@@ -92,4 +92,4 @@ gh issue create --repo <dépôt> --title "$(cat <fichier du titre>)" --body-file
 
 ## 6. Rendre compte
 
-Donne à l'utilisateur, en quelques lignes : la part des commits `chore(izanagi)` de la branche, même sous le quart, les règles écrites et leurs fichiers, les leçons écartées, les issues ouvertes et leurs liens. Si une section `## À proposer au plugin` n'est pas vide, dis-le : ces règles attendent d'être proposées au plugin par `/izanagi:contribuer <langage>`, que seul l'utilisateur lance.
+Donne à l'utilisateur, en quelques lignes : la part des commits `chore(izanagi)` de la branche, même sous le quart, les règles écrites et leurs fichiers, les leçons écartées, les issues ouvertes et leurs liens. Si une section `## À proposer au plugin` n'est pas vide, dis-le : ces règles attendent d'être proposées au plugin par `/izanagi:contribute <langage>`, que seul l'utilisateur lance.

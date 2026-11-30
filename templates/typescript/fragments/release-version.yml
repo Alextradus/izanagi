@@ -1,6 +1,6 @@
       # Node est installé sur les runners Ubuntu de GitHub : la lecture du
       # package.json n'a pas besoin de setup-node.
-      - name: Version de {{composant}}
+      - name: Version de {{component}}
         id: version
         working-directory: {{chemin}}
         shell: bash

@@ -4,8 +4,8 @@
   # `uv build` écrit dans dist/ ; `uv publish` n'a besoin d'aucun identifiant
   # depuis GitHub Actions quand le job porte `id-token: write` (lu le 2026-11-20
   # sur https://docs.astral.sh/uv/guides/package/).
-  publier-{{composant}}:
-    name: publication de {{composant}} sur PyPI
+  publier-{{component}}:
+    name: publication de {{component}} sur PyPI
     needs: verifier
     runs-on: ubuntu-latest
     permissions:
@@ -17,7 +17,7 @@
           ref: ${{ github.ref }}
           persist-credentials: false
       - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
-      - name: Publication de {{composant}}
+      - name: Publication de {{component}}
         working-directory: {{chemin}}
         shell: bash
         run: |

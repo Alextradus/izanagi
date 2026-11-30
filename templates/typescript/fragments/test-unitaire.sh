@@ -1,4 +1,4 @@
-    echo "-- {{composant}} : unitaire"
+    echo "-- {{component}} : unitaire"
     # Fait Vitest, lu le 2026-11-19 : `test.projects` déclare plusieurs projets
     # nommés dans une configuration, et `--project <nom>` n'en lance qu'un.
     # https://vitest.dev/guide/projects

@@ -1,6 +1,6 @@
-      # À ÉCRIRE : lecture de la version de {{composant}} ({{pile}}), écrite dans
+      # À ÉCRIRE : lecture de la version de {{component}} ({{pile}}), écrite dans
       # `$GITHUB_OUTPUT` sous la forme `version=X.Y.Z`.
-      - name: Version de {{composant}}
+      - name: Version de {{component}}
         id: version
         working-directory: {{chemin}}
         shell: bash

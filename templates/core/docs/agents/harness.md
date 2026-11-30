@@ -3,8 +3,8 @@
 Le contrat de vérification de ce projet. Le script `check-contract.sh` du plugin Izanagi, que lance `/izanagi:init`, compare ce fichier à `scripts/check.sh`, à la CI et à `scripts/dev.sh`.
 
 - **Type** : {{type}}.
-- **Systèmes cibles** : {{systemes}}.
-- **Test manuel** : `{{test_manuel}}`.
+- **Systèmes cibles** : {{systems}}.
+- **Test manuel** : `{{manual_test}}`.
 - **Déploiement** : {{deploiement_ligne}}
 
 ## Composants
@@ -15,7 +15,7 @@ Le contrat de vérification de ce projet. Le script `check-contract.sh` du plugi
 
 ## Couches de test
 
-`scripts/check.sh` lance les couches unitaire et intégration de chaque composant. `scripts/check.sh --complet` lance en plus les couches fonctionnelles, puis l'entrée fonctionnelle du projet.
+`scripts/check.sh` lance les couches unitaire et intégration de chaque composant. `scripts/check.sh --full` lance en plus les couches fonctionnelles, puis l'entrée fonctionnelle du projet.
 
 {{tableau_couches}}
 

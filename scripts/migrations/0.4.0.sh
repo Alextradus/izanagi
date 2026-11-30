@@ -24,6 +24,37 @@ fi
 cible="$(cd "$1" && pwd)"
 gabarits="$izanagi_lib_dir/../templates/core/.izanagi"
 jalon="$cible/docs/agents/jalon.md"
+
+# Gabarit de config.env avec les clés d'avant la 0.10. Les migrations suivantes
+# lisent et écrivent ces clés, et la migration 0.10.0 les renomme : le gabarit
+# actuel, en clés anglaises, ne sert pas ici.
+gabarit_config_09() {
+  cat <<'FIN'
+# Réglages de ce projet, lus par les flux et les hooks d'Izanagi.
+# Une valeur par ligne, clé=valeur. Change une valeur ici, jamais dans un skill.
+izanagi_version={{izanagi_version}}
+projet={{projet}}
+spec={{spec}}
+decisions={{decisions}}
+plans={{plans}}
+branche={{branche}}
+verification={{verification}}
+test_manuel={{test_manuel}}
+lieu_test={{lieu_test}}
+taille_tranche={{taille_tranche}}
+chemins_sensibles={{chemins_sensibles}}
+fichier_version={{fichier_version}}
+vault={{vault}}
+hook_push={{hook_push}}
+hook_verification={{hook_verification}}
+hook_destructif={{hook_destructif}}
+navigateur={{navigateur}}
+mutation={{mutation}}
+mutation_delai={{mutation_delai}}
+langue_publique={{langue_publique}}
+version_composant={{version_composant}}
+FIN
+}
 config="$cible/.izanagi/config.env"
 
 actions=0
@@ -126,7 +157,7 @@ if [[ ! -f $config && -f $jalon ]]; then
     else
       printf '%s\n' "$ligne"
     fi
-  done <"$gabarits/config.env" >"$config"
+  done < <(gabarit_config_09) >"$config"
   dire "écrit      .izanagi/config.env"
   # Forme qui passe sous `set -u` avec un tableau vide, avant bash 4.4.
   for cle in ${a_completer[@]+"${a_completer[@]}"}; do

@@ -88,8 +88,8 @@ if [[ -f $projet/$check ]]; then
   fi
   # Règle 9 : la recherche de secrets.
   grep -qF 'gitleaks git' "$projet/$check" || ecart "$check" "ne lance pas la recherche de secrets (gitleaks git)"
-  # Règle 11 : --complet, avec la même recherche que la règle 3.
-  grep -qE -- "(^|[|[:space:]])[\"']?--complet[\"']?[|)]" "$projet/$check" || ecart "$check" "ne gère pas --complet"
+  # Règle 11 : --full, avec la même recherche que la règle 3.
+  grep -qE -- "(^|[|[:space:]])[\"']?--full[\"']?[|)]" "$projet/$check" || ecart "$check" "ne gère pas --full"
   # Règle 10 : une étape par couche déclarée dans harness.md. Seuls les deux
   # premiers champs comptent, la commande peut contenir n'importe quel texte.
   while IFS= read -r ligne; do
@@ -136,14 +136,14 @@ for f in "$check" "$ci" "$dev"; do
   fi
 done
 
-# Règle 7 : la CI lance check.sh --host --complet, sur les systèmes de
+# Règle 7 : la CI lance check.sh --host --full, sur les systèmes de
 # harness.md. La commande occupe seule sa ligne, après `run:` ou dans un bloc
 # `run: |` : la ligne du job couverture, préfixée par IZANAGI_COUVERTURE=1,
 # ne compte pas.
 if [[ -f $projet/$ci ]]; then
   sans_commentaires "$projet/$ci" |
-    grep -qE '^[[:space:]]*(-[[:space:]]*)?(run:[[:space:]]*)?bash scripts/check\.sh --host --complet[[:space:]]*$' ||
-    ecart "$ci" "ne lance pas bash scripts/check.sh --host --complet"
+    grep -qE '^[[:space:]]*(-[[:space:]]*)?(run:[[:space:]]*)?bash scripts/check\.sh --host --full[[:space:]]*$' ||
+    ecart "$ci" "ne lance pas bash scripts/check.sh --host --full"
   attendu=""
   IFS=',' read -r -a liste <<<"$systemes"
   for s in "${liste[@]}"; do

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Attend la fin des checks d'une PR avant que le flux propose sa fusion.
 #
-#   attendre-ci.sh <pr> [--delai <minutes>]
+#   wait-ci.sh <pr> [--delai <minutes>]
 #
 # Juste après un push, GitHub n'a pas encore enregistré les checks du nouveau commit,
 # et `gh pr checks` répond « no checks reported ». Le script attend donc qu'ils
@@ -25,10 +25,10 @@ refuse() {
   exit 2
 }
 
-[[ $# -eq 1 || ($# -eq 3 && $2 == --delai) ]] || refuse "usage : attendre-ci.sh <pr> [--delai <minutes>]"
+[[ $# -eq 1 || ($# -eq 3 && $2 == --delai) ]] || refuse "usage : wait-ci.sh <pr> [--delai <minutes>]"
 pr=$1
 delai_min=${3:-30}
-[[ $delai_min =~ ^[0-9]+$ ]] || refuse "attendre-ci.sh : délai invalide : $delai_min"
+[[ $delai_min =~ ^[0-9]+$ ]] || refuse "wait-ci.sh : délai invalide : $delai_min"
 pause=${IZANAGI_CI_PAUSE:-15}
 apparition=${IZANAGI_CI_APPARITION:-180}
 delai=$((delai_min * 60))
@@ -45,7 +45,7 @@ lire() {
   if [[ $code -eq 0 || $sortie == *"no checks reported"* ]]; then
     return 1
   fi
-  echo "attendre-ci.sh : gh pr checks a échoué ($code) : $sortie" >&2
+  echo "wait-ci.sh : gh pr checks a échoué ($code) : $sortie" >&2
   exit 2
 }
 

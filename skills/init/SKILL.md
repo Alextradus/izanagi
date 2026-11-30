@@ -28,10 +28,10 @@ Fin : tu annonces le cas en une ligne.
 
 ## 2. Réunir les réponses
 
-Une valeur donnée en argument de `/izanagi:init` (`type=cli`, `vault=non`) vaut réponse : ne pose pas sa question.
+Une valeur donnée en argument de `/izanagi:init` (`type=cli`, `vault=no`) vaut réponse : ne pose pas sa question.
 
 - **Dossier vide.** Mène l'entretien de `references/interview.md` : deux appels à AskUserQuestion au plus, sans reposer une question déjà réglée par le message de l'utilisateur.
-- **Projet existant.** Détecte les composants (voir plus bas). Pose en un seul appel à AskUserQuestion le type d'application, la spec, le test manuel avec son lieu, le vault et la langue publique. Pour le type `api` ou `web-frontend`, ajoute la commande de déploiement (« à préciser » si l'utilisateur ne la connaît pas). Avec plusieurs composants, ajoute celui qui porte la version du projet. Chaque question a sa valeur proposée en premier : la fiche du type le plus probable pour le type, le test manuel et le lieu ; `docs/specs/<date>-<projet>-design.md` pour la spec, chemin où `izanagi:brainstorming` l'écrira ; `non` pour le vault, `fr` pour la langue publique, le premier composant pour la version. Les systèmes cibles viennent de `.github/workflows/ci.yml` s'il existe, sinon ils valent `linux,windows`.
+- **Projet existant.** Détecte les composants (voir plus bas). Pose en un seul appel à AskUserQuestion le type d'application, la spec, le test manuel avec son lieu, le vault et la langue (`language`). Pour le type `api` ou `web-frontend`, ajoute la commande de déploiement (« à préciser » si l'utilisateur ne la connaît pas). Avec plusieurs composants, ajoute celui qui porte la version du projet. Chaque question a sa valeur proposée en premier : la fiche du type le plus probable pour le type, le test manuel et le lieu ; `docs/specs/<date>-<projet>-design.md` pour la spec, chemin où `izanagi:brainstorming` l'écrira ; `no` pour le vault, `en` pour la langue, le premier composant pour la version. Les systèmes cibles viennent de `.github/workflows/ci.yml` s'il existe, sinon ils valent `linux,windows`.
 
 **Détection des composants.** Un `Cargo.toml` donne `rust`, un `package.json` donne `typescript`, un `pyproject.toml` donne `python`. Cherche-les à la racine et un niveau en dessous, hors `node_modules`, `target` et `.venv`. Un manifeste sous un workspace racine de même pile (workspace Cargo, `workspaces` de npm) n'est pas un composant à part. Du code sans ces manifestes (`go.mod`, `pom.xml`, `build.gradle`, `*.csproj`, `Package.swift`…) donne aussi un composant. Propose-le avec le nom de sa pile (`go`, `java`, `csharp`, `swift`), et `install.sh` lui écrira une section `# À ÉCRIRE`. Le composant de la racine a pour nom sa pile et pour chemin `.`. Un composant d'un sous-dossier a pour nom celui du dossier. Noms et piles suivent `[a-z0-9-]`, et une pile ne vaut jamais `aucune`, `core`, `code`, `vault` ni `multi`. Le lancement vient du manifeste : `npm run dev` si `package.json` a un script `dev`, `cargo run` pour un binaire Rust, l'entrée de `[project.scripts]` pour Python, rien sinon. Si un projet TypeScript n'a pas de `package-lock.json` (pnpm, yarn), dis à l'utilisateur que le gabarit lance `npm ci`.
 
@@ -59,29 +59,29 @@ Fin : chaque composant existe sur le disque avec son fichier de verrou et un tes
 
 | Clé | Sens | D'où elle vient |
 |---|---|---|
-| `composant` | `<nom>\|<chemin>\|<pile>\|<lancement>\|<couches>`, une ligne par composant ; `<couches>` parmi `unitaire,integration,fonctionnelle` | sections 2 et 3 ; les couches viennent de la section « Couches de test » de la fiche du type, sans les couches sans objet |
-| `navigateur` | `oui` quand une couche fonctionnelle emploie Playwright | fiche du type (un front), sinon omets-la |
+| `component` | `<nom>\|<chemin>\|<pile>\|<lancement>\|<couches>`, une ligne par composant ; `<couches>` parmi `unitaire,integration,fonctionnelle` | sections 2 et 3 ; les couches viennent de la section « Couches de test » de la fiche du type, sans les couches sans objet |
+| `browser` | `yes` quand une couche fonctionnelle emploie Playwright | fiche du type (un front), sinon omets-la |
 | `fonctionnel_projet` | `<dossier>\|<commande>` des scénarios qui traversent plusieurs composants | `references/interview.md`, seulement avec plusieurs composants dont l'un a une couche fonctionnelle |
-| `systemes` | sous-ensemble de `linux,windows,macos` | section 2 |
+| `systems` | sous-ensemble de `linux,windows,macos` | section 2 |
 | `type` | identifiant d'une fiche de `references/types/` | section 2 |
-| `projet` | nom du projet, tel qu'il s'affiche | entretien, `name` du manifeste racine, sinon le nom du dossier |
+| `project` | nom du projet, tel qu'il s'affiche | entretien, `name` du manifeste racine, sinon le nom du dossier |
 | `projet_dossier` | nom de dossier du cache WSL | `scripts/check.sh` existant (le nom avant `-wsl` dans `.cache/`), sinon `name` de `Cargo.toml` ; sinon omets-la |
 | `spec` | chemin de la spec, qui fait foi | réponse, sinon la spec existante, sinon `docs/specs/<date>-<projet>-design.md` |
-| `branche` | branche principale | `git symbolic-ref --short HEAD`, sinon `main` |
-| `test_manuel` | commande qui lance la branche pour l'essayer | réponse, sinon la fiche du type |
-| `lieu_test` | où l'utilisateur essaie, en complément de phrase | réponse, sinon la fiche du type |
-| `vault` | chemin du vault Obsidian du projet, ou `non` | réponse ou argument, sinon `non` |
-| `chemins_sensibles` | motifs des chemins dont tout changement est de niveau de risque élevé, séparés par des virgules | réponse, sinon vide |
-| `langue_publique` | langue du changelog et des notes de version, `fr` ou `en` | réponse ou argument, sinon `fr` |
-| `deploiement` | commande qui déploie un tag, sur une ligne | seulement pour `api` et `web-frontend` : réponse, sinon omets-la (valeur `à préciser`, pas de `deploiement.yml`) |
-| `version_composant` | nom du composant qui porte la version du projet, lue par `release.yml` | seulement avec plusieurs composants : réponse, sinon omets-la (le premier composant) |
-| `fichier_version` | fichier qui porte la version | seulement si les piles diffèrent ou si une pile n'a pas de gabarit |
+| `branch` | branche principale | `git symbolic-ref --short HEAD`, sinon `main` |
+| `manual_test` | commande qui lance la branche pour l'essayer | réponse, sinon la fiche du type |
+| `test_location` | où l'utilisateur essaie, en complément de phrase | réponse, sinon la fiche du type |
+| `vault` | chemin du vault Obsidian du projet, ou `no` | réponse ou argument, sinon `no` |
+| `sensitive_paths` | motifs des chemins dont tout changement est de niveau de risque élevé, séparés par des virgules | réponse, sinon vide |
+| `language` | langue des flux et de ce qu'ils écrivent dans le projet, code ISO 639-1 (`en`, `fr`…) | réponse ou argument, sinon `en` |
+| `deployment` | commande qui déploie un tag, sur une ligne | seulement pour `api` et `web-frontend` : réponse, sinon omets-la (valeur `à préciser`, pas de `deploiement.yml`) |
+| `version_component` | nom du composant qui porte la version du projet, lue par `release.yml` | seulement avec plusieurs composants : réponse, sinon omets-la (le premier composant) |
+| `version_file` | fichier qui porte la version | seulement si les piles diffèrent ou si une pile n'a pas de gabarit |
 
-N'écris pas la ligne `pile=` de la 0.1, car les lignes `composant=` la remplacent. N'écris pas non plus `mutation` : `install.sh` met `oui` quand toutes les piles des composants ont un gabarit (Rust, TypeScript, Python), `non` sinon. Les autres clés ont un défaut dans `templates/core/defaults.env` et `templates/<pile>/defaults.env`, et une ligne de ton fichier le remplace. `decisions` se lit après « dans », donc donne-la avec son article.
+N'écris pas la ligne `pile=` de la 0.1, car les lignes `component=` la remplacent. N'écris pas non plus `mutation` : `install.sh` met `yes` quand toutes les piles des composants ont un gabarit (Rust, TypeScript, Python), `no` sinon. Les autres clés ont un défaut dans `templates/core/defaults.env` et `templates/<pile>/defaults.env`, et une ligne de ton fichier le remplace. `decisions` se lit après « dans », donc donne-la avec son article.
 
-**Test manuel tiré de la fiche.** La section « Test manuel par défaut » de la fiche du type donne les deux valeurs. `test_manuel` est la commande entre accents graves qui correspond à la pile du composant. `lieu_test` est le lieu de la phrase, mis en complément (« dans un terminal », « dans son navigateur »). Écris-les pour un seul composant, quelle que soit sa pile. Avec au moins deux composants, `test_manuel` vaut `scripts/dev.sh`. Omets alors la clé et garde `lieu_test`. Si aucun de ces composants n'a de lancement, `dev.sh` sort avec le code 1. Écris alors `test_manuel` dans le fichier de valeurs, avec la commande de la fiche.
+**Test manuel tiré de la fiche.** La section « Test manuel par défaut » de la fiche du type donne les deux valeurs. `manual_test` est la commande entre accents graves qui correspond à la pile du composant. `test_location` est le lieu de la phrase, mis en complément (« dans un terminal », « dans son navigateur »). Écris-les pour un seul composant, quelle que soit sa pile. Avec au moins deux composants, `manual_test` vaut `scripts/dev.sh`. Omets alors la clé et garde `test_location`. Si aucun de ces composants n'a de lancement, `dev.sh` sort avec le code 1. Écris alors `manual_test` dans le fichier de valeurs, avec la commande de la fiche.
 
-**Version.** Avec plusieurs composants, le script prend `fichier_version` dans la dernière pile lue, sans chemin. Écris celui du composant qui porte la version du projet, avec son chemin (« `version` du `api/package.json`, avec `api/package-lock.json` commité »). Une pile sans gabarit n'en a pas, écris-le aussi.
+**Version.** Avec plusieurs composants, le script prend `version_file` dans la dernière pile lue, sans chemin. Écris celui du composant qui porte la version du projet, avec son chemin (« `version` du `api/package.json`, avec `api/package-lock.json` commité »). Une pile sans gabarit n'en a pas, écris-le aussi.
 
 Fin : le fichier de valeurs est écrit.
 
@@ -121,9 +121,9 @@ bash "${CLAUDE_PLUGIN_ROOT}/scripts/check-contract.sh" <racine du projet>
 
 Chaque ligne `contrat : <fichier> : <règle>` est un écart. Si le fichier a été créé par `install.sh` ou rempli à la section 6, corrige-le et relance jusqu'à `contrat : respecté`. Si le fichier était déjà là, rapporte l'écart et propose la correction, que tu fais seulement sur l'accord de l'utilisateur. `contrat : aucun composant, rien à vérifier` signifie que `harness.md` ne déclare aucun composant. Si le projet a du code, reprends la détection de la section 2, réécris le fichier de valeurs avec les composants trouvés et relance la section 5. `harness.md` sort alors `différent`, car `install.sh` l'a posé sans composant. Remplace-le par `<rapport>/rendu/docs/agents/harness.md`, puis reprends les sections 6 à 8.
 
-Lance ensuite `bash scripts/check.sh --host --complet` une fois : la version complète lance aussi les couches fonctionnelles. S'il échoue, rapporte l'échec tel quel, sans le masquer ni l'attribuer au harnais sans preuve. Un `command not found` dans la partie `linux` d'une vérification complète signale un outil absent de WSL : donne sa commande d'installation pour Linux, puis `scripts/check.sh --clean` pour repartir d'un cache propre.
+Lance ensuite `bash scripts/check.sh --host --full` une fois : la version complète lance aussi les couches fonctionnelles. S'il échoue, rapporte l'échec tel quel, sans le masquer ni l'attribuer au harnais sans preuve. Un `command not found` dans la partie `linux` d'une vérification complète signale un outil absent de WSL : donne sa commande d'installation pour Linux, puis `scripts/check.sh --clean` pour repartir d'un cache propre.
 
-Fin : les écarts au contrat sont corrigés ou rapportés, et tu connais le résultat de `check.sh --host --complet`.
+Fin : les écarts au contrat sont corrigés ou rapportés, et tu connais le résultat de `check.sh --host --full`.
 
 ## 9. Activer
 
@@ -145,7 +145,7 @@ Finis par la liste ordonnée des prochaines étapes, propres au projet, chacune 
 3. Pour un type à registre (`library`, ou `cli` en TypeScript ou en Python), l'utilisateur configure la publication de confiance sur le registre avant le premier tag. Lui seul peut le faire. Propose `mattpocock-skills:wizard` pour le guider.
 4. Pour un type `desktop`, `game`, `mobile` ou `data-ml`, le projet écrit le job `livrable` de `.github/workflows/release.yml` avant la première release. Tant que ce job garde son `À ÉCRIRE`, il sort avec 1 et la release échoue.
 5. Sections de `docs/CODING_STANDARDS.md` à remplir : celles qui gardent un commentaire `<!--` du gabarit. Propose les classes de défaillance de la section « Sections de CODING_STANDARDS.md » de la fiche du type. Les fichiers `docs/standards/<langage>.md` peuvent rester vides : les règles générales du plugin pour Rust, TypeScript et Python s'appliquent déjà, et les rétrospectives des jalons les compléteront.
-6. Premier jalon : `/izanagi:jalon`. Le cadrage écrit la spec, avec `izanagi:brainstorming`.
+6. Premier jalon : `/izanagi:milestone`. Le cadrage écrit la spec, avec `izanagi:brainstorming`.
 
 Propose de lancer tout de suite la première étape que tu peux faire toi-même, en général le commit, et fais-la sur son accord.
 

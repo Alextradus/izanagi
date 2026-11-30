@@ -1,12 +1,12 @@
-# --- composant {{composant}} ({{pile}}) ---
+# --- composant {{component}} ({{pile}}) ---
 verifier_{{id}}() {
   (
     cd "{{chemin}}"
-    echo "-- {{composant}} : installation"
+    echo "-- {{component}} : installation"
     npm ci
-    echo "-- {{composant}} : format"
+    echo "-- {{component}} : format"
     npm run format:check
-    echo "-- {{composant}} : lint"
+    echo "-- {{component}} : lint"
     npm run lint
 {{etapes}}
   )

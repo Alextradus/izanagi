@@ -25,7 +25,7 @@ La phase qui t'appelle fournit :
 - le **rapport de mutation**, facultatif : la sortie de `mutation.sh` que la phase a lancé avant la revue ;
 - le **niveau de risque** déclaré : `faible`, `normal` ou `eleve`. Sans niveau donné, prends `normal`. Un plan écrit « élevé » : passe `eleve` aux scripts, qui refusent l'accent.
 
-Lis `.izanagi/config.env` : la clé `verification` donne la vérification, la clé `branche` la branche principale.
+Lis `.izanagi/config.env` : la clé `verification` donne la vérification, la clé `branch` la branche principale.
 
 **Hors jalon.** Pour une PR hors jalon, le point fixe est la branche principale et l'axe Spec est l'issue ou la description de la PR. Dans un dépôt sans `.izanagi/config.env`, prends la branche par défaut du dépôt et la vérification que nomme `CLAUDE.md` ou `README.md`, sinon demande-la à l'utilisateur.
 
@@ -92,13 +92,13 @@ Note au journal chaque constat écarté, avec sa raison. Hors jalon, sans journa
 
 ## 5. Vérifier
 
-Lance la vérification. Les sous-agents `izanagi:implementer` ont déjà commité leurs corrections. Dans un flux, c'est-à-dire sur une branche qui porte un état (jalon, `task` ou `fix`), c'est toi qui commites ensuite le tour : lance `bash "${CLAUDE_PLUGIN_ROOT}/scripts/state.sh" set tour=<numéro du tour> risque=<niveau retenu> --commit`, puis commite les lignes ajoutées au journal (`chore(izanagi): journal, tour <numéro du tour>`). `/izanagi:status` lit l'état commité : un tour non commité n'y apparaît pas. La clôture d'un flux supprime son journal avec `git rm`, qui refuse un fichier modifié : ne laisse aucune ligne de journal hors d'un commit.
+Lance la vérification. Les sous-agents `izanagi:implementer` ont déjà commité leurs corrections. Dans un flux, c'est-à-dire sur une branche qui porte un état (jalon, `task` ou `fix`), c'est toi qui commites ensuite le tour : lance `bash "${CLAUDE_PLUGIN_ROOT}/scripts/state.sh" set round=<numéro du tour> risk=<niveau retenu> --commit`, puis commite les lignes ajoutées au journal (`chore(izanagi): journal, tour <numéro du tour>`). `/izanagi:status` lit l'état commité : un tour non commité n'y apparaît pas. La clôture d'un flux supprime son journal avec `git rm`, qui refuse un fichier modifié : ne laisse aucune ligne de journal hors d'un commit.
 
 **Correctif de jalon.** Si l'état porte une clé `correctif`, il est celui du jalon, pas celui du correctif en revue. N'y écris ni le tour ni le niveau : commite seulement les lignes du journal, où tu notes aussi le niveau retenu.
 
 ## 6. Tours suivants
 
-**Niveau `faible`.** Si le tour unique ne rend aucun Important, la revue s'arrête là. S'il en rend un, le niveau retenu monte à `normal` (`${CLAUDE_PLUGIN_ROOT}/references/risk.md`) : annonce-le en une ligne, avec le constat qui l'a fait monter. Le tour 1 compte, le plafond reste trois tours, et l'état reçoit `risque=normal` au commit du tour (section 5). Au tour 2, lance Standards et Spec. Standards relit les corrections, comme ci-dessous. Spec n'a encore rien relu : il reçoit le diff entier depuis le point fixe d'origine, écrit dans un nouveau fichier. La phase qui t'a appelé applique ensuite le niveau `normal`, test manuel compris.
+**Niveau `faible`.** Si le tour unique ne rend aucun Important, la revue s'arrête là. S'il en rend un, le niveau retenu monte à `normal` (`${CLAUDE_PLUGIN_ROOT}/references/risk.md`) : annonce-le en une ligne, avec le constat qui l'a fait monter. Le tour 1 compte, le plafond reste trois tours, et l'état reçoit `risk=normal` au commit du tour (section 5). Au tour 2, lance Standards et Spec. Standards relit les corrections, comme ci-dessous. Spec n'a encore rien relu : il reçoit le diff entier depuis le point fixe d'origine, écrit dans un nouveau fichier. La phase qui t'a appelé applique ensuite le niveau `normal`, test manuel compris.
 
 Aux niveaux `normal` et `eleve`, relance les relecteurs du premier tour avec les mêmes pièces, plus la liste des constats Important du tour précédent, mot pour mot. La même liste va à chaque relecteur, et chacun répond sur les constats de son axe. Contrôle de nouveau toi-même ce que le relecteur Spec dit non vérifiable depuis le diff. Le point fixe devient le dernier commit relu au tour précédent, pour qu'ils ne relisent que les corrections. Écris ce nouveau diff dans un nouveau fichier. Ne relance pas la mutation et ne passe plus `mutation.txt`.
 

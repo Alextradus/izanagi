@@ -30,8 +30,8 @@ valeurs_de() {
 
 # controle_config_08 <cas> <écarts> : config.env d'un projet migré avant la 0.8
 # diffère du gabarit par les seules lignes <écarts> (celles du diff, `-` et `+`
-# comprises, séparées par des retours à la ligne) : `langue_publique` et
-# `version_composant` (la migration 0.4.0 l'écrit vide, la pose y met le premier
+# comprises, séparées par des retours à la ligne) : `language` et
+# `version_component` (la migration 0.4.0 l'écrit vide, la pose y met le premier
 # composant ; une pose d'avant la 0.8 ne les a pas). Lit $sortie, la sortie
 # d'install.sh.
 controle_config_08() {
@@ -42,12 +42,40 @@ controle_config_08() {
   [[ $diff_c == "$2" ]] || echoue "$1 : config.env diffère autrement que prévu : $diff_c"
 }
 
-# Système courant, pour `systemes` : `check.sh --host` ne lance alors que lui.
+# Système courant, pour `systems` : `check.sh --host` ne lance alors que lui.
 case "$(uname -s)" in
   MINGW* | MSYS* | CYGWIN*) ici=windows ;;
   Darwin*) ici=macos ;;
   *) ici=linux ;;
 esac
+
+# poser_actuel <projet> <valeurs> : pose le gabarit actuel sur un projet migré
+# jusqu'à la 0.8. La migration 0.10.0 renomme d'abord les clés du projet, puis
+# celles du fichier de valeurs (sans y ajouter izanagi_version). Affiche la sortie
+# d'install.sh et rend son code.
+migration10="$racine/scripts/migrations/0.10.0.sh"
+poser_actuel() {
+  local conv="$tmp/conv-$RANDOM" garde="$tmp/garde-$RANDOM" code=0
+  # Le projet garde ses anciennes clés après la pose : les migrations suivantes
+  # de la chaîne les lisent encore.
+  mkdir -p "$garde"
+  cp -a "$1/.izanagi/." "$garde/"
+  bash "$migration10" "$1" >/dev/null
+  mkdir -p "$conv/.izanagi"
+  cp "$2" "$conv/.izanagi/config.env"
+  bash "$migration10" "$conv" >/dev/null
+  if grep -q '^izanagi_version=' "$2"; then
+    cp "$conv/.izanagi/config.env" "$2"
+  else
+    grep -v '^izanagi_version=' "$conv/.izanagi/config.env" >"$2"
+  fi
+  rm -rf "$conv"
+  "$install" "$1" "$2" || code=$?
+  rm -f "$1/.izanagi/refusals.log"
+  cp -a "$garde/." "$1/.izanagi/"
+  rm -rf "$garde"
+  return "$code"
+}
 
 # ============ Migration 0.4.0 ============
 [[ -f $migration ]] || echoue "scripts/migrations/0.4.0.sh absent"
@@ -92,8 +120,8 @@ config="$tmp/p03/.izanagi/config.env"
 
 # La pose relancée avec ces valeurs trouve le config.env identique au gabarit.
 { echo pile=rust; valeurs_de "$tmp/p03"; } >"$tmp/p03v2"
-sortie="$("$install" "$tmp/p03" "$tmp/p03v2")"
-controle_config_08 "migration 0.4.0" $'-version_composant=\n+version_composant=rust'
+sortie="$(poser_actuel "$tmp/p03" "$tmp/p03v2")"
+controle_config_08 "migration 0.4.0" $'-version_component=\n+version_component=rust'
 grep -qxF 'identique  .izanagi/.gitignore' <<<"$sortie" || echoue ".gitignore migré différent du gabarit : $sortie"
 
 # Seconde migration : rien à faire, rien de changé.
@@ -153,13 +181,13 @@ config04="$tmp/p04/.izanagi/config.env"
 # La pose courante, relancée avec ces valeurs, trouve ces fichiers identiques au gabarit.
 # config.env ne diffère que par les clés de la 0.7, que la migration 0.7.0 ajoutera.
 { echo pile=rust; valeurs_de "$tmp/p04"; } >"$tmp/p04v6"
-sortie="$("$install" "$tmp/p04" "$tmp/p04v6")"
+sortie="$(poser_actuel "$tmp/p04" "$tmp/p04v6")"
 for f in .izanagi/.gitignore .claude/settings.json; do
   grep -qxF "identique  $f" <<<"$sortie" || echoue "migration 0.6.0 : $f différent du gabarit : $sortie"
 done
 rapport06="$(sed -n 's/^rapport : //p' <<<"$sortie")"
 ecarts06="$(grep -E '^[-+][^-+]' "$rapport06/diff/.izanagi/config.env.diff" 2>/dev/null || true)"
-[[ $ecarts06 == $'+navigateur=non\n+mutation=oui\n+mutation_delai=15\n+langue_publique=fr\n+version_composant=rust' ]] ||
+[[ $ecarts06 == $'+browser=no\n+mutation=yes\n+mutation_timeout=15\n+language=en\n+version_component=rust' ]] ||
   echoue "migration 0.6.0 : config.env diffère du gabarit hors des clés de la 0.7 : $ecarts06"
 [[ $(bash "$migration06" "$tmp/p04") == 'déjà migré' ]] || echoue "migration 0.6.0 relancée"
 
@@ -245,7 +273,7 @@ if git -C "$racine" cat-file -e '5bb1144^{commit}' 2>/dev/null; then
     printf 'composant=rust|.|rust|cargo run\nsystemes=linux,windows\ntype=cli\nprojet_dossier=%s\n' "$dossier"
     valeurs_de "$tmp/p01"
   } >"$tmp/p01v"
-  sortie="$("$install" "$tmp/p01" "$tmp/p01v")"
+  sortie="$(poser_actuel "$tmp/p01" "$tmp/p01v")"
   for f in $attendu; do
     case "$f" in
       docs/agents/jalon.md) continue ;;
@@ -260,7 +288,7 @@ if git -C "$racine" cat-file -e '5bb1144^{commit}' 2>/dev/null; then
     grep -qxF "créé       $f" <<<"$sortie" || echoue "0.1.1 : $f non créé : $sortie"
   done
   [[ $(grep -c '^créé' <<<"$sortie") -eq 10 ]] || echoue "0.1.1 : créations en trop : $sortie"
-  controle_config_08 "0.1.1" $'-version_composant=\n+version_composant=rust'
+  controle_config_08 "0.1.1" $'-version_component=\n+version_component=rust'
 else
   echo "0.1.1 : commit 5bb1144 absent du dépôt, cas sauté"
 fi
@@ -347,15 +375,15 @@ git -C "$tmp/r06" add -A && git -C "$tmp/r06" commit -q -m migration
 # unitaire, check.sh et ci.yml diffèrent. Repris, ils passent le contrat.
 valeurs_upgrade "$tmp/r06" >"$tmp/r06v7"
 grep -qxF 'composant=outil|.|rust|cargo run|unitaire,integration|' "$tmp/r06v7" || echoue "upgrade 0.7 : composant : $(cat "$tmp/r06v7")"
-sortie="$("$install" "$tmp/r06" "$tmp/r06v7")"
-controle_config_08 "migration 0.7.0" $'+langue_publique=fr\n+version_composant=outil'
+sortie="$(poser_actuel "$tmp/r06" "$tmp/r06v7")"
+controle_config_08 "migration 0.7.0" $'+language=en\n+version_component=outil'
 for f in scripts/check.sh .github/workflows/ci.yml docs/agents/harness.md; do
   grep -qxF "différent  $f" <<<"$sortie" || echoue "upgrade 0.7 : $f pas différent : $sortie"
 done
 rapport07="$(sed -n 's/^rapport : //p' <<<"$sortie")"
 ecarts07="$(grep -E '^[-+][^-+]' "$rapport07/diff/docs/agents/harness.md.diff")"
 grep -v 'unitaire' <<<"$ecarts07" && echoue "migration 0.7.0 : harness.md diffère hors de la commande unitaire : $ecarts07"
-grep -qF -- '--complet' "$rapport07/diff/.github/workflows/ci.yml.diff" || echoue "upgrade 0.7 : l'écart de ci.yml ne montre pas --complet"
+grep -qF -- '--full' "$rapport07/diff/.github/workflows/ci.yml.diff" || echoue "upgrade 0.7 : l'écart de ci.yml ne montre pas --full"
 for f in scripts/check.sh .github/workflows/ci.yml docs/agents/harness.md; do
   cp "$rapport07/rendu/$f" "$tmp/r06/$f"
 done
@@ -416,7 +444,7 @@ grep -qxF -- '- couche : app | unitaire | tests/unitaires | uv run pytest' "$har
 # harness.md reste tel que la migration l'a écrit. Des faux uv et gitleaks rendent 0.
 valeurs_upgrade "$tmp/y06" >"$tmp/y06v7"
 grep -qxF 'composant=app|.|python||unitaire|uv run pytest' "$tmp/y06v7" || echoue "upgrade 0.7 python : composant : $(cat "$tmp/y06v7")"
-sortie="$("$install" "$tmp/y06" "$tmp/y06v7")"
+sortie="$(poser_actuel "$tmp/y06" "$tmp/y06v7")"
 controle_harness_08 "upgrade 0.7 python"
 rapport07="$(sed -n 's/^rapport : //p' <<<"$sortie")"
 for f in scripts/check.sh .github/workflows/ci.yml; do
@@ -440,7 +468,7 @@ git -C "$tmp/y06" checkout -q -- scripts .github
 # Une fois un test rangé dans tests/unitaires/, la pose reprend la commande du gabarit.
 mkdir -p "$tmp/y06/tests/unitaires"
 printf 'def test_somme():\n    pass\n' >"$tmp/y06/tests/unitaires/test_calc.py"
-sortie="$("$install" "$tmp/y06" "$tmp/y06v7")"
+sortie="$(poser_actuel "$tmp/y06" "$tmp/y06v7")"
 rapport07="$(sed -n 's/^rapport : //p' <<<"$sortie")"
 grep -A10 -F 'echo "-- app : unitaire"' "$rapport07/rendu/scripts/check.sh" | grep -qF 'uv run pytest tests/unitaires' ||
   echoue "upgrade 0.7 python : tests rangés, commande du gabarit absente : $(cat "$rapport07/rendu/scripts/check.sh")"
@@ -463,7 +491,7 @@ sortie="$(bash "$migration07" "$tmp/w06")"
 grep -qxF -- '- couche : web | unitaire | src | npm test' "$tmp/w06/docs/agents/harness.md" || echoue "migration 0.7.0 typescript 0.6 : $(cat "$tmp/w06/docs/agents/harness.md")"
 grep -q '^- couche : web | integration' "$tmp/w06/docs/agents/harness.md" && echoue "migration 0.7.0 typescript 0.6 : intégration sans script npm"
 valeurs_upgrade "$tmp/w06" >"$tmp/w06v7"
-sortie="$("$install" "$tmp/w06" "$tmp/w06v7")"
+sortie="$(poser_actuel "$tmp/w06" "$tmp/w06v7")"
 rapport07="$(sed -n 's/^rapport : //p' <<<"$sortie")"
 controle_harness_08 "upgrade 0.7 typescript"
 grep -A1 -F 'echo "-- web : unitaire"' "$rapport07/rendu/scripts/check.sh" | grep -qxF '    npm test' ||
@@ -532,10 +560,10 @@ git -C "$racine" archive v0.7.0 scripts templates .claude-plugin | tar -x -C "$t
 pose_upgrade_08() {
   local rap f
   valeurs_upgrade "$2" >"$tmp/valeurs08"
-  sortie="$("$install" "$2" "$tmp/valeurs08")" || echoue "$1 : pose : $sortie"
+  sortie="$(poser_actuel "$2" "$tmp/valeurs08")" || echoue "$1 : pose : $sortie"
   grep -qxF "identique  .izanagi/config.env" <<<"$sortie" || echoue "$1 : config.env pas identique : $sortie"
   if [[ ${3:-} != ancien ]]; then
-    grep -qxF "identique  docs/agents/harness.md" <<<"$sortie" || echoue "$1 : harness.md pas identique : $sortie"
+    grep -qxF "identique  docs/agents/harness.md" <<<"$sortie" || echoue "$1 : harness.md pas identique : $(cat "$(sed -n 's/^rapport : //p' <<<"$sortie")/diff/docs/agents/harness.md.diff" 2>/dev/null)"
     for f in .github/workflows/ci.yml .github/workflows/securite.yml .github/dependabot.yml; do
       grep -qxF "différent  $f" <<<"$sortie" || echoue "$1 : $f pas différent : $sortie"
     done
@@ -589,7 +617,7 @@ sed -i 's/^version_composant=.*/version_composant=ancien/' "$config_a"
 valeurs_upgrade "$tmp/a07" >"$tmp/a07v8"
 grep -qxF 'deploiement=./deployer.sh "prod"' "$tmp/a07v8" || echoue "upgrade 0.8 : commande de déploiement : $(cat "$tmp/a07v8")"
 grep -q '^version_composant=' "$tmp/a07v8" && echoue "upgrade 0.8 : version_composant inconnu gardé"
-sortie="$("$install" "$tmp/a07" "$tmp/a07v8")" || echoue "upgrade 0.8 : pose avec un version_composant inconnu : $sortie"
+sortie="$(poser_actuel "$tmp/a07" "$tmp/a07v8")" || echoue "upgrade 0.8 : pose avec un version_composant inconnu : $sortie"
 grep -qxF 'créé       .github/workflows/deploiement.yml' <<<"$sortie" || echoue "upgrade 0.8 : deploiement.yml non créé : $sortie"
 grep -qxF 'identique  docs/agents/harness.md' <<<"$sortie" || echoue "upgrade 0.8 : harness.md avec commande : $sortie"
 sortie="$(bash "$racine/scripts/check-contract.sh" "$tmp/a07" 2>&1)" || echoue "upgrade 0.8 : contrat avec deploiement.yml : $sortie"
@@ -632,6 +660,94 @@ rm -rf "$tmp/p03/.claude"
 code=0; bash "$migration08" "$tmp/nu" >/dev/null 2>&1 || code=$?
 [[ $code -eq 2 ]] || echoue "migration 0.8.0 sans config.env : code $code"
 
+# ============ Migration 0.10.0 ============
+migration10="$racine/scripts/migrations/0.10.0.sh"
+[[ -f $migration10 ]] || echoue "scripts/migrations/0.10.0.sh absent"
+
+# --- Projet en 0.9 : anciennes clés, valeurs de l'utilisateur, refus.log ---
+mkdir -p "$tmp/p09/.izanagi"
+cat >"$tmp/p09/.izanagi/config.env" <<'FIN'
+# Réglages de ce projet.
+izanagi_version=0.9.0
+projet=Essai
+branche=trunk
+test_manuel=cargo run -- --oui
+lieu_test=dans un terminal
+taille_tranche=1 500
+chemins_sensibles=src/auth/*, db/*
+fichier_version=`version` du Cargo.toml
+vault=non
+hook_push=bloque
+hook_verification=avertit
+hook_destructif=demande
+navigateur=oui
+mutation=non
+mutation_delai=15
+langue_publique=fr
+version_composant=cli
+deploiement=./deploy.sh non
+hors_revue=`docs/plans/`
+systemes=linux,windows
+FIN
+printf 'journal/*/\nrefus.log\n' >"$tmp/p09/.izanagi/.gitignore"
+printf '2026-11-28T16:18:57Z|main|destructif|rm -rf x\n' >"$tmp/p09/.izanagi/refus.log"
+mkdir -p "$tmp/p09/docs/agents"
+printf '%s\n' '`scripts/check.sh --complet` lance en plus les couches fonctionnelles.' >"$tmp/p09/docs/agents/harness.md"
+depot "$tmp/p09"
+
+sortie="$(bash "$migration10" "$tmp/p09")"
+[[ $sortie == $'écrit      .izanagi/config.env\nrenommé    .izanagi/refus.log en .izanagi/refusals.log\nécrit      .izanagi/.gitignore\nécrit      docs/agents/harness.md' ]] ||
+  echoue "migration 0.10.0 : sortie : $sortie"
+attendu10='# Réglages de ce projet.
+izanagi_version=0.10.0
+project=Essai
+branch=trunk
+manual_test=cargo run -- --oui
+test_location=dans un terminal
+slice_size=1 500
+sensitive_paths=src/auth/*, db/*
+version_file=`version` du Cargo.toml
+vault=no
+hook_push=block
+hook_verification=warn
+hook_destructive=ask
+browser=yes
+mutation=no
+mutation_timeout=15
+language=fr
+version_component=cli
+deployment=./deploy.sh non
+review_excluded=`docs/plans/`
+systems=linux,windows'
+[[ $(cat "$tmp/p09/.izanagi/config.env") == "$attendu10" ]] || echoue "migration 0.10.0 : config.env : $(cat "$tmp/p09/.izanagi/config.env")"
+grep -qF '`scripts/check.sh --full` lance' "$tmp/p09/docs/agents/harness.md" || echoue "migration 0.10.0 : harness.md garde --complet"
+[[ ! -e $tmp/p09/.izanagi/refus.log ]] || echoue "migration 0.10.0 : refus.log gardé"
+grep -qxF '2026-11-28T16:18:57Z|main|destructif|rm -rf x' "$tmp/p09/.izanagi/refusals.log" || echoue "migration 0.10.0 : refusals.log sans l'ancien refus"
+[[ $(cat "$tmp/p09/.izanagi/.gitignore") == $'journal/*/\nrefusals.log' ]] || echoue "migration 0.10.0 : .gitignore : $(cat "$tmp/p09/.izanagi/.gitignore")"
+[[ $(bash "$migration10" "$tmp/p09") == 'déjà migré' ]] || echoue "migration 0.10.0 relancée"
+
+# Un vault donné par son chemin garde sa valeur.
+mkdir -p "$tmp/v09/.izanagi"
+printf 'izanagi_version=0.9.0\nvault=C:/Vault/essai\n' >"$tmp/v09/.izanagi/config.env"
+bash "$migration10" "$tmp/v09" >/dev/null
+[[ $(kv_get "$tmp/v09/.izanagi/config.env" vault) == C:/Vault/essai ]] || echoue "migration 0.10.0 : chemin du vault changé"
+
+# --- Flux ouvert : refus, rien d'écrit ---
+mkdir -p "$tmp/f09/.izanagi"
+printf 'izanagi_version=0.9.0\nbranche=main\n' >"$tmp/f09/.izanagi/config.env"
+depot "$tmp/f09"
+git -C "$tmp/f09" switch -q -c jalon/essai
+printf 'flux=jalon\nnom=essai\nphase=tranches\n' >"$tmp/f09/.izanagi/state.env"
+git -C "$tmp/f09" add -A && git -C "$tmp/f09" commit -q -m état
+git -C "$tmp/f09" switch -q main
+code=0
+erreur="$(bash "$migration10" "$tmp/f09" 2>&1 >/dev/null)" || code=$?
+[[ $code -eq 2 ]] || echoue "migration 0.10.0 avec un flux ouvert : code $code"
+grep -qxF '  jalon/essai' <<<"$erreur" || echoue "migration 0.10.0 : branche du flux non citée : $erreur"
+[[ $(kv_get "$tmp/f09/.izanagi/config.env" branche) == main ]] || echoue "migration 0.10.0 refusée : config.env écrit"
+git -C "$tmp/f09" branch -q -D jalon/essai
+[[ $(bash "$migration10" "$tmp/f09") == 'écrit      .izanagi/config.env' ]] || echoue "migration 0.10.0 après la fin du flux"
+
 # ============ check.sh : recherche de secrets ============
 # Un faux gitleaks note ses arguments et rend le code de $GITLEAKS_CODE. Le projet n'a
 # qu'un composant sans gabarit, dont la section ne lance rien, et pour seul système
@@ -644,7 +760,7 @@ exit "${GITLEAKS_CODE:-0}"
 FAUX
 chmod +x "$tmp/faux/gitleaks"
 export GITLEAKS_ARGS="$tmp/gitleaks.args"
-printf 'projet=sec\nspec=s.md\nlieu_test=ici\ntest_manuel=x\nfichier_version=y\ncomposant=api|.|zig|\nsystemes=%s\n' "$ici" >"$tmp/secv"
+printf 'project=sec\nspec=s.md\ntest_location=ici\nmanual_test=x\nversion_file=y\ncomponent=api|.|zig|\nsystems=%s\n' "$ici" >"$tmp/secv"
 "$install" "$tmp/sec" "$tmp/secv" >/dev/null
 grep -qF 'verifier_secrets' "$tmp/sec/scripts/check.sh" || echoue "check.sh : pas de verifier_secrets"
 depot "$tmp/sec"
@@ -702,72 +818,72 @@ else
   grep -qF -- '-- secrets : gitleaks absent, voir /izanagi:doctor' <<<"$sortie" || echoue "secrets : gitleaks absent : $sortie"
 fi
 
-# ============ refus.sh ============
-refus="$racine/scripts/refus.sh"
-[[ -f $refus ]] || echoue "scripts/refus.sh absent"
+# ============ refusals.sh ============
+refus="$racine/scripts/refusals.sh"
+[[ -f $refus ]] || echoue "scripts/refusals.sh absent"
 mkdir -p "$tmp/rf/.izanagi"
-printf 'branche=main\n' >"$tmp/rf/.izanagi/config.env"
+printf 'branch=main\n' >"$tmp/rf/.izanagi/config.env"
 depot "$tmp/rf"
 # Fichier absent : aucune sortie, code 0.
-[[ -z $(cd "$tmp/rf" && bash "$refus" task/a) ]] || echoue "refus.sh : sortie sans refus.log"
+[[ -z $(cd "$tmp/rf" && bash "$refus" task/a) ]] || echoue "refusals.sh : sortie sans refusals.log"
 printf '%s\n' '2026-11-18T10:00:00Z|task/a|push|push direct sur main' \
   '2026-11-18T10:01:00Z|task/b|destructif|git reset --hard' \
-  '2026-11-18T10:02:00Z|task/a|verification|vérification rouge' >"$tmp/rf/.izanagi/refus.log"
+  '2026-11-18T10:02:00Z|task/a|verification|vérification rouge' >"$tmp/rf/.izanagi/refusals.log"
 sortie="$(cd "$tmp/rf" && bash "$refus" task/a)"
-[[ $sortie == $'2026-11-18T10:00:00Z|task/a|push|push direct sur main\n2026-11-18T10:02:00Z|task/a|verification|vérification rouge' ]] || echoue "refus.sh : filtre : $sortie"
-[[ -z $(cd "$tmp/rf" && bash "$refus" task/c) ]] || echoue "refus.sh : branche sans refus"
+[[ $sortie == $'2026-11-18T10:00:00Z|task/a|push|push direct sur main\n2026-11-18T10:02:00Z|task/a|verification|vérification rouge' ]] || echoue "refusals.sh : filtre : $sortie"
+[[ -z $(cd "$tmp/rf" && bash "$refus" task/c) ]] || echoue "refusals.sh : branche sans refus"
 # Une branche dont le nom est le préfixe d'une autre ne prend pas ses lignes.
-[[ -z $(cd "$tmp/rf" && bash "$refus" task) ]] || echoue "refus.sh : préfixe de branche"
-# Un « | » dans un nom de branche est noté comme une espace : refus.sh le retrouve.
-printf '%s\n' '2026-11-18T10:03:00Z|task/a b|push|push direct sur main' >>"$tmp/rf/.izanagi/refus.log"
-[[ $(cd "$tmp/rf" && bash "$refus" 'task/a|b') == '2026-11-18T10:03:00Z|task/a b|push|push direct sur main' ]] || echoue "refus.sh : branche avec |"
+[[ -z $(cd "$tmp/rf" && bash "$refus" task) ]] || echoue "refusals.sh : préfixe de branche"
+# Un « | » dans un nom de branche est noté comme une espace : refusals.sh le retrouve.
+printf '%s\n' '2026-11-18T10:03:00Z|task/a b|push|push direct sur main' >>"$tmp/rf/.izanagi/refusals.log"
+[[ $(cd "$tmp/rf" && bash "$refus" 'task/a|b') == '2026-11-18T10:03:00Z|task/a b|push|push direct sur main' ]] || echoue "refusals.sh : branche avec |"
 (cd "$tmp/rf" && bash "$refus" 'task/a|b' --vider)
 (cd "$tmp/rf" && bash "$refus" task/a --vider)
-[[ $(cat "$tmp/rf/.izanagi/refus.log") == '2026-11-18T10:01:00Z|task/b|destructif|git reset --hard' ]] || echoue "refus.sh : vidage : $(cat "$tmp/rf/.izanagi/refus.log")"
-if (cd "$tmp/rf" && bash "$refus" task/a --tout >/dev/null 2>&1); then echoue "refus.sh : option inconnue acceptée"; fi
-if (cd "$tmp/rf" && bash "$refus" >/dev/null 2>&1); then echoue "refus.sh : sans argument accepté"; fi
+[[ $(cat "$tmp/rf/.izanagi/refusals.log") == '2026-11-18T10:01:00Z|task/b|destructif|git reset --hard' ]] || echoue "refusals.sh : vidage : $(cat "$tmp/rf/.izanagi/refusals.log")"
+if (cd "$tmp/rf" && bash "$refus" task/a --tout >/dev/null 2>&1); then echoue "refusals.sh : option inconnue acceptée"; fi
+if (cd "$tmp/rf" && bash "$refus" >/dev/null 2>&1); then echoue "refusals.sh : sans argument accepté"; fi
 mkdir "$tmp/rf-hors" && git -C "$tmp/rf-hors" init -q
 code=0; (cd "$tmp/rf-hors" && bash "$refus" task/a >/dev/null 2>&1) || code=$?
-[[ $code -eq 2 ]] || echoue "refus.sh : hors projet Izanagi : code $code"
+[[ $code -eq 2 ]] || echoue "refusals.sh : hors projet Izanagi : code $code"
 
 # ============ status.sh ============
 status="$racine/scripts/status.sh"
 [[ -f $status ]] || echoue "scripts/status.sh absent"
 
 mkdir "$tmp/st"
-printf 'pile=rust\nprojet=Essai\nspec=s.md\nlieu_test=ici\n' >"$tmp/stv"
+printf 'pile=rust\nproject=Essai\nspec=s.md\ntest_location=ici\n' >"$tmp/stv"
 "$install" "$tmp/st" "$tmp/stv" >/dev/null
 depot "$tmp/st"
 cd "$tmp/st"
 [[ $(bash "$status") == 'aucun flux ouvert' ]] || echoue "status sans flux : $(bash "$status")"
 
-git switch -q -c jalon/essai
-bash "$racine/scripts/state.sh" start jalon essai
-bash "$racine/scripts/state.sh" set phase=tranches --commit
-git switch -q -c jalon/essai-t1
-bash "$racine/scripts/state.sh" set tranche=1 tour=2 risque=eleve --commit
+git switch -q -c milestone/essai
+bash "$racine/scripts/state.sh" start milestone essai
+bash "$racine/scripts/state.sh" set phase=slices --commit
+git switch -q -c milestone/essai-t1
+bash "$racine/scripts/state.sh" set slice=1 round=2 risk=eleve --commit
 git switch -q main
 git switch -q -c task/x
 git switch -q main
 git switch -q -c autre/branche
-git switch -q jalon/essai-t1
+git switch -q milestone/essai-t1
 sortie="$(bash "$status")"
 jour="$(date -u +%Y-%m-%d)"
-attendu="  jalon/essai  jalon « essai », phase tranches  ($jour)
-*   jalon/essai-t1  jalon « essai », phase tranches, tranche 1, tour 2, risque eleve  ($jour)
+attendu="  milestone/essai  milestone « essai », phase slices  ($jour)
+*   milestone/essai-t1  milestone « essai », phase slices, tranche 1, tour 2, risque eleve  ($jour)
   task/x  sans état"
 [[ $sortie == "$attendu" ]] || echoue "status : sortie inattendue :
 $sortie"
 
 # Un correctif né du jalon s'affiche sous son jalon, avant les tranches.
-git switch -q jalon/essai
+git switch -q milestone/essai
 git switch -q -c fix/bouton
-bash "$racine/scripts/state.sh" set correctif=bouton --commit
-git switch -q jalon/essai-t1
+bash "$racine/scripts/state.sh" set fix=bouton --commit
+git switch -q milestone/essai-t1
 sortie="$(bash "$status")"
-attendu="  jalon/essai  jalon « essai », phase tranches  ($jour)
+attendu="  milestone/essai  milestone « essai », phase slices  ($jour)
     fix/bouton  correctif « bouton »  ($jour)
-*   jalon/essai-t1  jalon « essai », phase tranches, tranche 1, tour 2, risque eleve  ($jour)
+*   milestone/essai-t1  milestone « essai », phase slices, tranche 1, tour 2, risque eleve  ($jour)
   task/x  sans état"
 [[ $sortie == "$attendu" ]] || echoue "status : correctif de jalon mal rangé :
 $sortie"
@@ -776,19 +892,19 @@ git switch -q main
 git switch -q -c fix/seul
 bash "$racine/scripts/state.sh" start fix seul --commit
 sortie="$(bash "$status")"
-grep -qF "* fix/seul  fix « seul », phase diagnostic" <<<"$sortie" || echoue "status : flux fix hors jalon : $sortie"
-git switch -q jalon/essai-t1
+grep -qF "* fix/seul  fix « seul », phase diagnosis" <<<"$sortie" || echoue "status : flux fix hors jalon : $sortie"
+git switch -q milestone/essai-t1
 git branch -q -D fix/seul
 
 # Une branche qui n'existe que sur le dépôt distant apparaît une fois.
 git init -q --bare "$tmp/st-distant.git"
 git remote add origin "$tmp/st-distant.git"
-git push -q origin jalon/essai task/x
+git push -q origin milestone/essai task/x
 git branch -q -D task/x
 git fetch -q origin
 sortie="$(bash "$status")"
 [[ $(grep -c 'task/x' <<<"$sortie") -eq 1 ]] || echoue "status : branche distante absente ou en double : $sortie"
-[[ $(grep -c 'jalon/essai  ' <<<"$sortie") -eq 1 ]] || echoue "status : branche locale et distante en double : $sortie"
+[[ $(grep -c 'milestone/essai  ' <<<"$sortie") -eq 1 ]] || echoue "status : branche locale et distante en double : $sortie"
 
 mkdir "$tmp/hors" && git -C "$tmp/hors" init -q -b main
 if (cd "$tmp/hors" && bash "$status" >/dev/null 2>&1); then echoue "status hors projet Izanagi accepté"; fi
@@ -802,7 +918,7 @@ mkdir "$tmp/dr"
 depot "$tmp/dr"
 git -C "$tmp/dr" config core.hooksPath .githooks
 cd "$tmp/dr"
-controles_projet='hook pre-push|config.env|version du cadre|hook_push|hook_verification|hook_destructif|permissions|actions épinglées|contrat|état|jalon.md'
+controles_projet='hook pre-push|config.env|version du cadre|hook_push|hook_verification|hook_destructive|permissions|actions épinglées|contrat|état|jalon.md'
 
 # diagnostic : remplit $sortie et $code.
 diagnostic() {
@@ -821,7 +937,7 @@ for c in 'outil git' 'outil bash' 'outil gh' 'outil gitleaks' 'outil cargo'; do
   grep -qE "^(ok|écart)   +$c" <<<"$sortie" || echoue "doctor : contrôle « $c » absent : $sortie"
 done
 grep -E "^écart   ($controles_projet)" <<<"$sortie" && echoue "doctor : écart sur un projet sain : $sortie"
-for c in 'hook pre-push' 'config.env' 'version du cadre' 'hook_push' 'hook_verification' 'hook_destructif' 'permissions' 'actions épinglées' 'contrat' 'état' 'jalon.md'; do
+for c in 'hook pre-push' 'config.env' 'version du cadre' 'hook_push' 'hook_verification' 'hook_destructive' 'permissions' 'actions épinglées' 'contrat' 'état' 'jalon.md'; do
   grep -qxF "ok      $c" <<<"$sortie" || echoue "doctor : « ok      $c » absent : $sortie"
 done
 
@@ -829,15 +945,15 @@ config="$tmp/dr/.izanagi/config.env"
 cp "$config" "$tmp/dr-config"
 retablir() { cp "$tmp/dr-config" "$config"; }
 
-sed -i 's/^hook_push=.*/hook_push=avertit/' "$config"
+sed -i 's/^hook_push=.*/hook_push=warn/' "$config"
 ecart hook_push 'en avertissement'
 retablir
-sed -i 's/^hook_destructif=.*/hook_destructif=avertit/' "$config"
-ecart hook_destructif 'en avertissement \(avertit\)'
+sed -i 's/^hook_destructive=.*/hook_destructive=warn/' "$config"
+ecart hook_destructive 'en avertissement \(warn\)'
 retablir
-sed -i 's/^hook_destructif=.*/hook_destructif=bloque/' "$config"
+sed -i 's/^hook_destructive=.*/hook_destructive=block/' "$config"
 diagnostic
-grep -qxF 'ok      hook_destructif' <<<"$sortie" || echoue "doctor : hook_destructif=bloque signalé : $sortie"
+grep -qxF 'ok      hook_destructive' <<<"$sortie" || echoue "doctor : hook_destructive=block signalé : $sortie"
 retablir
 reglages="$tmp/dr/.claude/settings.json"
 cp "$reglages" "$tmp/dr-settings"
@@ -851,10 +967,10 @@ cp "$ci_dr" "$tmp/dr-ci"
 sed -i '0,/uses: actions\/checkout@[0-9a-f]*/s//uses: actions\/checkout@v4/' "$ci_dr"
 ecart 'actions épinglées' 'ci.yml:[0-9]+ actions/checkout@v4'
 cp "$tmp/dr-ci" "$ci_dr"
-# `chemins_sensibles` peut être vide, pas absent.
-grep -qxF 'chemins_sensibles=' "$config" || echoue "doctor : le projet sain n'a pas chemins_sensibles vide"
-sed -i '/^chemins_sensibles=/d' "$config"
-ecart config.env 'chemins_sensibles'
+# `sensitive_paths` peut être vide, pas absent.
+grep -qxF 'sensitive_paths=' "$config" || echoue "doctor : le projet sain n'a pas sensitive_paths vide"
+sed -i '/^sensitive_paths=/d' "$config"
+ecart config.env 'sensitive_paths'
 retablir
 sed -i 's/^izanagi_version=.*/izanagi_version=0.0.1/' "$config"
 ecart 'version du cadre' '0.0.1'
@@ -864,7 +980,7 @@ ecart config.env 'verification'
 retablir
 
 
-# Navigateurs Playwright et outils de mutation : `navigateur` et `mutation` viennent de
+# Navigateurs Playwright et outils de mutation : `browser` et `mutation` viennent de
 # config.env, une clé absente vaut `non`. Des faux outils rendent 0 (présents) ou 1 (absents).
 harness_dr="$tmp/dr/docs/agents/harness.md"
 cp "$harness_dr" "$tmp/dr-harness"
@@ -877,15 +993,15 @@ done
 path_initial="$PATH"
 export PATH="$tmp/fm:$PATH" PLAYWRIGHT_BROWSERS_PATH="$tmp/pw"
 mkdir -p "$tmp/pw"
-# La pose écrit `mutation=oui` pour Rust : le cas de départ remet les deux clés à
+# La pose écrit `mutation=yes` pour Rust : le cas de départ remet les deux clés à
 # `non`, et les lignes ajoutées plus bas l'emportent (kv_get lit la dernière).
-sed -i -e 's/^navigateur=.*/navigateur=non/' -e 's/^mutation=.*/mutation=non/' "$config" "$tmp/dr-config"
+sed -i -e 's/^browser=.*/browser=no/' -e 's/^mutation=.*/mutation=no/' "$config" "$tmp/dr-config"
 
 # Clés à `non` : aucun contrôle, aucun écart.
 diagnostic
 grep -qE 'Playwright|mutants|stryker|mutmut' <<<"$sortie" && echoue "doctor : contrôle sans navigateur ni mutation : $sortie"
 
-printf 'navigateur=oui\n' >>"$config"
+printf 'browser=yes\n' >>"$config"
 ecart 'navigateurs Playwright' 'absents : npx playwright install chromium'
 mkdir "$tmp/pw/chromium-1234"
 diagnostic
@@ -898,14 +1014,14 @@ if command -v cygpath >/dev/null 2>&1; then
   grep -qxF 'ok      navigateurs Playwright' <<<"$sortie" || echoue "doctor : chemin Windows du cache refusé : $sortie"
   rmdir "$tmp/pw/chromium-1234"
 fi
-# Sans couche fonctionnelle, navigateur=oui ne contrôle rien.
+# Sans couche fonctionnelle, browser=yes ne contrôle rien.
 cp "$tmp/dr-harness" "$harness_dr"
 diagnostic
 grep -q 'Playwright' <<<"$sortie" && echoue "doctor : Playwright contrôlé sans couche fonctionnelle : $sortie"
 printf -- '- composant : web | web | typescript |\n- composant : api | api | python |\n- couche : web | fonctionnelle | web/e2e | npx playwright test\n' >>"$harness_dr"
 retablir
 
-printf 'mutation=oui\n' >>"$config"
+printf 'mutation=yes\n' >>"$config"
 # Stryker sans le lanceur Vitest prendrait son lanceur par défaut : écart.
 FAUX_CODE=0 ecart stryker 'absent pour web : npm install --save-dev @stryker-mutator/core @stryker-mutator/vitest-runner'
 mkdir -p "$tmp/dr/web/node_modules/@stryker-mutator/vitest-runner"
@@ -928,17 +1044,17 @@ git config --unset core.hooksPath
 ecart 'hook pre-push' 'core.hooksPath'
 git config core.hooksPath .githooks
 
-printf 'flux=jalon\nnom=essai\nphase=tranches\n' >.izanagi/state.env
+printf 'flow=milestone\nname=essai\nphase=slices\n' >.izanagi/state.env
 ecart état 'branche principale'
 git switch -q -c task/x
 ecart état 'task/x'
-git switch -q -c jalon/essai
+git switch -q -c milestone/essai
 diagnostic
 grep -qxF 'ok      état' <<<"$sortie" || echoue "doctor : état cohérent refusé : $sortie"
-printf 'flux=jalon\nnom=essai\nphase=tranches\nplan=docs/plans/absent.md\n' >.izanagi/state.env
+printf 'flow=milestone\nname=essai\nphase=slices\nplan=docs/plans/absent.md\n' >.izanagi/state.env
 ecart état 'docs/plans/absent.md'
 # Un correctif né du jalon : cohérent sur sa branche fix/<nom>, en écart ailleurs.
-printf 'flux=jalon\nnom=essai\nphase=test\ncorrectif=bouton\n' >.izanagi/state.env
+printf 'flow=milestone\nname=essai\nphase=test\nfix=bouton\n' >.izanagi/state.env
 ecart état 'correctif « bouton » resté'
 git switch -q -c fix/bouton
 diagnostic
@@ -960,7 +1076,7 @@ mutation="$racine/scripts/mutation.sh"
 # Projet à quatre composants : une pile par outil, et une pile sans outil.
 mu="$tmp/mu"
 mkdir -p "$mu/.izanagi" "$mu/docs/agents" "$mu/rs/src" "$mu/web/src" "$mu/api/src/app" "$mu/api/tests/unitaires" "$mu/outils"
-printf 'mutation=oui\nmutation_delai=15\n' >"$mu/.izanagi/config.env"
+printf 'mutation=yes\nmutation_timeout=15\n' >"$mu/.izanagi/config.env"
 printf -- '# Harnais\n\n- composant : rs | rs | rust |\n- composant : web | web | typescript |\n- composant : api | api | python |\n- composant : outils | outils | go |\n' >"$mu/docs/agents/harness.md"
 printf 'pub fn somme(a: i32, b: i32) -> i32 {\n    a + b\n}\n' >"$mu/rs/src/lib.rs"
 printf 'export function max(a: number, b: number) {\n  return a > b ? a : b;\n}\n' >"$mu/web/src/calc.ts"
@@ -968,7 +1084,7 @@ printf '"""Calcul."""\n\ndef somme(a, b):\n    return a + b\n' >"$mu/api/src/app
 printf 'package outils\n' >"$mu/outils/main.go"
 echo '# Lisez-moi' >"$mu/README.md"
 depot "$mu"
-git -C "$mu" switch -q -c jalon/mu
+git -C "$mu" switch -q -c milestone/mu
 base_mu="$(git -C "$mu" rev-parse HEAD)"
 
 # Faux outils. Chacun note ses arguments et son dossier, et écrit le résultat que
@@ -1052,14 +1168,14 @@ passe "$tmp/introuvable" "$base_mu"
 passe "$mu" inconnu-xyz
 [[ $code -eq 2 ]] || echoue "mutation : point fixe inconnu : code $code : $sortie"
 
-# mutation=non, puis clé absente : désactivée, aucun outil lancé.
-sed -i 's/^mutation=oui/mutation=non/' "$mu/.izanagi/config.env"
+# mutation=no, puis clé absente : désactivée, aucun outil lancé.
+sed -i 's/^mutation=yes/mutation=no/' "$mu/.izanagi/config.env"
 passe "$mu" "$base_mu"
-[[ $code -eq 0 && $sortie == 'mutation : désactivée' ]] || echoue "mutation=non : $code : $sortie"
+[[ $code -eq 0 && $sortie == 'mutation : désactivée' ]] || echoue "mutation=no : $code : $sortie"
 sed -i '/^mutation=/d' "$mu/.izanagi/config.env"
 passe "$mu" "$base_mu"
 [[ $code -eq 0 && $sortie == 'mutation : désactivée' ]] || echoue "mutation absente : $code : $sortie"
-printf 'mutation=oui\n' >>"$mu/.izanagi/config.env"
+printf 'mutation=yes\n' >>"$mu/.izanagi/config.env"
 
 # Diff de documentation et de test seuls : rien à muter.
 echo 'Suite.' >>"$mu/README.md"
@@ -1114,7 +1230,7 @@ grep -qxF 'mutation : 2 survivants' <<<"$sortie" || echoue "mutation : outil abs
 
 # Délai nul : aucun outil ne tourne.
 rm -f "$FAUX_JOURNAL"/*
-sed -i 's/^mutation_delai=.*/mutation_delai=0/' "$mu/.izanagi/config.env"
+sed -i 's/^mutation_timeout=.*/mutation_timeout=0/' "$mu/.izanagi/config.env"
 FAUX_DORT=30 passe "$mu" "$base_mu"
 [[ $code -eq 0 ]] || echoue "mutation : délai nul : code $code"
 for c in rs web api; do
@@ -1122,7 +1238,7 @@ for c in rs web api; do
 done
 grep -qxF 'mutation : 0 survivants' <<<"$sortie" || echoue "mutation : délai nul : décompte faux : $sortie"
 [[ -z $(ls "$FAUX_JOURNAL") ]] || echoue "mutation : outil lancé avec un délai nul"
-sed -i 's/^mutation_delai=.*/mutation_delai=15/' "$mu/.izanagi/config.env"
+sed -i 's/^mutation_timeout=.*/mutation_timeout=15/' "$mu/.izanagi/config.env"
 
 # Délai dépassé en cours de passe : timeout arrête l'outil qui dort, et le délai
 # usé ne revient pas aux composants suivants.
@@ -1138,40 +1254,40 @@ fi
 export PATH="$path_initial"
 unset FAUX_JOURNAL
 
-# ============ historique.sh ============
+# ============ history.sh ============
 # Compte les commits de la branche absents de la base, par type, chore(izanagi) à part.
 hi="$tmp/hi"
 mkdir -p "$hi/.izanagi"
-echo 'branche=main' >"$hi/.izanagi/config.env"
+echo 'branch=main' >"$hi/.izanagi/config.env"
 depot "$hi"
-git -C "$hi" checkout -q -b jalon/essai
+git -C "$hi" checkout -q -b milestone/essai
 git -C "$hi" commit -q --allow-empty -m 'feat: a'
 git -C "$hi" branch essai-base
 for m in 'chore(izanagi): journal, tâche 1' 'chore(izanagi): état' 'fix(core): b' 'feat!: c' 'wip'; do
   git -C "$hi" commit -q --allow-empty -m "$m"
 done
 # Une tranche fusionnée par un commit de fusion : ses commits comptent, la fusion non.
-git -C "$hi" checkout -q -b jalon/essai-t1
+git -C "$hi" checkout -q -b milestone/essai-t1
 git -C "$hi" commit -q --allow-empty -m 'chore(izanagi): journal, tâche 2'
-git -C "$hi" checkout -q jalon/essai
-git -C "$hi" merge -q --no-ff --no-edit jalon/essai-t1
-sortie="$(cd "$hi" && bash "$racine/scripts/historique.sh" jalon/essai)" || echoue "historique : code $?"
+git -C "$hi" checkout -q milestone/essai
+git -C "$hi" merge -q --no-ff --no-edit milestone/essai-t1
+sortie="$(cd "$hi" && bash "$racine/scripts/history.sh" milestone/essai)" || echoue "historique : code $?"
 attendu='commits : 7
 chore(izanagi) : 3 (43 %)
 feat : 2 (29 %)
 autre : 1 (14 %)
 fix : 1 (14 %)'
 [[ $sortie == "$attendu" ]] || echoue "historique : sortie fausse : $sortie"
-sortie="$(cd "$hi" && bash "$racine/scripts/historique.sh" jalon/essai essai-base)"
+sortie="$(cd "$hi" && bash "$racine/scripts/history.sh" milestone/essai essai-base)"
 grep -qxF 'commits : 6' <<<"$sortie" || echoue "historique : base passée en argument : $sortie"
 code=0
-(cd "$hi" && bash "$racine/scripts/historique.sh" absente 2>/dev/null) || code=$?
+(cd "$hi" && bash "$racine/scripts/history.sh" absente 2>/dev/null) || code=$?
 [[ $code -eq 2 ]] || echoue "historique : branche absente : code $code"
 code=0
-(cd "$tmp" && bash "$racine/scripts/historique.sh" main 2>/dev/null) || code=$?
+(cd "$tmp" && bash "$racine/scripts/history.sh" main 2>/dev/null) || code=$?
 [[ $code -eq 2 ]] || echoue "historique : hors projet : code $code"
 
-# ============ attendre-ci.sh ============
+# ============ wait-ci.sh ============
 # Un faux gh rend, à son k-ième appel, le fichier $FAUX_GH/<k> (le dernier s'il n'y en
 # a pas d'autre) : la première ligne est son code, la suite sa sortie.
 fg="$tmp/fg"
@@ -1203,11 +1319,11 @@ reponses() {
 }
 ci() {
   code=0
-  sortie="$(bash "$racine/scripts/attendre-ci.sh" "$@" 2>&1)" || code=$?
+  sortie="$(bash "$racine/scripts/wait-ci.sh" "$@" 2>&1)" || code=$?
 }
 
 # Pas de check juste après le push, puis un check en cours, puis tout vert.
-reponses 1 "no checks reported on the 'jalon/x' branch" \
+reponses 1 "no checks reported on the 'milestone/x' branch" \
   8 $'pending\tcheck (ubuntu-latest)\npass\taudit' \
   0 $'pass\tcheck (ubuntu-latest)\npass\taudit'
 ci 7

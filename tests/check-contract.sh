@@ -10,7 +10,7 @@ trap 'rm -rf "$tmp"' EXIT
 
 echoue() { echo "ÉCHEC : $*" >&2; exit 1; }
 
-base=(projet=essai spec=s.md lieu_test=ici test_manuel=x fichier_version=y)
+base=(project=essai spec=s.md test_location=ici manual_test=x version_file=y)
 
 # poser <nom> <ligne de valeurs>... : crée $tmp/<nom> avec install.sh.
 poser() {
@@ -22,7 +22,7 @@ poser() {
 }
 
 # Rust : contrat respecté.
-poser ok composant='cli|.|rust|cargo run' systemes=linux,windows
+poser ok component='cli|.|rust|cargo run' systems=linux,windows
 sortie="$("$contrat" "$tmp/ok")" || echoue "Rust refusé : $sortie"
 [[ $sortie == 'contrat : respecté' ]] || echoue "Rust : sortie $sortie"
 
@@ -39,7 +39,7 @@ if sortie="$("$contrat" "$tmp/sanssecret")"; then echoue "check.sh sans gitleaks
 grep -qF 'contrat : scripts/check.sh : ne lance pas la recherche de secrets (gitleaks git)' <<<"$sortie" || echoue "sans gitleaks : $sortie"
 
 # zig sans rien remplir : À ÉCRIRE dans check.sh et ci.yml.
-poser zig composant='api|.|zig|' systemes=linux,windows
+poser zig component='api|.|zig|' systems=linux,windows
 if sortie="$("$contrat" "$tmp/zig")"; then echoue "zig vide accepté"; fi
 grep -q '^contrat : scripts/check.sh : .*À ÉCRIRE' <<<"$sortie" || echoue "zig : check.sh : $sortie"
 grep -q '^contrat : .github/workflows/ci.yml : .*À ÉCRIRE' <<<"$sortie" || echoue "zig : ci.yml : $sortie"
@@ -74,15 +74,15 @@ grep -q 'ci.yml' <<<"$sortie" || echoue "os : $sortie"
 rm -rf "$tmp/os"
 
 # Règle 7 : une CI qui lance encore `--host` seul est refusée, même si le job
-# couverture lance `--host --complet`.
+# couverture lance `--host --full`.
 cp -r "$tmp/ok" "$tmp/r7"
-sed -i 's/^\( *\)run: bash scripts\/check.sh --host --complet$/\1run: bash scripts\/check.sh --host/' "$tmp/r7/.github/workflows/ci.yml"
+sed -i 's/^\( *\)run: bash scripts\/check.sh --host --full$/\1run: bash scripts\/check.sh --host/' "$tmp/r7/.github/workflows/ci.yml"
 grep -qxF '        run: bash scripts/check.sh --host' "$tmp/r7/.github/workflows/ci.yml" || echoue "règle 7 : sed sans effet"
-if sortie="$("$contrat" "$tmp/r7")"; then echoue "CI sans --complet acceptée"; fi
-grep -qxF 'contrat : .github/workflows/ci.yml : ne lance pas bash scripts/check.sh --host --complet' <<<"$sortie" || echoue "règle 7 : $sortie"
+if sortie="$("$contrat" "$tmp/r7")"; then echoue "CI sans --full acceptée"; fi
+grep -qxF 'contrat : .github/workflows/ci.yml : ne lance pas bash scripts/check.sh --host --full' <<<"$sortie" || echoue "règle 7 : $sortie"
 # Dans un bloc `run: |`, la ligne seule passe aussi.
 cp -r "$tmp/ok" "$tmp/r7b"
-sed -i 's/^\( *\)run: bash scripts\/check.sh --host --complet$/\1run: |\n\1  bash scripts\/check.sh --host --complet/' "$tmp/r7b/.github/workflows/ci.yml"
+sed -i 's/^\( *\)run: bash scripts\/check.sh --host --full$/\1run: |\n\1  bash scripts\/check.sh --host --full/' "$tmp/r7b/.github/workflows/ci.yml"
 sortie="$("$contrat" "$tmp/r7b")" || echoue "règle 7 : bloc run: | refusé : $sortie"
 rm -rf "$tmp/r7" "$tmp/r7b"
 
@@ -138,7 +138,7 @@ grep -q 'verrou' <<<"$sortie" || echoue "CRLF : $sortie"
 rm -rf "$tmp/cr"
 
 # Règle 10 : une étape par couche déclarée dans harness.md.
-poser couches composant='cli|.|rust|cargo run|unitaire,integration,fonctionnelle' systemes=linux,windows \
+poser couches component='cli|.|rust|cargo run|unitaire,integration,fonctionnelle' systems=linux,windows \
   fonctionnel_projet='e2e|bash e2e/run.sh'
 sortie="$("$contrat" "$tmp/couches")" || echoue "projet à trois couches refusé : $sortie"
 [[ $sortie == 'contrat : respecté' ]] || echoue "trois couches : $sortie"
@@ -155,11 +155,11 @@ if sortie="$("$contrat" "$tmp/manque")"; then echoue "étape projet manquante ac
 grep -qF "contrat : scripts/check.sh : pas d'étape fonctionnelle pour le composant projet" <<<"$sortie" || echoue "étape projet : $sortie"
 rm -rf "$tmp/manque"
 
-# Règle 11 : check.sh gère --complet.
+# Règle 11 : check.sh gère --full.
 cp -r "$tmp/ok" "$tmp/comp"
-sed -i 's/--complet)/--entier)/' "$tmp/comp/scripts/check.sh"
-if sortie="$("$contrat" "$tmp/comp")"; then echoue "--complet absent accepté"; fi
-grep -qF 'contrat : scripts/check.sh : ne gère pas --complet' <<<"$sortie" || echoue "--complet : $sortie"
+sed -i 's/--full)/--entier)/' "$tmp/comp/scripts/check.sh"
+if sortie="$("$contrat" "$tmp/comp")"; then echoue "--full absent accepté"; fi
+grep -qF 'contrat : scripts/check.sh : ne gère pas --full' <<<"$sortie" || echoue "--full : $sortie"
 rm -rf "$tmp/comp"
 
 # Des composants et aucune couche déclarée : écart.
@@ -184,7 +184,7 @@ rm "$tmp/r12a/$wf/release.yml"
 refus r12a 'contrat : .github/workflows/release.yml : fichier absent'
 
 # Une commande de déploiement impose deploiement.yml.
-poser deploy composant='cli|.|rust|cargo run' systemes=linux,windows deploiement='./deploy.sh'
+poser deploy component='cli|.|rust|cargo run' systems=linux,windows deployment='./deploy.sh'
 sortie="$("$contrat" "$tmp/deploy")" || echoue "projet avec déploiement refusé : $sortie"
 [[ $sortie == 'contrat : respecté' ]] || echoue "déploiement : $sortie"
 [[ -f $tmp/deploy/$wf/deploiement.yml ]] || echoue "déploiement : deploiement.yml non posé"

@@ -1,10 +1,10 @@
-# --- composant {{composant}} ({{pile}}) ---
+# --- composant {{component}} ({{pile}}) ---
 verifier_{{id}}() {
   (
     cd "{{chemin}}"
-    echo "-- {{composant}} : format"
+    echo "-- {{component}} : format"
     cargo fmt --all --check
-    echo "-- {{composant}} : clippy"
+    echo "-- {{component}} : clippy"
     cargo clippy --workspace --all-targets --locked -q -- -D warnings
 {{etapes}}
   )

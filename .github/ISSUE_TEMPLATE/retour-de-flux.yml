@@ -17,7 +17,7 @@ body:
     id: preuve
     attributes:
       label: Preuve
-      description: Ce que montrent le journal, les revues, `refus.log` ou l'historique git. Des chiffres si possible (tours de revue, refus, commits).
+      description: Ce que montrent le journal, les revues, `refusals.log` ou l'historique git. Des chiffres si possible (tours de revue, refus, commits).
     validations:
       required: true
   - type: textarea

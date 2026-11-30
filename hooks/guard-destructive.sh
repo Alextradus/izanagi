@@ -8,11 +8,11 @@
 # `source`, `cp`… sur `.env*` (sauf `.env.example`), `*.pem`, `*.key`, `id_rsa*`,
 # `id_ed25519*`, `id_ecdsa*`, `credentials*`.
 #
-# Avec `hook_destructif=demande` (défaut), écrit `permissionDecision: "ask"` et sort
+# Avec `hook_destructive=ask` (défaut), écrit `permissionDecision: "ask"` et sort
 # avec 0 : Claude Code demande confirmation et montre la raison à l'utilisateur.
-# Avec `bloque`, sort avec 2 et la raison sur la sortie d'erreur. Avec `avertit`,
+# Avec `block`, sort avec 2 et la raison sur la sortie d'erreur. Avec `warn`,
 # sort avec 0 et un message pour l'utilisateur. Chaque cas visé s'ajoute à
-# .izanagi/refus.log.
+# .izanagi/refusals.log.
 #
 # Faits lus le 2026-11-18 :
 # - https://code.claude.com/docs/en/hooks.md : `{"hookSpecificOutput":
@@ -293,12 +293,12 @@ examine() {
 commandes_simples "$commande" examine || exit 0
 refus_noter "$racine" destructif "$motif"
 
-case "$(kv_get "$racine/.izanagi/config.env" hook_destructif || true)" in
-  bloque)
-    echo "Izanagi : $motif refusé. Pour être consulté à la place, mets hook_destructif=demande dans .izanagi/config.env." >&2
+case "$(kv_get "$racine/.izanagi/config.env" hook_destructive || true)" in
+  block)
+    echo "Izanagi : $motif refusé. Pour être consulté à la place, mets hook_destructive=ask dans .izanagi/config.env." >&2
     exit 2
     ;;
-  avertit)
+  warn)
     printf '{"systemMessage": "Izanagi : %s."}\n' "$(json_echappe "$motif")"
     ;;
   *)

@@ -1,2 +1,2 @@
-    echo "-- {{composant}} : unitaire"
-    # À ÉCRIRE : {{composant}} ({{pile}}), couche unitaire
+    echo "-- {{component}} : unitaire"
+    # À ÉCRIRE : {{component}} ({{pile}}), couche unitaire

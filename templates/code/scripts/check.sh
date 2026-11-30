@@ -4,7 +4,7 @@
 #   scripts/check.sh            systèmes cibles atteignables (WSL sous Windows)
 #   scripts/check.sh --host     système courant s'il est une cible, sinon la
 #                               copie WSL sous Windows (hook pre-push, CI)
-#   scripts/check.sh --complet  ajoute les étapes fonctionnelles (options combinables
+#   scripts/check.sh --full  ajoute les étapes fonctionnelles (options combinables
 #                               avec --host, dans tout ordre)
 #   scripts/check.sh --clean    vide les caches de vérification (seul)
 #
@@ -21,9 +21,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 # Systèmes à vérifier. Sous Windows, `linux` veut dire : dans WSL.
-cibles="{{systemes}}"
+cibles="{{systems}}"
 cache_wsl='.cache/{{projet_dossier}}-wsl'
-principale='{{branche}}'
+principale='{{branch}}'
 
 case "$(uname -s)" in
   MINGW* | MSYS* | CYGWIN*) systeme=windows ;;
@@ -37,14 +37,14 @@ nettoyer=false
 for argument in "$@"; do
   case "$argument" in
     --host) host_only=true ;;
-    --complet) complet=true ;;
+    --complet | --full) complet=true ;;
     --clean) nettoyer=true ;;
     *) usage_faux=true ;;
   esac
 done
 # `--clean` ne se combine avec rien : ni avec une autre option, ni avec lui-même.
 if [[ ${usage_faux:-false} == true ]] || { $nettoyer && [[ $# -ne 1 ]]; }; then
-  echo "usage : scripts/check.sh [--host] [--complet] | --clean" >&2
+  echo "usage : scripts/check.sh [--host] [--full] | --clean" >&2
   exit 2
 fi
 if $nettoyer; then
@@ -93,7 +93,7 @@ verifier_tout() {
 {{appels}}
 }
 
-# Étapes de l'option `--complet`, après celles de `verifier_tout`. Les appels
+# Étapes de l'option `--full`, après celles de `verifier_tout`. Les appels
 # viennent des fonctions `verifier_<id>_fonctionnelle` des composants et de
 # `verifier_projet_fonctionnelle`, quand le projet en a.
 verifier_tout_complet() {
@@ -148,9 +148,9 @@ lister_fichiers() {
 }
 
 verifier_wsl() {
-  # Options transmises à la copie : `--host`, plus `--complet` si demandé.
+  # Options transmises à la copie : `--host`, plus `--full` si demandé.
   local options_wsl=()
-  if $complet; then options_wsl+=(--complet); fi
+  if $complet; then options_wsl+=(--full); fi
   if ! command -v wsl.exe >/dev/null; then
     echo "wsl : absent, étape sautée"
     return 0

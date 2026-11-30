@@ -15,9 +15,9 @@ Le plugin installe quatre hooks. Chacun sort sans rien faire hors d'un projet Iz
 
 Les hooks du push et de la commande Bash sont des garde-fous contre un geste fait par habitude : ils ne voient que la commande tapée, et une commande construite pour les tromper (variable, alias, `eval`) passe. Ils ne surveillent pas le réseau.
 
-Les hooks du push et de la vérification bloquent par défaut, et celui des commandes destructrices demande. Pour qu'un hook avertisse au lieu de bloquer, écris `hook_push=avertit`, `hook_verification=avertit` ou `hook_destructif=avertit` dans `.izanagi/config.env`. `hook_destructif=bloque` refuse au lieu de demander.
+Les hooks du push et de la vérification bloquent par défaut, et celui des commandes destructrices demande. Pour qu'un hook avertisse au lieu de bloquer, écris `hook_push=warn`, `hook_verification=warn` ou `hook_destructive=warn` dans `.izanagi/config.env`. `hook_destructive=block` refuse au lieu de demander.
 
-Chaque refus, avertissement ou demande d'un hook s'ajoute à `.izanagi/refus.log`, que git ignore et que `/izanagi:retro` lit.
+Chaque refus, avertissement ou demande d'un hook s'ajoute à `.izanagi/refusals.log`, que git ignore et que `/izanagi:retro` lit.
 
 `init` écrit aussi dans `.claude/settings.json` du projet des règles `permissions.deny`, que Claude Code applique lui-même : ses outils ne lisent ni n'écrivent les fichiers de secrets ci-dessus.
 

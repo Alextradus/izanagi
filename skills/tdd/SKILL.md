@@ -47,7 +47,7 @@ Ne mets pas un test d'intégration dans le dossier des tests unitaires pour qu'i
 Quand la tâche porte le scénario d'acceptation de sa tranche (ligne `**Acceptation :**` du plan), la boucle a deux niveaux.
 
 1. Écris le scénario en premier, à la couche fonctionnelle.
-2. Lance-le avec la vérification complète, `bash scripts/check.sh --complet`, parce que la vérification ordinaire n'exécute pas la couche fonctionnelle. Il doit échouer pour la raison attendue : le comportement manque, pas une erreur de décor ou de commande.
+2. Lance-le avec la vérification complète, `bash scripts/check.sh --full`, parce que la vérification ordinaire n'exécute pas la couche fonctionnelle. Il doit échouer pour la raison attendue : le comportement manque, pas une erreur de décor ou de commande.
 3. Fais les cycles rouge puis vert des couches plus basses, couture par couture, comme d'habitude.
 4. Relance le scénario à la fin de la tranche. Il doit passer. S'il échoue encore, une couture manque : retourne aux cycles bas, ne change pas le scénario.
 

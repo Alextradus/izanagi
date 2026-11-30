@@ -1,6 +1,6 @@
 
-  binaires-{{composant}}:
-    name: binaires de {{composant}} (${{ matrix.systeme }})
+  binaires-{{component}}:
+    name: binaires de {{component}} (${{ matrix.systeme }})
     needs: verifier
     strategy:
       matrix:
@@ -17,14 +17,14 @@
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
           toolchain: stable
-      - name: Construction de {{composant}}
+      - name: Construction de {{component}}
         working-directory: {{chemin}}
         shell: bash
         # Le dossier target/ dans celui du composant, même membre d'un workspace.
         env:
           CARGO_TARGET_DIR: target
         run: cargo build --release --locked
-      - name: Archive de {{composant}}
+      - name: Archive de {{component}}
         working-directory: {{chemin}}
         shell: bash
         env:
@@ -40,12 +40,12 @@
             mapfile -t executables < <(cd target/release && find . -maxdepth 1 -type f -perm -u+x | sed 's|^\./||')
           fi
           if [[ ${#executables[@]} -eq 0 ]]; then
-            echo "::error::release.yml : aucun exécutable dans target/release pour {{composant}}"
+            echo "::error::release.yml : aucun exécutable dans target/release pour {{component}}"
             exit 1
           fi
-          tar -czf "{{composant}}-$TAG-$SYSTEME.tar.gz" -C target/release "${executables[@]}"
+          tar -czf "{{component}}-$TAG-$SYSTEME.tar.gz" -C target/release "${executables[@]}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: binaires-{{composant}}-${{ matrix.systeme }}
-          path: {{chemin}}/{{composant}}-${{ github.ref_name }}-${{ matrix.systeme }}.tar.gz
+          name: binaires-{{component}}-${{ matrix.systeme }}
+          path: {{chemin}}/{{component}}-${{ github.ref_name }}-${{ matrix.systeme }}.tar.gz
           if-no-files-found: error

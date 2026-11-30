@@ -4,9 +4,9 @@
 
 La clôture d'un jalon écrit la section de la version dans `CHANGELOG.md`, au format Keep a Changelog, et te la fait relire. Elle pose ensuite le tag `vX.Y.Z` sur le commit de fusion et ne le pousse qu'avec ton accord. Un correctif de `/izanagi:fix` fait de même quand tu choisis de le publier. `/izanagi:task` ne publie jamais. Son changement part dans la prochaine version. La première release crée `CHANGELOG.md`. Un projet migré n'y reçoit pas ses versions passées.
 
-La clé `langue_publique` de `.izanagi/config.env` donne la langue du changelog et des notes de version, `fr` ou `en`. `init` la demande, et elle vaut `fr` par défaut.
+La clé `language` de `.izanagi/config.env` donne la langue du changelog et des notes de version, `fr` ou `en`. `init` la demande, et elle vaut `fr` par défaut.
 
-Au push du tag, `.github/workflows/release.yml` contrôle que le tag vaut la version du fichier de version, puis `scripts/notes-de-version.sh` extrait la section de la version dans `CHANGELOG.md`. Un tag faux, ou une version sans section, arrête le workflow avant toute publication. Sinon, il construit le livrable et crée la release GitHub avec ces notes. Avec plusieurs composants, la version se lit dans celui que nomme la clé `version_composant`, le premier par défaut.
+Au push du tag, `.github/workflows/release.yml` contrôle que le tag vaut la version du fichier de version, puis `scripts/notes-de-version.sh` extrait la section de la version dans `CHANGELOG.md`. Un tag faux, ou une version sans section, arrête le workflow avant toute publication. Sinon, il construit le livrable et crée la release GitHub avec ces notes. Avec plusieurs composants, la version se lit dans celui que nomme la clé `version_component`, le premier par défaut.
 
 Le livrable dépend du type d'application, d'après sa fiche dans `references/types/` :
 

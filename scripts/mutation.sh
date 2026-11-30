@@ -3,7 +3,7 @@
 #
 #   mutation.sh <projet> <point fixe>
 #
-# Lit `mutation` et `mutation_delai` (minutes) dans .izanagi/config.env : une clé
+# Lit `mutation` et `mutation_timeout` (minutes) dans .izanagi/config.env : une clé
 # `mutation` absente vaut `non`. Pour chaque composant de docs/agents/harness.md qui
 # a un fichier de code dans `git diff <point fixe>...HEAD`, lance l'outil de sa pile
 # dans son dossier, sur les tests des couches unitaire et intégration. Le délai est
@@ -14,7 +14,7 @@
 # `mutation : <n> survivants`. Ne fait jamais échouer la vérification : sort avec 0,
 # sauf sur un usage faux (code 2).
 #
-# IZANAGI_MUTATION_DELAI=<secondes> remplace `mutation_delai`, pour les essais.
+# IZANAGI_MUTATION_DELAI=<secondes> remplace `mutation_timeout`, pour les essais.
 #
 # Faits lus le 2026-11-19 :
 # - cargo-mutants : `--in-diff DIFF_FILE` ne teste que les mutants qui touchent les
@@ -94,11 +94,11 @@ fi
 config="$cible/.izanagi/config.env"
 harness="$cible/docs/agents/harness.md"
 
-if [[ $(kv_get "$config" mutation 2>/dev/null || true) != oui ]]; then
+if [[ $(kv_get "$config" mutation 2>/dev/null || true) != yes ]]; then
   echo "mutation : désactivée"
   exit 0
 fi
-delai="$(kv_get "$config" mutation_delai 2>/dev/null || true)"
+delai="$(kv_get "$config" mutation_timeout 2>/dev/null || true)"
 [[ $delai =~ ^[0-9]+$ ]] || delai=15
 budget=$((10#$delai * 60))
 [[ ${IZANAGI_MUTATION_DELAI:-} =~ ^[0-9]+$ ]] && budget=$IZANAGI_MUTATION_DELAI

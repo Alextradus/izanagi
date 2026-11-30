@@ -4,9 +4,9 @@ Lu par `init` quand il pose ou remplit `scripts/check.sh` et la CI. Le script `c
 
 ## Ce que fait `scripts/check.sh`
 
-- **Arguments.** Sans argument, il vérifie tous les systèmes cibles atteignables depuis le poste. Avec `--host`, il vérifie le système courant seulement (c'est le mode du hook pre-push). Un système courant hors des cibles est sauté avec le message `<système> : hors des cibles, sauté`. Sous Windows, `--host` vérifie alors la copie WSL si `linux` est une cible. Avec `--complet`, il ajoute aux couches unitaire et intégration les couches fonctionnelles des composants, puis l'entrée fonctionnelle du projet. Les options `--host` et `--complet` se combinent. Avec `--clean`, il vide le cache WSL du projet. Tout autre argument fait sortir le script avec le code 2, sans rien lancer.
+- **Arguments.** Sans argument, il vérifie tous les systèmes cibles atteignables depuis le poste. Avec `--host`, il vérifie le système courant seulement (c'est le mode du hook pre-push). Un système courant hors des cibles est sauté avec le message `<système> : hors des cibles, sauté`. Sous Windows, `--host` vérifie alors la copie WSL si `linux` est une cible. Avec `--full`, il ajoute aux couches unitaire et intégration les couches fonctionnelles des composants, puis l'entrée fonctionnelle du projet. Les options `--host` et `--full` se combinent. Avec `--clean`, il vide le cache WSL du projet. Tout autre argument fait sortir le script avec le code 2, sans rien lancer.
 - **Aucune saisie.** Le script ne pose aucune question et n'attend aucune entrée.
-- **Ordre des étapes.** Pour chaque composant : installation depuis le verrou, format en vérification (sans réécrire), lint, puis une étape par couche de test déclarée : `unitaire`, `integration`, et `fonctionnelle` seulement avec `--complet`. L'entrée fonctionnelle du projet, si elle existe, passe après tous les composants, et lance `npm ci` à la racine avant sa commande quand la racine a un `package-lock.json`. Le script s'arrête au premier échec.
+- **Ordre des étapes.** Pour chaque composant : installation depuis le verrou, format en vérification (sans réécrire), lint, puis une étape par couche de test déclarée : `unitaire`, `integration`, et `fonctionnelle` seulement avec `--full`. L'entrée fonctionnelle du projet, si elle existe, passe après tous les composants, et lance `npm ci` à la racine avant sa commande quand la racine a un `package-lock.json`. Le script s'arrête au premier échec.
 - **Code de sortie.** 0 si tout passe, un autre code sinon.
 - **Verrou.** Les dépendances s'installent depuis le fichier de verrou : `npm ci`, `uv sync --locked`, `cargo ... --locked`.
 
@@ -22,11 +22,11 @@ Sous Windows, quand `linux` est un système cible, `check.sh` copie l'arbre de t
 
 ## CI
 
-Le fichier `.github/workflows/ci.yml` lance `bash scripts/check.sh --host --complet` dans une matrice `os: [...]` qui a un job par système cible : `ubuntu-latest` pour `linux`, `windows-latest` pour `windows`, `macos-latest` pour `macos`. Il ne recopie aucune commande de vérification. Chaque pile ajoute seulement ses étapes d'installation (toolchain Rust, `setup-node`, `setup-uv`). Pour TypeScript, `setup-node` n'active pas le cache npm, car il échoue quand le fichier de verrou n'est pas à la racine.
+Le fichier `.github/workflows/ci.yml` lance `bash scripts/check.sh --host --full` dans une matrice `os: [...]` qui a un job par système cible : `ubuntu-latest` pour `linux`, `windows-latest` pour `windows`, `macos-latest` pour `macos`. Il ne recopie aucune commande de vérification. Chaque pile ajoute seulement ses étapes d'installation (toolchain Rust, `setup-node`, `setup-uv`). Pour TypeScript, `setup-node` n'active pas le cache npm, car il échoue quand le fichier de verrou n'est pas à la racine.
 
-Avec `navigateur=oui`, le job `check` installe les navigateurs Playwright sur `ubuntu-latest` seulement, dans le dossier de chaque composant TypeScript qui a une couche fonctionnelle, et à la racine quand la commande de l'entrée fonctionnelle du projet emploie Playwright. Il passe `IZANAGI_NAVIGATEUR=non` aux autres systèmes. Les étapes fonctionnelles de ces composants et de l'entrée du projet affichent `-- <nom> : fonctionnelle : navigateur absent de ce système, sauté` et rendent 0.
+Avec `browser=yes`, le job `check` installe les navigateurs Playwright sur `ubuntu-latest` seulement, dans le dossier de chaque composant TypeScript qui a une couche fonctionnelle, et à la racine quand la commande de l'entrée fonctionnelle du projet emploie Playwright. Il passe `IZANAGI_NAVIGATEUR=non` aux autres systèmes. Les étapes fonctionnelles de ces composants et de l'entrée du projet affichent `-- <nom> : fonctionnelle : navigateur absent de ce système, sauté` et rendent 0.
 
-Le job `couverture` tourne sur `ubuntu-latest` et lance `IZANAGI_COUVERTURE=1 bash scripts/check.sh --host --complet`. Avec cette variable, les étapes de test mesurent la couverture (`cargo llvm-cov`, Vitest avec `--coverage`, `pytest-cov`), et `check.sh` écrit à la fin le résumé de chaque composant, aussi dans `$GITHUB_STEP_SUMMARY`. Le job a `continue-on-error: true`. Il n'a pas de seuil et ne fait jamais échouer la PR. Une pile sans gabarit n'a pas de mesure, et son résumé le dit.
+Le job `couverture` tourne sur `ubuntu-latest` et lance `IZANAGI_COUVERTURE=1 bash scripts/check.sh --host --full`. Avec cette variable, les étapes de test mesurent la couverture (`cargo llvm-cov`, Vitest avec `--coverage`, `pytest-cov`), et `check.sh` écrit à la fin le résumé de chaque composant, aussi dans `$GITHUB_STEP_SUMMARY`. Le job a `continue-on-error: true`. Il n'a pas de seuil et ne fait jamais échouer la PR. Une pile sans gabarit n'a pas de mesure, et son résumé le dit.
 
 ## Forme d'une section de composant
 
@@ -57,7 +57,7 @@ verifier_<id>_fonctionnelle() {
 }
 ```
 
-Les étapes de test viennent des fragments `test-<couche>.sh` de la pile, placés à l'endroit de `{{etapes}}`. Seules les couches `unitaire` et `integration` entrent dans la section. Les fonctions `verifier_<id>_fonctionnelle` et `verifier_projet_fonctionnelle` ne tournent qu'avec `--complet`.
+Les étapes de test viennent des fragments `test-<couche>.sh` de la pile, placés à l'endroit de `{{etapes}}`. Seules les couches `unitaire` et `integration` entrent dans la section. Les fonctions `verifier_<id>_fonctionnelle` et `verifier_projet_fonctionnelle` ne tournent qu'avec `--full`.
 
 Le contrôle cherche le marqueur `# --- composant <nom> (`. Le sous-shell `( ... )` isole le `cd`. Chaque étape annonce `-- <nom> : <étape>`, avec les noms de couche sans accent : `unitaire`, `integration`, `fonctionnelle`. Les sections TypeScript et Python ajoutent une étape `installation` avant le format.
 
@@ -71,11 +71,11 @@ Le contrôle cherche le marqueur `# --- composant <nom> (`. Le sous-shell `( ...
 4. Aucun `À ÉCRIRE` ne reste dans `check.sh`, `ci.yml`, `securite.yml` ni `dev.sh`.
 5. Chaque composant de `harness.md` a sa section `# --- composant <nom> (`.
 6. Aucune installation sans verrou : ni `npm install`, ni `pip install`, ni `uv sync` sans `--locked`, ni `cargo build`, `test` ou `clippy` sans `--locked`.
-7. Le job `check` de la CI lance `bash scripts/check.sh --host --complet`, sur une ligne à lui (après `run:` ou dans un bloc `run: |`), et sa ligne `os: [...]` correspond aux systèmes de `harness.md`.
+7. Le job `check` de la CI lance `bash scripts/check.sh --host --full`, sur une ligne à lui (après `run:` ou dans un bloc `run: |`), et sa ligne `os: [...]` correspond aux systèmes de `harness.md`.
 8. `docs/agents/harness.md` existe.
 9. `check.sh` lance la recherche de secrets (`gitleaks git`).
 10. Chaque ligne `- couche : <composant> | <couche> | …` de `harness.md` a son étape `-- <composant> : <couche>` dans `check.sh`, et la ligne `projet` demande `-- projet : fonctionnelle`. Un `harness.md` qui a des composants et aucune ligne `- couche :` est un écart.
-11. `check.sh` gère `--complet`.
+11. `check.sh` gère `--full`.
 12. Un projet qui a des composants a `.github/workflows/release.yml`, car chaque tag donne une release. Si la ligne `- **Déploiement** :` de `harness.md` porte une commande (`à préciser.` n'en est pas une), `.github/workflows/deploiement.yml` existe aussi. Dans ces deux fichiers, chaque ligne `uses:` désigne un SHA de 40 caractères (les actions locales `./…` n'en ont pas besoin, une image `docker://` s'épingle par `@sha256:`), et chaque job déclare ses `permissions:`.
 13. `ci.yml` a un job `analyse` qui lance `semgrep scan`.
 

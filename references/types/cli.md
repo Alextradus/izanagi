@@ -30,7 +30,7 @@ Classes de failles que le relecteur sécurité cherche dans le diff, au niveau d
 
 ## Livrable
 
-La release publie ce que la pile du composant produit, selon les systèmes de `systemes`.
+La release publie ce que la pile du composant produit, selon les systèmes de `systems`.
 
 - Rust : une archive des binaires par système, construite par `cargo build --release` sur ce système et jointe à la release.
 - TypeScript : le paquet, publié sur npm.
