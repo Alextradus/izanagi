@@ -57,7 +57,7 @@ Depuis un clone local, remplace `Alextradus/izanagi` par le chemin du clone : Cl
 
 Un projet posé a trois fichiers propres à Izanagi :
 
-- `.izanagi/config.env` porte les réglages, une valeur par ligne (`clé=valeur`) : version du cadre, chemin de la spec, lieu des décisions, dossier des plans, branche principale, commande de vérification, commande et lieu du test manuel, taille d'une tranche, chemins sensibles, fichier de version, chemin du vault ou `non`, une clé par hook, `navigateur` (`oui` quand une couche fonctionnelle emploie Playwright), les clés de la mutation, `mutation` et `mutation_delai`, et celles de la release, `langue_publique` et `version_composant`.
+- `.izanagi/config.env` porte les réglages, une valeur par ligne (`clé=valeur`) : version du cadre, chemin de la spec, lieu des décisions, dossier des plans, branche principale, commande de vérification, commande et lieu du test manuel, taille d'une tranche, chemins sensibles, fichier de version, chemin du vault ou `no`, une clé par hook, `browser` (`yes` quand une couche fonctionnelle emploie Playwright), les clés de la mutation, `mutation` et `mutation_timeout`, et celles de la release, `language` et `version_component`.
 - `.izanagi/state.env` porte l'état du flux de la branche courante : flux, nom, phase, tranche, tour de revue, niveau de risque. Il est versionné sur la branche du flux, et la branche principale n'en porte jamais. Seul `scripts/state.sh` du plugin l'écrit.
 - `docs/agents/harness.md` décrit le harnais : composants, systèmes cibles, type d'application, commande de déploiement, et le tableau des couches de test, avec le dossier et la commande de chaque couche de chaque composant.
 
@@ -74,7 +74,7 @@ Pour une autre pile (Go, Java, C#, Swift…), `init` pose une section `# À ÉCR
 `scripts/check.sh` accepte trois options :
 
 - `--host` vérifie le système courant seulement. Le hook pre-push l'utilise. Si le système courant n'est pas une cible, `check.sh` le saute ; sous Windows, il vérifie alors la copie WSL quand `linux` est une cible.
-- `--complet` ajoute les couches fonctionnelles et se combine avec `--host`.
+- `--full` ajoute les couches fonctionnelles et se combine avec `--host`.
 - `--clean` vide le cache WSL du projet.
 
 Sous Windows, quand `linux` est un système cible, `check.sh` copie l'arbre de travail dans `~/.cache/<projet_dossier>-wsl` et y lance la vérification.
@@ -83,4 +83,4 @@ Sous Windows, quand `linux` est un système cible, `check.sh` copie l'arbre de t
 
 - `/izanagi:upgrade` met à jour le cadre d'un projet déjà posé. Il applique les migrations une à une sur une branche `task/izanagi-upgrade`, montre les écarts au gabarit, n'écrase un fichier modifié qu'avec ton accord et ouvre une PR. Le hook de démarrage t'avertit quand le cadre est en retard sur le plugin.
 - `/izanagi:doctor` contrôle le poste et le cadre : outils, hooks, réglages, version du cadre, contrat de vérification, cohérence de l'état avec git. Il propose la correction de chaque écart.
-- `/izanagi:status` liste les flux ouverts, d'après les branches `jalon/*`, `task/*` et `fix/*`, avec la phase, la tranche et le tour de revue de chacun.
+- `/izanagi:status` liste les flux ouverts, d'après les branches `milestone/*`, `task/*` et `fix/*`, avec la phase, la tranche et le tour de revue de chacun.

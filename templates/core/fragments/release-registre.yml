@@ -1,17 +1,17 @@
 
   # La pile {{pile}} n'a pas de publication par défaut. Le projet écrit ici la
-  # publication de {{composant}} sur son registre. Si le registre permet la
+  # publication de {{component}} sur son registre. Si le registre permet la
   # publication de confiance, le job reçoit aussi `id-token: write`.
-  publier-{{composant}}:
-    name: publication de {{composant}}
+  publier-{{component}}:
+    name: publication de {{component}}
     needs: verifier
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
-      # À ÉCRIRE : publication de {{composant}} ({{pile}})
-      - name: Publication de {{composant}}
+      # À ÉCRIRE : publication de {{component}} ({{pile}})
+      - name: Publication de {{component}}
         shell: bash
         run: |
-          echo "::error::release.yml : publication de {{composant}} à écrire pour {{pile}}"
+          echo "::error::release.yml : publication de {{component}} à écrire pour {{pile}}"
           exit 1

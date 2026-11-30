@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Hook PreToolUse sur Bash : refuse un `git push` qui vise la branche principale
-# du projet (clé `branche` de .izanagi/config.env).
+# du projet (clé `branch` de .izanagi/config.env).
 #
-# Avec `hook_push=bloque` (défaut), sort avec 2 et la raison sur la sortie d'erreur.
-# Avec `hook_push=avertit`, sort avec 0 et un message pour l'utilisateur.
+# Avec `hook_push=block` (défaut), sort avec 2 et la raison sur la sortie d'erreur.
+# Avec `hook_push=warn`, sort avec 0 et un message pour l'utilisateur.
 # Un push de tags seuls, une suppression de branche et tout autre push passent.
 #
 # Le script lit la commande dans l'entrée JSON et la découpe en mots, guillemets
@@ -29,7 +29,7 @@ if ((${#commande} > limite)); then
   exit 0
 fi
 
-principale="$(kv_get "$racine/.izanagi/config.env" branche || true)"
+principale="$(kv_get "$racine/.izanagi/config.env" branch || true)"
 [[ -n $principale ]] || exit 0
 courante="$(git -C "$racine" rev-parse --abbrev-ref HEAD 2>/dev/null || true)"
 
@@ -93,9 +93,9 @@ examine_push() {
 commandes_simples "$commande" examine_push || exit 0
 refus_noter "$racine" push "push direct sur $principale"
 
-if [[ $(kv_get "$racine/.izanagi/config.env" hook_push || true) == avertit ]]; then
+if [[ $(kv_get "$racine/.izanagi/config.env" hook_push || true) == warn ]]; then
   printf '{"systemMessage": "Izanagi : push direct sur %s."}\n' "$principale"
   exit 0
 fi
-echo "Izanagi : push direct sur $principale refusé. Passe par une PR. Pour l'autoriser, mets hook_push=avertit dans .izanagi/config.env." >&2
+echo "Izanagi : push direct sur $principale refusé. Passe par une PR. Pour l'autoriser, mets hook_push=warn dans .izanagi/config.env." >&2
 exit 2

@@ -3,9 +3,9 @@
 #
 #   status.sh
 #
-# Une ligne par branche locale ou distante nommée jalon/*, task/* ou fix/*, avec
+# Une ligne par branche locale ou distante nommée milestone/*, task/* ou fix/*, avec
 # l'état lu dans le .izanagi/state.env de cette branche. Une branche de tranche
-# (jalon/x-t1) est en retrait sous son jalon, comme la branche fix/y d'un correctif
+# (milestone/x-t1) est en retrait sous son jalon, comme la branche fix/y d'un correctif
 # né de ce jalon. `*` marque la branche courante.
 # Sans branche de flux, affiche `aucun flux ouvert`.
 set -euo pipefail
@@ -32,7 +32,7 @@ while IFS= read -r ref; do
       ;;
     *) continue ;;
   esac
-  [[ $nom == jalon/* || $nom == task/* || $nom == fix/* ]] || continue
+  [[ $nom == milestone/* || $nom == task/* || $nom == fix/* ]] || continue
   if [[ $ref == refs/heads/* || -z ${refs[$nom]:-} ]]; then refs[$nom]="$ref"; fi
 done < <(git -C "$racine" for-each-ref --format='%(refname)' refs/heads refs/remotes)
 
@@ -41,7 +41,7 @@ if [[ ${#refs[@]} -eq 0 ]]; then
   exit 0
 fi
 
-re_tranche='^(jalon/.+)-t[0-9]+$'
+re_tranche='^(milestone/.+)-t[0-9]+$'
 while IFS= read -r nom; do
   marque="  "
   [[ $nom == "$courante" ]] && marque="* "
@@ -55,21 +55,21 @@ while IFS= read -r nom; do
   contenu="$(printf '%s:.izanagi/state.env\n' "${refs[$nom]}" | git -C "$racine" cat-file --batch 2>/dev/null || true)"
   : >"$tmp"
   if [[ ${contenu%%$'\n'*} == *" blob "* ]]; then printf '%s\n' "${contenu#*$'\n'}" >"$tmp"; fi
-  if [[ $nom == fix/* ]] && [[ $(kv_get "$tmp" flux || true) == jalon ]] && correctif="$(kv_get "$tmp" correctif)"; then
-    # Un correctif né d'un jalon garde l'état du jalon : seule la clé `correctif` le dit.
+  if [[ $nom == fix/* ]] && [[ $(kv_get "$tmp" flow || true) == milestone ]] && correctif="$(kv_get "$tmp" fix)"; then
+    # Un correctif né d'un jalon garde l'état du jalon : seule la clé `fix` le dit.
     ligne="correctif « $correctif »"
-    if maj="$(kv_get "$tmp" maj)"; then ligne+="  (${maj%%T*})"; fi
-    parent="jalon/$(kv_get "$tmp" nom || true)"
+    if maj="$(kv_get "$tmp" updated)"; then ligne+="  (${maj%%T*})"; fi
+    parent="milestone/$(kv_get "$tmp" name || true)"
     if [[ -n ${refs[$parent]:-} ]]; then
       retrait="  "
       tri="$parent $nom"
     fi
-  elif flux="$(kv_get "$tmp" flux)"; then
-    ligne="$flux « $(kv_get "$tmp" nom || true) », phase $(kv_get "$tmp" phase || true)"
-    if tranche="$(kv_get "$tmp" tranche)"; then ligne+=", tranche $tranche"; fi
-    if tour="$(kv_get "$tmp" tour)"; then ligne+=", tour $tour"; fi
-    if risque="$(kv_get "$tmp" risque)"; then ligne+=", risque $risque"; fi
-    if maj="$(kv_get "$tmp" maj)"; then ligne+="  (${maj%%T*})"; fi
+  elif flux="$(kv_get "$tmp" flow)"; then
+    ligne="$flux « $(kv_get "$tmp" name || true) », phase $(kv_get "$tmp" phase || true)"
+    if tranche="$(kv_get "$tmp" slice)"; then ligne+=", tranche $tranche"; fi
+    if tour="$(kv_get "$tmp" round)"; then ligne+=", tour $tour"; fi
+    if risque="$(kv_get "$tmp" risk)"; then ligne+=", risque $risque"; fi
+    if maj="$(kv_get "$tmp" updated)"; then ligne+="  (${maj%%T*})"; fi
   else
     ligne="sans état"
   fi

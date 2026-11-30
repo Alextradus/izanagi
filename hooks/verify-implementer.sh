@@ -4,10 +4,10 @@
 #
 # - Statut « bloqué » ou « question » : pas de vérification, l'implémenteur s'arrête.
 # - Vérification verte : l'implémenteur s'arrête.
-# - Vérification rouge, `hook_verification=bloque` (défaut) : sort avec 2. La sortie
+# - Vérification rouge, `hook_verification=block` (défaut) : sort avec 2. La sortie
 #   d'erreur devient la consigne suivante de l'implémenteur. Après deux refus pour
 #   le même sous-agent, le hook le laisse s'arrêter et avertit l'utilisateur.
-# - Vérification rouge, `hook_verification=avertit` : avertit l'utilisateur.
+# - Vérification rouge, `hook_verification=warn` : avertit l'utilisateur.
 
 # shellcheck source=../scripts/lib.sh
 . "$(dirname "$0")/../scripts/lib.sh"
@@ -42,7 +42,7 @@ if (cd "$racine" && bash -c "$verification") >"$journal" 2>&1; then
   exit 0
 fi
 
-if [[ $(kv_get "$config" hook_verification || true) == avertit ]]; then
+if [[ $(kv_get "$config" hook_verification || true) == warn ]]; then
   refus_noter "$racine" verification "vérification rouge"
   printf '%s\n' "{\"systemMessage\": \"Izanagi : la vérification échoue à l'arrêt de l'implémenteur.\"}"
   exit 0

@@ -3,5 +3,5 @@
     schedule:
       interval: "weekly"
     groups:
-      {{composant}}-mineures:
+      {{component}}-mineures:
         update-types: ["minor", "patch"]

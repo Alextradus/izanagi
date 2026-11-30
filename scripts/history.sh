@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Résume l'historique git d'un flux pour la rétrospective : ce que le journal ne dit pas.
 #
-#   historique.sh <branche> [<base>]
+#   history.sh <branche> [<base>]
 #
 # Compte les commits de <branche> absents de <base>, commits de fusion exclus, par
 # type de leur titre (`feat`, `fix`, `docs`…). Les commits de suivi d'Izanagi
 # (`chore(izanagi): …`, journal et état) ont leur ligne à part. <base> vaut par défaut
-# la clé `branche` de .izanagi/config.env, prise en local ou, à défaut, sur `origin`.
+# la clé `branch` de .izanagi/config.env, prise en local ou, à défaut, sur `origin`.
 #
 # Sortie :
 #   commits : <n>
@@ -24,10 +24,10 @@ refuse() {
   exit 2
 }
 
-[[ $# -eq 1 || $# -eq 2 ]] || refuse "usage : historique.sh <branche> [<base>]"
-racine="$(izanagi_root)" || refuse "historique.sh : pas un projet Izanagi"
+[[ $# -eq 1 || $# -eq 2 ]] || refuse "usage : history.sh <branche> [<base>]"
+racine="$(izanagi_root)" || refuse "history.sh : pas un projet Izanagi"
 branche=$1
-base=${2:-$(kv_get "$racine/.izanagi/config.env" branche || echo main)}
+base=${2:-$(kv_get "$racine/.izanagi/config.env" branch || echo main)}
 
 # ref <nom> : la branche locale, sinon sa copie sur origin.
 ref() {
@@ -36,7 +36,7 @@ ref() {
   elif git -C "$racine" rev-parse -q --verify "origin/$1^{commit}" >/dev/null; then
     echo "origin/$1"
   else
-    refuse "historique.sh : branche introuvable : $1"
+    refuse "history.sh : branche introuvable : $1"
   fi
 }
 b="$(ref "$branche")"

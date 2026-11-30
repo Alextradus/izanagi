@@ -170,7 +170,7 @@ commandes_simples() {
   return "$vise"
 }
 
-# refus_noter <racine> <hook> <motif> : ajoute à .izanagi/refus.log la ligne
+# refus_noter <racine> <hook> <motif> : ajoute à .izanagi/refusals.log la ligne
 # `<date UTC>|<branche courante>|<hook>|<motif>`, que la rétrospective lit. Les `|` de
 # la branche et du motif, et les sauts de ligne du motif, deviennent des espaces. N'échoue jamais : une écriture
 # ratée ne change pas la décision du hook.
@@ -182,7 +182,7 @@ refus_noter() {
   motif="${motif//|/ }"
   motif="${motif//$'\n'/ }"
   printf '%s|%s|%s|%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$branche" "$hook" "$motif" \
-    >>"$racine/.izanagi/refus.log" 2>/dev/null || true
+    >>"$racine/.izanagi/refusals.log" 2>/dev/null || true
 }
 
 # regles_deny : affiche une par ligne les règles `permissions.deny` du gabarit

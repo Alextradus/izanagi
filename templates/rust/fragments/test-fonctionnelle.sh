@@ -1,4 +1,4 @@
-    echo "-- {{composant}} : fonctionnelle"
+    echo "-- {{component}} : fonctionnelle"
     # Faits Cargo, lus le 2026-11-19 :
     # - `--test` accepte un motif glob entre guillemets. Un motif sans cible
     #   fait échouer la commande : une couche vide ne passe pas.

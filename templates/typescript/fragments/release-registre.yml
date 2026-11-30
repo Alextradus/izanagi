@@ -5,8 +5,8 @@
   # un runner hébergé par GitHub et un `npm publish` sans jeton (lu le
   # 2026-11-20 sur https://docs.npmjs.com/trusted-publishers). npm est fixé à
   # 11.21.3, la dernière 11 publiée ce jour-là.
-  publier-{{composant}}:
-    name: publication de {{composant}} sur npm
+  publier-{{component}}:
+    name: publication de {{component}} sur npm
     needs: verifier
     runs-on: ubuntu-latest
     permissions:
@@ -21,7 +21,7 @@
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
-      - name: Publication de {{composant}}
+      - name: Publication de {{component}}
         working-directory: {{chemin}}
         shell: bash
         run: |

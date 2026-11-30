@@ -4,7 +4,7 @@ name: CI
 
 on:
   push:
-    branches: ["{{branche}}"]
+    branches: ["{{branch}}"]
   pull_request:
 
 permissions:
@@ -34,7 +34,7 @@ jobs:
       - name: Vérifications
         shell: bash
 {{ci_navigateur}}
-        run: bash scripts/check.sh --host --complet
+        run: bash scripts/check.sh --host --full
 
   # Couverture des tests, sur Ubuntu seulement. Sans seuil : le job ne fait
   # jamais échouer la PR.
@@ -53,7 +53,7 @@ jobs:
 {{ci_couverture}}
       - name: Vérifications avec couverture
         shell: bash
-        run: IZANAGI_COUVERTURE=1 bash scripts/check.sh --host --complet
+        run: IZANAGI_COUVERTURE=1 bash scripts/check.sh --host --full
 
   audit:
     name: audit des dépendances

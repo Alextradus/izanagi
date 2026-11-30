@@ -39,7 +39,7 @@ nouveau_projet() {
   git -C "$p" init -q -b main
   git -C "$p" config user.email essai@example.invalid
   git -C "$p" config user.name Essai
-  printf 'izanagi_version=%s\nbranche=main\nhook_push=bloque\nhook_verification=bloque\n' "$version" >"$p/.izanagi/config.env"
+  printf 'izanagi_version=%s\nbranch=main\nhook_push=block\nhook_verification=block\n' "$version" >"$p/.izanagi/config.env"
   git -C "$p" add -A
   git -C "$p" commit -q -m cadre
   printf '%s' "$p"
@@ -99,29 +99,29 @@ p="$(nouveau_projet demarrage)"
 lancer session-start.sh "$p" '{}'
 [[ $code -eq 0 && $sortie == 'Izanagi : aucun flux en cours sur cette branche.' ]] || echoue "démarrage sans état : « $sortie »"
 
-printf 'flux=jalon\nnom=essai\nphase=tranches\ntranche=2\n' >"$p/.izanagi/state.env"
+printf 'flow=milestone\nname=essai\nphase=slices\nslice=2\n' >"$p/.izanagi/state.env"
 lancer session-start.sh "$p" '{}'
-[[ $sortie == 'Izanagi : flux jalon « essai », phase tranches, tranche 2. Reprends avec /izanagi:jalon.' ]] || echoue "démarrage avec état : « $sortie »"
+[[ $sortie == 'Izanagi : flux milestone « essai », phase slices, tranche 2. Reprends avec /izanagi:milestone.' ]] || echoue "démarrage avec état : « $sortie »"
 
-printf 'flux=jalon\nnom=essai\nphase=revue\ntranche=2\ntour=3\n' >"$p/.izanagi/state.env"
+printf 'flow=milestone\nname=essai\nphase=review\nslice=2\nround=3\n' >"$p/.izanagi/state.env"
 lancer session-start.sh "$p" '{}'
-[[ $sortie == 'Izanagi : flux jalon « essai », phase revue, tranche 2, tour de revue 3. Reprends avec /izanagi:jalon.' ]] || echoue "démarrage avec tour : « $sortie »"
+[[ $sortie == 'Izanagi : flux milestone « essai », phase review, tranche 2, tour de revue 3. Reprends avec /izanagi:milestone.' ]] || echoue "démarrage avec tour : « $sortie »"
 
-printf 'flux=task\nnom=petit\nphase=debut\n' >"$p/.izanagi/state.env"
+printf 'flow=task\nname=petit\nphase=start\n' >"$p/.izanagi/state.env"
 lancer session-start.sh "$p" '{}'
-[[ $sortie == 'Izanagi : flux task « petit », phase debut. Reprends avec /izanagi:task.' ]] || echoue "démarrage d'un flux task : « $sortie »"
+[[ $sortie == 'Izanagi : flux task « petit », phase start. Reprends avec /izanagi:task.' ]] || echoue "démarrage d'un flux task : « $sortie »"
 
-printf 'flux=fix\nnom=bouton\nphase=revue\ntour=1\nrisque=eleve\n' >"$p/.izanagi/state.env"
+printf 'flow=fix\nname=bouton\nphase=review\nround=1\nrisk=eleve\n' >"$p/.izanagi/state.env"
 lancer session-start.sh "$p" '{}'
-[[ $sortie == 'Izanagi : flux fix « bouton », phase revue, tour de revue 1, risque eleve. Reprends avec /izanagi:fix.' ]] || echoue "démarrage d'un flux fix : « $sortie »"
-printf 'flux=jalon\nnom=essai\nphase=test\ncorrectif=bouton-mort\n' >"$p/.izanagi/state.env"
+[[ $sortie == 'Izanagi : flux fix « bouton », phase review, tour de revue 1, risque eleve. Reprends avec /izanagi:fix.' ]] || echoue "démarrage d'un flux fix : « $sortie »"
+printf 'flow=milestone\nname=essai\nphase=test\nfix=bouton-mort\n' >"$p/.izanagi/state.env"
 lancer session-start.sh "$p" '{}'
-[[ $sortie == 'Izanagi : flux jalon « essai », phase test, correctif « bouton-mort ». Reprends avec /izanagi:fix.' ]] || echoue "démarrage d'un correctif de jalon : « $sortie »"
-printf 'flux=task\nnom=petit\nphase=debut\n' >"$p/.izanagi/state.env"
+[[ $sortie == 'Izanagi : flux milestone « essai », phase test, correctif « bouton-mort ». Reprends avec /izanagi:fix.' ]] || echoue "démarrage d'un correctif de jalon : « $sortie »"
+printf 'flow=task\nname=petit\nphase=start\n' >"$p/.izanagi/state.env"
 
 # Le dossier vient de l'entrée JSON quand elle le donne.
 lancer session-start.sh "$tmp/vide" "{\"cwd\":\"$p\"}"
-[[ $sortie == 'Izanagi : flux task « petit », phase debut. Reprends avec /izanagi:task.' ]] || echoue "démarrage : cwd de l'entrée ignoré : « $sortie »"
+[[ $sortie == 'Izanagi : flux task « petit », phase start. Reprends avec /izanagi:task.' ]] || echoue "démarrage : cwd de l'entrée ignoré : « $sortie »"
 
 rm "$p/.izanagi/state.env"
 regler "$p" izanagi_version 0.0.1
@@ -160,7 +160,7 @@ for c in 'git push origin main' 'git push origin HEAD:main' 'git push -f origin 
   'git push -o ci.skip origin main' '(git push origin main)' 'git push --repo=origin main' 'git commit -m "é; à" && git push origin main' $'git push origin \\\n  main'; do
   refuse "$p" "$c"
 done
-grep -qF 'hook_push=avertit' <<<"$erreur" || echoue "le refus ne dit pas comment l'autoriser : $erreur"
+grep -qF 'hook_push=warn' <<<"$erreur" || echoue "le refus ne dit pas comment l'autoriser : $erreur"
 for c in 'git push' 'git push -u origin task/x' 'git push origin maintenance' 'git push origin HEAD' \
   'git push origin main-backup' 'git status && echo push main' 'git log --oneline main' \
   'git commit -m "a; git push origin main"' "git commit -m 'x && git push origin main'" \
@@ -175,7 +175,7 @@ for c in 'git push' 'git push origin' 'git push -u origin' 'git push origin HEAD
   refuse "$p" "$c"
 done
 for c in 'git push origin v1.2.0' 'git push --tags' 'git push origin --tags' 'git push origin refs/tags/v1.2.0' \
-  'git push origin --delete jalon/essai' 'git push origin -d jalon/essai' 'git push --follow-tags origin v0.4.0'; do
+  'git push origin --delete milestone/essai' 'git push origin -d milestone/essai' 'git push --follow-tags origin v0.4.0'; do
   passe "$p" "$c"
 done
 
@@ -185,17 +185,17 @@ lancer guard-push.sh "$p" "$(entree_push "$longue")"
 [[ $code -eq 0 ]] || echoue "commande trop longue : code $code"
 [[ $sortie == '{"systemMessage": "Izanagi : commande de plus de 20000 caractères, push non contrôlé."}' ]] || echoue "commande trop longue : sortie « ${sortie:0:200} »"
 
-regler "$p" hook_push avertit
+regler "$p" hook_push warn
 lancer guard-push.sh "$p" "$(entree_push 'git push origin main')"
-[[ $code -eq 0 ]] || echoue "hook_push=avertit : code $code"
-[[ $sortie == '{"systemMessage": "Izanagi : push direct sur main."}' ]] || echoue "hook_push=avertit : sortie « $sortie »"
-[[ $(tail -n 1 "$p/.izanagi/refus.log") == *'|main|push|push direct sur main' ]] || echoue "refus.log : avertissement du push non noté"
+[[ $code -eq 0 ]] || echoue "hook_push=warn : code $code"
+[[ $sortie == '{"systemMessage": "Izanagi : push direct sur main."}' ]] || echoue "hook_push=warn : sortie « $sortie »"
+[[ $(tail -n 1 "$p/.izanagi/refusals.log") == *'|main|push|push direct sur main' ]] || echoue "refusals.log : avertissement du push non noté"
 
-regler "$p" hook_push bloque
-regler "$p" branche trunk
+regler "$p" hook_push block
+regler "$p" branch trunk
 git -C "$p" switch -q task/x
 refuse "$p" 'git push origin trunk'
-[[ $(tail -n 1 "$p/.izanagi/refus.log") == *'|task/x|push|push direct sur trunk' ]] || echoue "refus.log : refus du push non noté"
+[[ $(tail -n 1 "$p/.izanagi/refusals.log") == *'|task/x|push|push direct sur trunk' ]] || echoue "refusals.log : refus du push non noté"
 passe "$p" 'git push origin main'
 
 passe "$tmp/sans" 'git push origin main'
@@ -210,7 +210,7 @@ demande() { # demande <projet> <commande> [motif attendu]
   [[ $code -eq 0 ]] || echoue "destructif : code $code : $2"
   [[ $sortie == '{"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "ask", "permissionDecisionReason": "Izanagi : '* ]] || echoue "destructif : pas de demande (« $sortie ») : $2"
   if [[ -n ${3:-} ]]; then
-    [[ $(tail -n 1 "$1/.izanagi/refus.log") =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z\|[^|]+\|destructif\|(.*)$ ]] || echoue "destructif : ligne de refus.log illisible : $2"
+    [[ $(tail -n 1 "$1/.izanagi/refusals.log") =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z\|[^|]+\|destructif\|(.*)$ ]] || echoue "destructif : ligne de refusals.log illisible : $2"
     [[ ${BASH_REMATCH[1]} == "$3" ]] || echoue "destructif : motif « ${BASH_REMATCH[1]} » au lieu de « $3 » : $2"
   fi
 }
@@ -227,7 +227,7 @@ git -C "$p" switch -q -c task/x
 # Arbre propre : `checkout -- .` et `restore .` ne perdent rien.
 laisse "$p" 'git checkout -- .'
 laisse "$p" 'git restore .'
-[[ ! -e $p/.izanagi/refus.log ]] || echoue "destructif : refus.log écrit sans demande"
+[[ ! -e $p/.izanagi/refusals.log ]] || echoue "destructif : refusals.log écrit sans demande"
 
 demande "$p" 'git reset --hard' 'git reset --hard'
 demande "$p" 'git reset --hard HEAD~1'
@@ -314,14 +314,14 @@ demande "$p" "git -C $p2 checkout ."
 demande "$p" "cd $p2 && git restore ."
 laisse "$p2" "git -C $p checkout ."
 
-regler "$p" hook_destructif bloque
+regler "$p" hook_destructive block
 lancer guard-destructive.sh "$p" "$(entree_push 'git reset --hard')"
-[[ $code -eq 2 ]] || echoue "hook_destructif=bloque : code $code"
-[[ $erreur == 'Izanagi : git reset --hard refusé. Pour être consulté à la place, mets hook_destructif=demande dans .izanagi/config.env.' ]] || echoue "hook_destructif=bloque : « $erreur »"
-regler "$p" hook_destructif avertit
+[[ $code -eq 2 ]] || echoue "hook_destructive=block : code $code"
+[[ $erreur == 'Izanagi : git reset --hard refusé. Pour être consulté à la place, mets hook_destructive=ask dans .izanagi/config.env.' ]] || echoue "hook_destructive=block : « $erreur »"
+regler "$p" hook_destructive warn
 lancer guard-destructive.sh "$p" "$(entree_push 'git reset --hard')"
-[[ $code -eq 0 && $sortie == '{"systemMessage": "Izanagi : git reset --hard."}' ]] || echoue "hook_destructif=avertit : code $code, « $sortie »"
-sed -i '/^hook_destructif=/d' "$p/.izanagi/config.env"
+[[ $code -eq 0 && $sortie == '{"systemMessage": "Izanagi : git reset --hard."}' ]] || echoue "hook_destructive=warn : code $code, « $sortie »"
+sed -i '/^hook_destructive=/d' "$p/.izanagi/config.env"
 demande "$p" 'git reset --hard'
 # Un nom de fichier qui porte un guillemet reste du JSON valide.
 lancer guard-destructive.sh "$p" "$(entree_push 'cat "a\"b.pem"')"
@@ -357,12 +357,12 @@ for essai in 1 2; do
   grep -qF 'ligne de la vérification' <<<"$erreur" || echoue "le refus ne montre pas la sortie de la vérification : $erreur"
   grep -qF 'statut bloqué' <<<"$erreur" || echoue "le refus ne nomme pas le statut de sortie : $erreur"
   grep -qE 'Statut : (bloqu|question)' <<<"$erreur" && echoue "le refus écrit le motif que le hook cherche dans le transcript"
-  [[ $(tail -n 1 "$p/.izanagi/refus.log") == *'|main|verification|vérification rouge' ]] || echoue "refus.log : vérification rouge non notée, essai $essai"
+  [[ $(tail -n 1 "$p/.izanagi/refusals.log") == *'|main|verification|vérification rouge' ]] || echoue "refusals.log : vérification rouge non notée, essai $essai"
 done
 lancer verify-implementer.sh "$p" "$(entree_arret a1)"
 [[ $code -eq 0 ]] || echoue "troisième échec : code $code"
 grep -qF '"systemMessage"' <<<"$sortie" || echoue "troisième échec : pas d'avertissement : « $sortie »"
-[[ $(tail -n 1 "$p/.izanagi/refus.log") == *'|main|verification|vérification rouge après deux refus' ]] || echoue "refus.log : troisième échec non noté"
+[[ $(tail -n 1 "$p/.izanagi/refusals.log") == *'|main|verification|vérification rouge après deux refus' ]] || echoue "refusals.log : troisième échec non noté"
 lancer verify-implementer.sh "$p" "$(entree_arret a1)"
 [[ $code -eq 2 ]] || echoue "le compteur n'est pas remis à zéro après l'avertissement : code $code"
 
@@ -396,13 +396,13 @@ lancer verify-implementer.sh "$p" "$(entree_arret d4 'Rapport rendu.' "$tmp/tran
 lancer verify-implementer.sh "$p" "$(entree_arret e5 'Statut : fait')"
 [[ $code -eq 2 ]] || echoue "statut fait avec vérification rouge : code $code"
 
-regler "$p" hook_verification avertit
+regler "$p" hook_verification warn
 lancer verify-implementer.sh "$p" "$(entree_arret f6)"
-[[ $code -eq 0 ]] || echoue "hook_verification=avertit : code $code"
-[[ $sortie == "{\"systemMessage\": \"Izanagi : la vérification échoue à l'arrêt de l'implémenteur.\"}" ]] || echoue "hook_verification=avertit : « $sortie »"
+[[ $code -eq 0 ]] || echoue "hook_verification=warn : code $code"
+[[ $sortie == "{\"systemMessage\": \"Izanagi : la vérification échoue à l'arrêt de l'implémenteur.\"}" ]] || echoue "hook_verification=warn : « $sortie »"
 
 sed -i '/^verification=/d' "$p/.izanagi/config.env"
-regler "$p" hook_verification bloque
+regler "$p" hook_verification block
 rm -f "$p/temoin"
 lancer verify-implementer.sh "$p" "$(entree_arret g7)"
 [[ $code -eq 0 && -z $sortie && ! -e $p/temoin ]] || echoue "sans clé verification : code $code"

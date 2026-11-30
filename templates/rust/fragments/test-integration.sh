@@ -1,4 +1,4 @@
-    echo "-- {{composant}} : integration"
+    echo "-- {{component}} : integration"
     # Faits Cargo, lus le 2026-11-19 :
     # - `--test` accepte un motif glob entre guillemets.
     #   https://doc.rust-lang.org/cargo/commands/cargo-test.html
@@ -26,7 +26,7 @@
       [[ $nom == fonctionnel_* || " ${tests_integration[*]-} " == *" $nom "* ]] || tests_integration+=(--test "$nom")
     done <<<"${metadonnees//"$debut"/"$saut$debut"}"
     if [[ ${#tests_integration[@]} -eq 0 ]]; then
-      echo "check.sh : {{composant}} : aucun test d'intégration dans tests/" >&2
+      echo "check.sh : {{component}} : aucun test d'intégration dans tests/" >&2
       exit 1
     fi
     # Avec IZANAGI_COUVERTURE=1 : mesure gardée pour `cargo llvm-cov report`.

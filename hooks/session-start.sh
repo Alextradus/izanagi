@@ -18,18 +18,18 @@ if [[ ! -f $racine/.izanagi/config.env ]]; then
 fi
 
 etat="$racine/.izanagi/state.env"
-if flux="$(kv_get "$etat" flux)"; then
-  ligne="Izanagi : flux $flux « $(kv_get "$etat" nom || true) », phase $(kv_get "$etat" phase || true)"
-  if tranche="$(kv_get "$etat" tranche)"; then ligne+=", tranche $tranche"; fi
-  if tour="$(kv_get "$etat" tour)"; then ligne+=", tour de revue $tour"; fi
-  if risque="$(kv_get "$etat" risque)"; then ligne+=", risque $risque"; fi
-  if correctif="$(kv_get "$etat" correctif)"; then
+if flux="$(kv_get "$etat" flow)"; then
+  ligne="Izanagi : flux $flux « $(kv_get "$etat" name || true) », phase $(kv_get "$etat" phase || true)"
+  if tranche="$(kv_get "$etat" slice)"; then ligne+=", tranche $tranche"; fi
+  if tour="$(kv_get "$etat" round)"; then ligne+=", tour de revue $tour"; fi
+  if risque="$(kv_get "$etat" risk)"; then ligne+=", risque $risque"; fi
+  if correctif="$(kv_get "$etat" fix)"; then
     # Un correctif né d'un jalon se reprend par fix, pas par jalon.
     ligne+=", correctif « $correctif ». Reprends avec /izanagi:fix."
   else
     ligne+="."
     case "$flux" in
-      jalon | task | fix) ligne+=" Reprends avec /izanagi:$flux." ;;
+      milestone | task | fix) ligne+=" Reprends avec /izanagi:$flux." ;;
     esac
   fi
   echo "$ligne"

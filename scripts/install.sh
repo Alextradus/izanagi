@@ -4,23 +4,23 @@
 #   install.sh <projet> <fichier-valeurs>
 #
 # Le fichier de valeurs porte une valeur par ligne (`clé=valeur`), dont
-# `composant=<nom>|<chemin>|<pile>|<lancement>|<couches>[|<ancienne>]` (répétable,
+# `component=<nom>|<chemin>|<pile>|<lancement>|<couches>[|<ancienne>]` (répétable,
 # un par composant ; `<couches>` pris dans `unitaire,integration,fonctionnelle`, vide
 # vaut `unitaire` ; `<ancienne>`, que donne upgrade, est l'ancienne commande de
 # tests : l'étape unitaire la garde tant que la couche unitaire du gabarit ne peut
 # pas tourner, voir unitaire_prete), `fonctionnel_projet=<dossier>|<commande>` (facultatif),
-# `navigateur` (`oui` quand une couche fonctionnelle emploie Playwright,
-# `non` par défaut) et `systemes` (sous-ensemble de `linux,windows,macos`). Sans ligne
-# `composant=`, `pile=<p>` (autre que `aucune`) crée le composant `<p>|.|<p>|`.
+# `browser` (`yes` quand une couche fonctionnelle emploie Playwright,
+# `non` par défaut) et `systems` (sous-ensemble de `linux,windows,macos`). Sans ligne
+# `component=`, `pile=<p>` (autre que `aucune`) crée le composant `<p>|.|<p>|`.
 # Les valeurs se superposent dans cet ordre : templates/core/defaults.env,
 # templates/<pile>/defaults.env de chaque pile, puis le fichier passé en
 # argument. `izanagi_version` vaut la version du plugin, sauf si le fichier de
-# valeurs la donne. `hook_push` et `hook_verification` valent `bloque` ou `avertit`,
-# `hook_destructif` vaut `demande`, `bloque` ou `avertit`. `mutation` vaut `oui`
-# quand toutes les piles des composants ont un gabarit, `non` sinon, sauf si le
-# fichier de valeurs la donne. `version_composant` nomme le composant dont
+# valeurs la donne. `hook_push` et `hook_verification` valent `block` ou `warn`,
+# `hook_destructive` vaut `ask`, `block` ou `warn`. `mutation` vaut `yes`
+# quand toutes les piles des composants ont un gabarit, `no` sinon, sauf si le
+# fichier de valeurs la donne. `version_component` nomme le composant dont
 # release.yml lit la version (vide : le premier) ; un nom inconnu sort avec 1.
-# config.env porte la valeur effective, `langue_publique` (`fr` par défaut) et lui.
+# config.env porte la valeur effective, `language` (`en` par défaut) et lui.
 #
 # Pour chaque gabarit, une ligne :
 #   créé       <chemin>   le fichier manquait, il est posé
@@ -66,7 +66,7 @@ pile_demandee="$(grep -E '^pile=' "$valeurs_utilisateur" | tail -1 | cut -d= -f2
 pile="${pile_demandee:-aucune}"
 # `pile` désigne aussi un dossier de gabarits : les dossiers réservés, posés
 # selon d'autres clés, ne sont pas des piles. Sans ce refus, `pile=vault` avec
-# une ligne `composant=` poserait `vault.md` sans vault.
+# une ligne `component=` poserait `vault.md` sans vault.
 if [[ $pile != aucune && ( ! $pile =~ ^[a-z0-9-]+$ || $pile =~ ^(core|code|vault|multi)$ ) ]]; then
   echo "install.sh : pile « $pile » refusée" >&2
   exit 2
@@ -80,7 +80,7 @@ fi
 declare -a composants=()
 while IFS= read -r ligne; do
   composants+=("${ligne%$'\r'}")
-done < <(grep -E '^composant=' "$valeurs_utilisateur" | cut -d= -f2- || true)
+done < <(grep -E '^component=' "$valeurs_utilisateur" | cut -d= -f2- || true)
 if [[ ${#composants[@]} -eq 0 && $pile != aucune ]]; then
   composants=("$pile|.|$pile|")
 fi
@@ -121,7 +121,7 @@ done
 
 # Couches déclarées d'un composant, dans l'ordre unitaire, integration,
 # fonctionnelle, séparées par des espaces. Prend le cinquième champ de
-# `composant=` ; vide, il vaut `unitaire`.
+# `component=` ; vide, il vaut `unitaire`.
 couches_de() {
   local champ=",${1// /}," c sortie=""
   for c in unitaire integration fonctionnelle; do
@@ -155,8 +155,8 @@ unitaire_prete() {
 }
 
 # Systèmes de la CI et de check.sh.
-systemes_demandes="$(grep -E '^systemes=' "$valeurs_utilisateur" | tail -1 | cut -d= -f2- | tr -d '\r' || true)"
-systemes="${systemes_demandes:-$(sed -n 's/^systemes=//p' "$racine/templates/core/defaults.env" | tr -d '\r')}"
+systemes_demandes="$(grep -E '^systems=' "$valeurs_utilisateur" | tail -1 | cut -d= -f2- | tr -d '\r' || true)"
+systemes="${systemes_demandes:-$(sed -n 's/^systems=//p' "$racine/templates/core/defaults.env" | tr -d '\r')}"
 ci_os=""
 IFS=',' read -r -a liste_systemes <<<"$systemes"
 [[ ${#liste_systemes[@]} -gt 0 ]] || liste_systemes=("")
@@ -172,7 +172,7 @@ for s in "${liste_systemes[@]}"; do
   esac
   ci_os+="${ci_os:+, }$os"
 done
-valeurs[systemes]="$systemes"
+valeurs[systems]="$systemes"
 valeurs[ci_os]="[$ci_os]"
 
 # Valeurs par défaut de chaque pile utilisée (pile demandée, puis composants).
@@ -184,68 +184,68 @@ for p in "${composants[@]}"; do
   piles_lues[$p]=1
   if [[ -f $racine/templates/$p/defaults.env ]]; then
     lire_valeurs "$racine/templates/$p/defaults.env"
-    # `hors_revue` : union des piles, dans l'ordre des composants.
-    IFS=',' read -r -a elements <<<"${valeurs[hors_revue]}"
+    # `review_excluded` : union des piles, dans l'ordre des composants.
+    IFS=',' read -r -a elements <<<"${valeurs[review_excluded]}"
     for e in "${elements[@]}"; do
       e="${e# }"
       [[ -n $e && ", $union, " != *", $e, "* ]] && union+="${union:+, }$e"
     done
   fi
 done
-[[ -n $union ]] && valeurs[hors_revue]="$union"
+[[ -n $union ]] && valeurs[review_excluded]="$union"
 # Plusieurs composants : le test manuel par défaut est dev.sh, sauf si le
 # fichier de valeurs en donne un.
-[[ ${#composants[@]} -ge 2 ]] && valeurs[test_manuel]=scripts/dev.sh
+[[ ${#composants[@]} -ge 2 ]] && valeurs[manual_test]=scripts/dev.sh
 lire_valeurs "$valeurs_utilisateur"
 # Posées de nouveau : le fichier de valeurs ne doit pas écraser les valeurs calculées.
-valeurs[systemes]="$systemes"
+valeurs[systems]="$systemes"
 valeurs[ci_os]="[$ci_os]"
 
-# `version_composant` : le composant qui porte la version du projet, lue par
+# `version_component` : le composant qui porte la version du projet, lue par
 # release.yml. Vide, elle vaut le premier composant.
-if [[ -n ${valeurs[version_composant]:-} && -z ${noms_vus[${valeurs[version_composant]}]:-} ]]; then
-  echo "install.sh : version_composant « ${valeurs[version_composant]} » n'est pas un composant" >&2
+if [[ -n ${valeurs[version_component]:-} && -z ${noms_vus[${valeurs[version_component]}]:-} ]]; then
+  echo "install.sh : version_component « ${valeurs[version_component]} » n'est pas un composant" >&2
   exit 1
 fi
 # La valeur effective va dans config.env, pour qu'upgrade la retrouve : le nom
 # donné, sinon le premier composant, sinon rien.
-if [[ -z ${valeurs[version_composant]:-} && ${#composants[@]} -gt 0 ]]; then
-  valeurs[version_composant]="${composants[0]%%|*}"
+if [[ -z ${valeurs[version_component]:-} && ${#composants[@]} -gt 0 ]]; then
+  valeurs[version_component]="${composants[0]%%|*}"
 fi
 
-# `branche` va entre guillemets dans le YAML de la CI : un `"` ou un `\`
+# `branch` va entre guillemets dans le YAML de la CI : un `"` ou un `\`
 # casserait la chaîne. Git les accepte, le gabarit non.
-if [[ ${valeurs[branche]:-} == *[\"\\]* ]]; then
-  echo "install.sh : branche « ${valeurs[branche]} » refusée : un \" ou un \\ casserait le YAML de la CI" >&2
+if [[ ${valeurs[branch]:-} == *[\"\\]* ]]; then
+  echo "install.sh : branche « ${valeurs[branch]} » refusée : un \" ou un \\ casserait le YAML de la CI" >&2
   exit 2
 fi
 
 # Clés des hooks : deux valeurs permises, contrôlées avant toute écriture.
 for cle_hook in hook_push hook_verification; do
-  if [[ ! ${valeurs[$cle_hook]:-} =~ ^(bloque|avertit)$ ]]; then
-    echo "install.sh : $cle_hook « ${valeurs[$cle_hook]:-} » refusé : bloque ou avertit" >&2
+  if [[ ! ${valeurs[$cle_hook]:-} =~ ^(block|warn)$ ]]; then
+    echo "install.sh : $cle_hook « ${valeurs[$cle_hook]:-} » refusé : block ou warn" >&2
     exit 2
   fi
 done
-if [[ ! ${valeurs[hook_destructif]:-} =~ ^(demande|bloque|avertit)$ ]]; then
-  echo "install.sh : hook_destructif « ${valeurs[hook_destructif]:-} » refusé : demande, bloque ou avertit" >&2
+if [[ ! ${valeurs[hook_destructive]:-} =~ ^(ask|block|warn)$ ]]; then
+  echo "install.sh : hook_destructive « ${valeurs[hook_destructive]:-} » refusé : ask, block ou warn" >&2
   exit 2
 fi
-# `navigateur=oui` : une couche fonctionnelle emploie Playwright.
-if [[ ! ${valeurs[navigateur]:-} =~ ^(oui|non)$ ]]; then
-  echo "install.sh : navigateur « ${valeurs[navigateur]:-} » refusé : oui ou non" >&2
+# `browser=yes` : une couche fonctionnelle emploie Playwright.
+if [[ ! ${valeurs[browser]:-} =~ ^(yes|no)$ ]]; then
+  echo "install.sh : browser « ${valeurs[browser]:-} » refusé : yes ou no" >&2
   exit 2
 fi
 # Version du cadre posé : celle du plugin, sauf si le fichier de valeurs la donne.
 valeurs[izanagi_version]="${valeurs[izanagi_version]:-$(plugin_version)}"
 # Chemins sensibles : vide si le fichier de valeurs ne les donne pas.
-valeurs[chemins_sensibles]="${valeurs[chemins_sensibles]:-}"
+valeurs[sensitive_paths]="${valeurs[sensitive_paths]:-}"
 
 # Valeurs dérivées. Le script calcule `vault_cite` et `ligne_vault`, même si
 # le fichier de valeurs les donne.
 # `projet_dossier` : un nom de dossier sûr dans du shell, fait des seuls
 # `[a-z0-9._-]`. Le fichier de valeurs peut le donner ; sinon il se dérive
-# de `projet` (`Mon Projet` donne `mon-projet`).
+# de `project` (`Mon Projet` donne `mon-projet`).
 # Le filtre travaille octet par octet en locale C : une lettre accentuée ou
 # une apostrophe devient un tiret, quelle que soit la locale de l'appelant.
 dossier_sur() {
@@ -254,14 +254,14 @@ dossier_sur() {
   d="${d#-}"
   printf '%s' "${d%-}"
 }
-source_dossier="${valeurs[projet_dossier]:-${valeurs[projet]:-}}"
+source_dossier="${valeurs[projet_dossier]:-${valeurs[project]:-}}"
 if [[ -n $source_dossier ]]; then
   valeurs[projet_dossier]="$(dossier_sur "$source_dossier")"
   [[ -n ${valeurs[projet_dossier]} ]] || valeurs[projet_dossier]=projet
 fi
 # `vault_cite` : le chemin du vault entre accents graves, ou `non`.
 # `ligne_vault` : la ligne de CLAUDE.md qui pointe vers le vault, ou rien.
-if [[ ${valeurs[vault]:-non} == non ]]; then
+if [[ ${valeurs[vault]:-no} == no ]]; then
   valeurs[vault_cite]="non"
   valeurs[ligne_vault]=""
 else
@@ -274,7 +274,7 @@ sources=("$racine/templates/core")
 [[ $pile != aucune ]] && sources+=("$racine/templates/$pile")
 [[ ${#composants[@]} -gt 0 ]] && sources+=("$racine/templates/code")
 [[ ${#composants[@]} -ge 2 ]] && sources+=("$racine/templates/multi")
-[[ ${valeurs[vault]:-non} != non ]] && sources+=("$racine/templates/vault")
+[[ ${valeurs[vault]:-no} != no ]] && sources+=("$racine/templates/vault")
 
 # Rend un gabarit sur la sortie standard. Une ligne réduite à un `{{clé}}` de
 # valeur vide disparaît entièrement.
@@ -315,7 +315,7 @@ fragment() {
 }
 
 # Garde des étapes fonctionnelles qui emploient Playwright, quand
-# `navigateur=oui` : la CI passe IZANAGI_NAVIGATEUR=non aux systèmes sans
+# `browser=yes` : la CI passe IZANAGI_NAVIGATEUR=non aux systèmes sans
 # navigateur. L'étape tourne dans un sous-shell : `exit 0` ne quitte que lui.
 garde_navigateur() {
   printf '%s\n' \
@@ -388,9 +388,9 @@ declare -A setup_vus=()
 for entree in "${composants[@]}"; do
   IFS='|' read -r c_nom c_chemin c_pile c_lancement c_couches c_ancienne <<<"$entree"
   c_id="${c_nom//-/_}"
-  cles=("composant=$c_nom" "id=$c_id" "chemin=$c_chemin" "pile=$c_pile")
+  cles=("component=$c_nom" "id=$c_id" "chemin=$c_chemin" "pile=$c_pile")
   # Une étape par couche déclarée : unitaire et integration dans la section,
-  # fonctionnelle dans une fonction à part, que seul `--complet` appelle.
+  # fonctionnelle dans une fonction à part, que seul `--full` appelle.
   etapes=""
   fonctionnelle=""
   declarees=" $(couches_de "$c_couches") "
@@ -415,7 +415,7 @@ for entree in "${composants[@]}"; do
     fi
     if [[ $couche == fonctionnelle ]]; then
       # TypeScript : la couche fonctionnelle peut employer Playwright.
-      if [[ ${valeurs[navigateur]} == oui && $c_pile == typescript ]]; then
+      if [[ ${valeurs[browser]} == yes && $c_pile == typescript ]]; then
         etape="$(garde_navigateur "$c_nom")"$'\n'"$etape"
         ajouter_playwright "$c_chemin"
       fi
@@ -447,7 +447,7 @@ for entree in "${composants[@]}"; do
   resumes_couverture+="${resumes_couverture:+$'\n'}$couv_resume"
   # Audit des dépendances : un bloc par composant, dans son dossier.
   ci_audit+="${ci_audit:+$'\n'}$(rendre_fragment "$(fragment ci-audit.yml "$c_pile")" \
-    "composant=$c_nom" "id=$c_id" "chemin=$c_chemin" "pile=$c_pile")"
+    "component=$c_nom" "id=$c_id" "chemin=$c_chemin" "pile=$c_pile")"
   [[ -f $racine/templates/$c_pile/fragments/check-section.sh ]] || a_ecrire+=("$c_nom ($c_pile)")
   resume+=("$c_nom($c_pile)")
 done
@@ -457,12 +457,12 @@ else
   tableau="Aucun composant pour l'instant : \`/izanagi:init\` en ajoute."
 fi
 # Entrée fonctionnelle du projet (décision 97) : lancée à la racine, après les
-# composants, par `--complet`.
+# composants, par `--full`.
 if [[ -n $fonctionnel_projet && ${#composants[@]} -gt 0 ]]; then
   p_dossier="${fonctionnel_projet%%|*}"
   p_commande="${fonctionnel_projet#*|}"
   p_garde=""
-  if [[ ${valeurs[navigateur]} == oui ]]; then
+  if [[ ${valeurs[browser]} == yes ]]; then
     p_garde="$(garde_navigateur projet)"$'\n'
     # Une commande Playwright à la racine : les navigateurs s'installent depuis le verrou de la racine.
     [[ $p_commande == *playwright* ]] && ajouter_playwright .
@@ -479,7 +479,7 @@ if [[ -n $fonctionnel_projet && ${#composants[@]} -gt 0 ]]; then
   tableau_couches+=$'\n'"| projet | fonctionnelle | \`$p_dossier\` | \`${p_commande//|/\\|}\` |"
   lignes_couches+=$'\n'"- couche : projet | fonctionnelle | $p_dossier | $p_commande"
 fi
-# release.yml : la version se lit dans le composant `version_composant` (le
+# release.yml : la version se lit dans le composant `version_component` (le
 # premier par défaut), puis un job de livrable par composant selon `type` et sa
 # pile (décision 126) : `binaires` pour un cli en Rust, `publier` pour un cli en
 # TypeScript ou en Python et pour une library (à écrire, depuis le fragment du cœur,
@@ -519,8 +519,8 @@ if [[ ${valeurs[type]:-} == cli ]]; then
 fi
 for entree in "${composants[@]}"; do
   IFS='|' read -r c_nom c_chemin c_pile _ <<<"$entree"
-  cles=("composant=$c_nom" "chemin=$c_chemin" "pile=$c_pile")
-  if [[ -z $release_version && ( -z ${valeurs[version_composant]:-} || ${valeurs[version_composant]} == "$c_nom" ) ]]; then
+  cles=("component=$c_nom" "chemin=$c_chemin" "pile=$c_pile")
+  if [[ -z $release_version && ( -z ${valeurs[version_component]:-} || ${valeurs[version_component]} == "$c_nom" ) ]]; then
     release_version="$(rendre_fragment "$(fragment release-version.yml "$c_pile")" "${cles[@]}")"
   fi
   case "${valeurs[type]:-}|$c_pile" in
@@ -548,7 +548,7 @@ for entree in "${composants[@]}"; do
     c_chemin_db="${c_chemin_db%/}"
     if [[ -z $c_chemin_db || $c_chemin_db == . ]]; then c_repertoire=/; else c_repertoire="/$c_chemin_db"; fi
     dependabot_ecosystemes+="${dependabot_ecosystemes:+$'\n'}$(rendre_fragment "$racine/templates/$c_pile/fragments/dependabot.yml" \
-      "composant=$c_nom" "repertoire=$c_repertoire")"
+      "component=$c_nom" "repertoire=$c_repertoire")"
   else
     dependabot_ecosystemes+="${dependabot_ecosystemes:+$'\n'}  # $c_nom ($c_pile) : pas de gabarit Dependabot, à ajouter à la main."
   fi
@@ -575,24 +575,24 @@ valeurs[ci_couverture]="$ci_couverture"
 # n'a pas de matrice, sans condition.
 valeurs[ci_playwright]="$ci_playwright"
 valeurs[ci_playwright_couverture]="${ci_playwright//$'\n'"        if: matrix.os == 'ubuntu-latest'"/}"
-if [[ ${valeurs[navigateur]} == oui && ${#composants[@]} -gt 0 ]]; then
+if [[ ${valeurs[browser]} == yes && ${#composants[@]} -gt 0 ]]; then
   valeurs[ci_navigateur]="        env:"$'\n'"          IZANAGI_NAVIGATEUR: \${{ matrix.os == 'ubuntu-latest' && 'oui' || 'non' }}"
 else
   valeurs[ci_navigateur]=""
 fi
 valeurs[lancements]="$lancements"
-# Mutation (décision 111) : `oui` quand toutes les piles des composants ont un
-# gabarit (cargo-mutants, Stryker, mutmut), `non` sinon ou sans composant. Le
+# Mutation (décision 111) : `yes` quand toutes les piles des composants ont un
+# gabarit (cargo-mutants, Stryker, mutmut), `no` sinon ou sans composant. Le
 # fichier de valeurs l'emporte : une relance d'upgrade garde le choix du projet.
 if [[ -z ${valeurs[mutation]:-} ]]; then
   if [[ ${#composants[@]} -gt 0 && ${#a_ecrire[@]} -eq 0 ]]; then
-    valeurs[mutation]=oui
+    valeurs[mutation]=yes
   else
-    valeurs[mutation]=non
+    valeurs[mutation]=no
   fi
 fi
-if [[ ! ${valeurs[mutation]} =~ ^(oui|non)$ ]]; then
-  echo "install.sh : mutation « ${valeurs[mutation]} » refusée : oui ou non" >&2
+if [[ ! ${valeurs[mutation]} =~ ^(yes|no)$ ]]; then
+  echo "install.sh : mutation « ${valeurs[mutation]} » refusée : yes ou no" >&2
   exit 2
 fi
 
@@ -612,23 +612,23 @@ for source in "${sources[@]}"; do
 done
 $manque && exit 1
 
-# Déploiement : `deploiement` porte la commande, écrite par le projet. La ligne de
+# Déploiement : `deployment` porte la commande, écrite par le projet. La ligne de
 # harness.md garde un repère, remplacé après le rendu : la commande peut contenir
 # `{{x}}`, qui ne doit pas passer pour une clé manquante. Le fichier
 # deploiement.yml n'est posé que si une commande existe ; il est rendu ici, avec
 # chaque ligne de la commande indentée sous `run: |`, puis posé sans autre rendu.
 repere_deploiement="@@deploiement-ligne@@"
 # Une valeur vide, ou faite d'espaces, vaut « à préciser ».
-[[ ${valeurs[deploiement]:-} =~ [^[:space:]] ]] || valeurs[deploiement]="à préciser"
-if [[ ${valeurs[deploiement]} == "à préciser" ]]; then
+[[ ${valeurs[deployment]:-} =~ [^[:space:]] ]] || valeurs[deployment]="à préciser"
+if [[ ${valeurs[deployment]} == "à préciser" ]]; then
   ligne_deploiement="à préciser."
 else
-  ligne_deploiement="\`${valeurs[deploiement]}\`."
+  ligne_deploiement="\`${valeurs[deployment]}\`."
   commande_indentee=""
   while IFS= read -r ligne || [[ -n $ligne ]]; do
     ligne="${ligne%$'\r'}"
     commande_indentee+="${commande_indentee:+$'\n'}          $ligne"
-  done <<<"${valeurs[deploiement]}"
+  done <<<"${valeurs[deployment]}"
   mkdir -p "$rapport/deploiement/.github/workflows"
   rendre_fragment "$racine/templates/code/fragments/deploiement.yml" "commande=$commande_indentee" \
     >"$rapport/deploiement/.github/workflows/deploiement.yml"

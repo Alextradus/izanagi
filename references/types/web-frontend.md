@@ -6,7 +6,7 @@ Application web côté navigateur.
 
 - Unitaire : la logique hors rendu (vitest).
 - Intégration : les composants rendus (vitest, avec Testing Library).
-- Fonctionnelle : l'application dans un navigateur réel, avec Playwright. L'option `webServer` de Playwright lance le serveur de développement. La CI installe les navigateurs sur Ubuntu, et `init` écrit `navigateur=oui`.
+- Fonctionnelle : l'application dans un navigateur réel, avec Playwright. L'option `webServer` de Playwright lance le serveur de développement. La CI installe les navigateurs sur Ubuntu, et `init` écrit `browser=yes`.
 
 ## Test manuel par défaut
 
@@ -34,7 +34,7 @@ La release ne joint aucun fichier. Le tag et la release marquent la version, et 
 
 ## Déploiement
 
-Izanagi ne choisit pas d'hébergeur. Le projet écrit la commande qui publie le site construit d'un tag, dans l'entrée `deploiement` de `docs/agents/harness.md`, et `deploiement.yml` la lance à la main sur un tag. Tant qu'elle vaut « à préciser », le workflow n'existe pas.
+Izanagi ne choisit pas d'hébergeur. Le projet écrit la commande qui publie le site construit d'un tag, dans l'entrée `deployment` de `docs/agents/harness.md`, et `deploiement.yml` la lance à la main sur un tag. Tant qu'elle vaut « à préciser », le workflow n'existe pas.
 
 La commande lit des secrets du dépôt, par exemple le jeton de l'hébergeur du site ou l'identifiant du projet chez lui. GitHub ne les met pas dans son environnement. La commande les écrit donc en expression `${{ secrets.NOM }}`, par exemple `FLY_API_TOKEN=${{ secrets.FLY_API_TOKEN }} flyctl deploy`. Le skill `wizard` aide à poser ces secrets dans les réglages du dépôt.
 

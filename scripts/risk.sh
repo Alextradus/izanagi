@@ -4,7 +4,7 @@
 #   risk.sh <point fixe> [faible|normal|eleve]     niveau déclaré, normal par défaut
 #
 # Le niveau retenu est le niveau déclaré, sauf si le diff touche un chemin sensible :
-# il vaut alors `eleve`. Les chemins sensibles sont la clé `chemins_sensibles` de
+# il vaut alors `eleve`. Les chemins sensibles sont la clé `sensitive_paths` de
 # .izanagi/config.env, une liste de motifs séparés par des virgules. Un motif se
 # compare au chemin entier, et `*` couvre aussi `/`.
 #
@@ -31,7 +31,7 @@ git -C "$racine" rev-parse --verify --quiet "$point^{commit}" >/dev/null ||
 
 # Découpe la clé aux virgules et retire les espaces autour de chaque motif.
 motifs=()
-valeur="$(kv_get "$racine/.izanagi/config.env" chemins_sensibles || true)"
+valeur="$(kv_get "$racine/.izanagi/config.env" sensitive_paths || true)"
 while [[ -n $valeur ]]; do
   motif="${valeur%%,*}"
   if [[ $valeur == *,* ]]; then valeur="${valeur#*,}"; else valeur=""; fi

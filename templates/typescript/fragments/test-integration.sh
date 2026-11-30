@@ -1,4 +1,4 @@
-    echo "-- {{composant}} : integration"
+    echo "-- {{component}} : integration"
     # Le script `test:integration` de package.json lance le projet Vitest
     # `integration` (`--project`, voir https://vitest.dev/guide/projects, lu le 2026-11-19).
     # Avec IZANAGI_COUVERTURE=1, la mesure va dans un rapport blob, comme pour

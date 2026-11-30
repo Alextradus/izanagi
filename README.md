@@ -55,7 +55,7 @@ flowchart TD
     Q -->|"un petit changement"| T["/izanagi:task<br/>cadrage court, code testé,<br/>revue, PR"]
     Q -->|"un bug"| F["/izanagi:fix<br/>test rouge, correctif,<br/>revue, PR"]
 
-    subgraph J["/izanagi:jalon"]
+    subgraph J["/izanagi:milestone"]
         J1["Cadrage"] --> J2["Plan en tranches"]
         J2 --> J3["Tranches<br/>code testé, revue, PR, ton test"]
         J3 --> J4["Revue du jalon"]
@@ -86,12 +86,12 @@ Le détail de chaque flux est dans [Les flux](docs/guide/flux.md).
 | Commande | Ce qu'elle fait |
 |---|---|
 | `/izanagi:init` | pose le cadre d'un projet, dans un dossier vide ou un projet existant |
-| `/izanagi:jalon [phase]` | conduit un jalon : cadrage, plan, tranches, revue de jalon, test, clôture. `/izanagi:jalon convergente` lance la seule revue, pour une PR hors flux |
+| `/izanagi:milestone [phase]` | conduit un jalon : cadrage, plan, tranches, revue de jalon, test, clôture. `/izanagi:milestone convergent` lance la seule revue, pour une PR hors flux |
 | `/izanagi:task [issue]` | conduit un petit changement, de l'issue à la PR, sans spec ni plan. S'il est trop gros, il s'arrête et propose un jalon |
 | `/izanagi:fix [issue]` | conduit un correctif : la cause prouvée par un test rouge, puis le correctif, la revue et la PR. Lancé pendant un jalon, il part de sa branche et y revient |
 | `/izanagi:retro [branche]` | tire les leçons d'un flux (journal, revues, refus des hooks, historique git) et te propose une règle par leçon |
 | `/izanagi:grilling [sujet]` | t'interroge par tours sur un plan ou une décision, jusqu'à ce que chaque point soit tranché |
-| `/izanagi:contribuer [langage]` | propose au plugin, par une PR, les règles de langage que la rétrospective a jugées générales |
+| `/izanagi:contribute [langage]` | propose au plugin, par une PR, les règles de langage que la rétrospective a jugées générales |
 | `/izanagi:upgrade` | met à jour le cadre d'un projet déjà posé, par une PR |
 | `/izanagi:status` | liste les flux ouverts, avec leur phase, leur tranche et leur tour de revue |
 | `/izanagi:doctor` | contrôle le poste et le cadre, et propose la correction de chaque écart |

@@ -49,4 +49,4 @@ Les décisions sont à l'utilisateur. Soumets-lui chacune et attends sa réponse
 
 L'entretien est fini quand la frontière est vide : chaque branche de l'arbre a été visitée et rien n'est supposé en silence. Rends alors la liste des décisions prises, et demande à l'utilisateur de confirmer que vous êtes d'accord. N'agis sur aucune décision avant cette confirmation.
 
-Appelé par `/izanagi:jalon`, ce skill rend ensuite la main au flux, qui dit où écrire les décisions.
+Appelé par `/izanagi:milestone`, ce skill rend ensuite la main au flux, qui dit où écrire les décisions.

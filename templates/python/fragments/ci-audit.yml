@@ -1,5 +1,5 @@
       - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
-      - name: Audit des dépendances de {{composant}}
+      - name: Audit des dépendances de {{component}}
         working-directory: {{chemin}}
         shell: bash
         # pip-audit ne filtre pas par gravité : toute faille connue fait échouer le job.

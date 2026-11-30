@@ -26,9 +26,9 @@ attend() {
   [[ $code -eq 0 && $sortie == "$niveau" ]] || echoue "risk.sh $* : code $code, sortie « $sortie », attendu « $niveau » ($erreur)"
 }
 
-regler() { # regler <valeur de chemins_sensibles>, ou rien pour retirer la clé
-  sed -i '/^chemins_sensibles=/d' .izanagi/config.env
-  if [[ $# -eq 1 ]]; then printf 'chemins_sensibles=%s\n' "$1" >>.izanagi/config.env; fi
+regler() { # regler <valeur de sensitive_paths>, ou rien pour retirer la clé
+  sed -i '/^sensitive_paths=/d' .izanagi/config.env
+  if [[ $# -eq 1 ]]; then printf 'sensitive_paths=%s\n' "$1" >>.izanagi/config.env; fi
 }
 
 projet="$tmp/p"
@@ -37,7 +37,7 @@ cd "$projet"
 git init -q -b main
 git config user.email essai@example.invalid
 git config user.name Essai
-echo 'branche=main' >.izanagi/config.env
+echo 'branch=main' >.izanagi/config.env
 echo a >README.md
 git add -A && git commit -q -m cadre
 git switch -q -c task/x
@@ -47,7 +47,7 @@ echo d >src/auth/jetons/lire.txt
 echo e >"mes docs/guide.md"
 git add -A && git commit -q -m changement
 
-# Sans clé chemins_sensibles : le niveau déclaré, normal par défaut.
+# Sans clé sensitive_paths : le niveau déclaré, normal par défaut.
 attend normal main
 attend faible main faible
 attend eleve main eleve

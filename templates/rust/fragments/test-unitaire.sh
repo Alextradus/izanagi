@@ -1,4 +1,4 @@
-    echo "-- {{composant}} : unitaire"
+    echo "-- {{component}} : unitaire"
     # Faits Cargo, lus le 2026-11-19 :
     # - `--doc` ne se combine avec aucune autre option de cible.
     #   https://doc.rust-lang.org/cargo/commands/cargo-test.html

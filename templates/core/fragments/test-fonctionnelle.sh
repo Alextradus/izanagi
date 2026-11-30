@@ -1,2 +1,2 @@
-    echo "-- {{composant}} : fonctionnelle"
-    # À ÉCRIRE : {{composant}} ({{pile}}), couche fonctionnelle
+    echo "-- {{component}} : fonctionnelle"
+    # À ÉCRIRE : {{component}} ({{pile}}), couche fonctionnelle

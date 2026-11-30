@@ -79,7 +79,7 @@ Remets-la à l'utilisateur avec la courte liste des choix que tu as faits toi-m�
 
 ## Fin
 
-Le skill est fini quand l'utilisateur a approuvé la spec écrite. Rends la main à `/izanagi:jalon`, qui enchaîne sur `izanagi:grilling` et `izanagi:domain-modeling`, puis commite la spec.
+Le skill est fini quand l'utilisateur a approuvé la spec écrite. Rends la main à `/izanagi:milestone`, qui enchaîne sur `izanagi:grilling` et `izanagi:domain-modeling`, puis commite la spec.
 
 ## Erreurs courantes
 
