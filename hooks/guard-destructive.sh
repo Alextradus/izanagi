@@ -1,32 +1,32 @@
 #!/usr/bin/env bash
-# Hook PreToolUse sur Bash : demande à l'utilisateur de confirmer une commande
-# destructrice ou la lecture d'un fichier de secrets par une commande Bash.
+# PreToolUse hook on Bash: asks the user to confirm a destructive command or the
+# reading of a secrets file by a Bash command.
 #
-# Commandes visées : `git reset --hard`, `git clean -f`, `git push --force` sans
-# `--force-with-lease`, `git branch -D`, `git checkout .` et `git restore .` sur un
-# arbre modifié, `rm -rf` sur la racine du dépôt ou hors de lui, et `cat`, `less`,
-# `source`, `cp`… sur `.env*` (sauf `.env.example`), `*.pem`, `*.key`, `id_rsa*`,
+# Commands aimed at: `git reset --hard`, `git clean -f`, `git push --force` without
+# `--force-with-lease`, `git branch -D`, `git checkout .` and `git restore .` on a
+# modified tree, `rm -rf` on the repository's root or outside it, and `cat`, `less`,
+# `source`, `cp`… on `.env*` (except `.env.example`), `*.pem`, `*.key`, `id_rsa*`,
 # `id_ed25519*`, `id_ecdsa*`, `credentials*`.
 #
-# Avec `hook_destructive=ask` (défaut), écrit `permissionDecision: "ask"` et sort
-# avec 0 : Claude Code demande confirmation et montre la raison à l'utilisateur.
-# Avec `block`, sort avec 2 et la raison sur la sortie d'erreur. Avec `warn`,
-# sort avec 0 et un message pour l'utilisateur. Chaque cas visé s'ajoute à
+# With `hook_destructive=ask` (default), writes `permissionDecision: "ask"` and exits
+# with 0: Claude Code asks for confirmation and shows the reason to the user.
+# With `block`, exits with 2 and the reason on the error output. With `warn`, exits
+# with 0 and a message for the user. Each case aimed at is added to
 # .izanagi/refusals.log.
 #
-# Faits lus le 2026-11-18 :
-# - https://code.claude.com/docs/en/hooks.md : `{"hookSpecificOutput":
+# Facts read on 2026-11-18:
+# - https://code.claude.com/docs/en/hooks.md: `{"hookSpecificOutput":
 #   {"hookEventName": "PreToolUse", "permissionDecision": "ask",
-#   "permissionDecisionReason": "…"}}` avec le code 0 fait demander confirmation, et
-#   la raison va à l'utilisateur. En mode `-p`, personne ne répond : l'appel est
-#   refusé et Claude lit la raison. Le champ `if` ne porte qu'une règle : ce hook
-#   n'en a pas, puisqu'il vise plusieurs programmes.
-# - https://code.claude.com/docs/en/permissions.md : une règle `Read` refusée bloque
-#   déjà `cat`, `head`, `tail` et `sed` dans Bash. Ce hook les couvre aussi, en double.
+#   "permissionDecisionReason": "…"}}` with code 0 asks for confirmation, and the
+#   reason goes to the user. In `-p` mode, nobody answers: the call is refused and
+#   Claude reads the reason. The `if` field only carries one rule: this hook has
+#   none, since it aims at several programs.
+# - https://code.claude.com/docs/en/permissions.md: a refused `Read` rule already
+#   blocks `cat`, `head`, `tail` and `sed` in Bash. This hook covers them too, twice.
 #
-# C'est un garde-fou contre le geste fait par habitude, pas une barrière : il ne voit
-# que la commande tapée. Une variable, un alias, un `eval` ou un script lancé par la
-# commande lui échappent. L'envoi réseau (`curl`, `wget`) n'est pas visé.
+# It is a guardrail against an action made out of habit, not a barrier: it only sees
+# the typed command. A variable, an alias, an `eval` or a script run by the command
+# escape it. Network sending (`curl`, `wget`) is not aimed at.
 
 # shellcheck source=../scripts/lib.sh
 . "$(dirname "$0")/../scripts/lib.sh"
@@ -42,20 +42,20 @@ esac
 
 limite=20000
 if ((${#commande} > limite)); then
-  printf '{"systemMessage": "Izanagi : commande de plus de %s caractères, gestes destructeurs non contrôlés."}\n' "$limite"
+  printf '{"systemMessage": "Izanagi: command longer than %s characters, destructive actions not checked."}\n' "$limite"
   exit 0
 fi
 
-# Les chemins se comparent sous la forme que donne `pwd` (/c/… sous Git Bash).
-# `ici` suit les `cd` de la commande, dans l'ordre ; vide quand le hook ne peut pas
-# résoudre le dossier (`cd "$X"`, `cd -`) : une cible relative compte alors comme
-# hors du dépôt.
+# Paths are compared in the form `pwd` gives (/c/… under Git Bash). `ici` follows
+# the command's `cd`, in order; empty when the hook cannot resolve the folder
+# (`cd "$X"`, `cd -`): a relative target then counts as outside the repository.
+#
 racine_abs="$(cd "$racine" && pwd)"
 ici="$(pwd)"
 motif=""
 depot_git=""
 
-# normaliser <chemin absolu> : retire `.`, `..` et les barres en trop, sans lire le disque.
+# normaliser <absolute path>: removes `.`, `..` and extra slashes, without reading the disk.
 normaliser() {
   local -a parties=() garde=()
   local p
@@ -71,9 +71,9 @@ normaliser() {
   printf '/%s' "${garde[*]}"
 }
 
-# absolu <chemin> : affiche le chemin absolu, résolu depuis `ici`, sans lire le disque.
-# Rend 1 si le chemin ne se résout pas : variable, substitution, ou relatif à un
-# dossier inconnu.
+# absolu <path>: prints the absolute path, resolved from `ici`, without reading the
+# disk. Returns 1 if the path does not resolve: variable, substitution, or relative
+# to an unknown folder.
 absolu() {
   local cible=$1
   [[ $cible == *'$'* || $cible == *'`'* ]] && return 1
@@ -89,9 +89,9 @@ absolu() {
   normaliser "$cible"
 }
 
-# suivre_cd <arguments de cd> : met à jour `ici` après un `cd` ou un `pushd` de la
-# commande. Les options (`-P`, `-L`, `--`) ne sont pas le dossier. Sans dossier, `cd`
-# va dans `$HOME` ; `cd -` et un dossier non résolu rendent `ici` inconnu.
+# suivre_cd <cd arguments>: updates `ici` after a `cd` or a `pushd` of the command.
+# The options (`-P`, `-L`, `--`) are not the folder. Without a folder, `cd` goes to
+# `$HOME`; `cd -` and an unresolved folder make `ici` unknown.
 suivre_cd() {
   while (($#)) && [[ $1 == -?* ]]; do
     if [[ $1 == -- ]]; then
@@ -107,12 +107,12 @@ suivre_cd() {
   fi
 }
 
-# hors_depot <cible> : rend 0 si la cible de `rm` est la racine du dépôt ou hors de lui,
-# ou si elle ne se résout pas.
+# hors_depot <target>: returns 0 if the `rm` target is the repository's root or
+# outside it, or if it does not resolve.
 hors_depot() {
   local chemin
   chemin="$(absolu "$1")" || return 0
-  # Un dernier segment avec un joker vaut son dossier : `rm -rf *` vise le dossier.
+  # A last segment with a wildcard counts as its folder: `rm -rf *` aims at the folder.
   if [[ ${chemin##*/} == *[*?[]* ]]; then
     chemin="${chemin%/*}"
     chemin="${chemin:-/}"
@@ -120,7 +120,7 @@ hors_depot() {
   [[ $chemin == "$racine_abs" || $chemin != "$racine_abs"/* ]]
 }
 
-# secret <chemin> : rend 0 si le nom du fichier est celui d'un fichier de secrets.
+# secret <path>: returns 0 if the file's name is that of a secrets file.
 secret() {
   local nom="${1##*/}"
   [[ $nom == .env.example ]] && return 1
@@ -130,7 +130,7 @@ secret() {
   return 1
 }
 
-# examine_git <sous-commande> <arguments> : rend 0 et remplit `motif` si visée.
+# examine_git <subcommand> <arguments>: returns 0 and fills `motif` if aimed at.
 examine_git() {
   local sous=$1 mot force=0 bail=0 supprime=0
   shift
@@ -175,10 +175,10 @@ examine_git() {
     checkout | restore)
       for mot in "$@"; do
         [[ $mot == . ]] || continue
-        # L'arbre regardé est celui du dépôt visé : `git -C <dossier>`, sinon le
-        # dossier courant de la commande. Un dossier inconnu demande.
+        # The tree looked at is the targeted repository's: `git -C <folder>`, otherwise
+        # the command's current folder. An unknown folder asks.
         if [[ -z $depot_git ]] || [[ -n $(git -C "$depot_git" status --porcelain --untracked-files=no 2>/dev/null) ]]; then
-          motif="git $sous . sur un arbre modifié"
+          motif="git $sous . on a modified tree"
           return 0
         fi
       done
@@ -187,8 +187,8 @@ examine_git() {
   return 1
 }
 
-# examine_rm <arguments> : rend 0 et remplit `motif` pour un `rm` récursif et forcé
-# dont une cible est la racine du dépôt ou hors de lui.
+# examine_rm <arguments>: returns 0 and fills `motif` for a recursive and forced `rm`
+# one of whose targets is the repository's root or outside it.
 examine_rm() {
   local mot recursif=0 force=0 fin_options=0
   local -a cibles=()
@@ -209,10 +209,10 @@ examine_rm() {
     esac
   done
   ((recursif && force)) || return 1
-  # Sans cible visible, la cible vient d'une substitution (`rm -rf `pwd`/x`), que le
-  # découpage coupe à l'accent grave : elle est inconnue, donc hors du dépôt.
+  # Without a visible target, the target comes from a substitution (`rm -rf `pwd`/x`),
+  # which the split cuts at the backtick: it is unknown, so outside the repository.
   if ((${#cibles[@]} == 0)); then
-    motif="rm -rf <cible calculée>"
+    motif="rm -rf <computed target>"
     return 0
   fi
   for mot in "${cibles[@]}"; do
@@ -221,14 +221,14 @@ examine_rm() {
   return 1
 }
 
-# examine <mots> : rend 0 et remplit `motif` si la commande simple est visée.
+# examine <words>: returns 0 and fills `motif` if the simple command is aimed at.
 examine() {
   local -a mots=("$@")
   local i=0 n=${#mots[@]} mot
-  # Les affectations en tête (`FOO=1 cmd`) et les préfixes courants (`sudo`, `env`,
-  # `command`, `time`, `nohup`, `exec`, avec leurs options) ne changent pas la commande.
-  # Une option de préfixe qui prend une valeur (`sudo -u root`, `env -u NOM`) saute
-  # aussi sa valeur.
+  # Leading assignments (`FOO=1 cmd`) and common prefixes (`sudo`, `env`, `command`,
+  # `time`, `nohup`, `exec`, with their options) do not change the command. A prefix
+  # option that takes a value (`sudo -u root`, `env -u NAME`) also skips its value.
+  #
   local prefixe=""
   while ((i < n)); do
     case "${mots[i]}" in
@@ -254,7 +254,7 @@ examine() {
       return 1
       ;;
     pushd)
-      # Sans argument ou avec `+n`/`-n`, `pushd` prend une entrée de la pile : inconnue.
+      # Without an argument or with `+n`/`-n`, `pushd` takes an entry of the stack: unknown.
       if [[ -z ${mots[i + 1]:-} || ${mots[i + 1]} == [+-][0-9]* ]]; then ici=""; else suivre_cd "${mots[@]:i+1}"; fi
       return 1
       ;;
@@ -282,7 +282,7 @@ examine() {
     cat | less | more | head | tail | grep | source | . | cp | mv | base64 | xxd | strings)
       for mot in "${mots[@]:i+1}"; do
         [[ $mot == -* ]] && continue
-        if secret "$mot"; then motif="lecture de $mot"; return 0; fi
+        if secret "$mot"; then motif="reading $mot"; return 0; fi
       done
       return 1
       ;;
@@ -291,18 +291,18 @@ examine() {
 }
 
 commandes_simples "$commande" examine || exit 0
-refus_noter "$racine" destructif "$motif"
+refus_noter "$racine" destructive "$motif"
 
 case "$(kv_get "$racine/.izanagi/config.env" hook_destructive || true)" in
   block)
-    echo "Izanagi : $motif refusé. Pour être consulté à la place, mets hook_destructive=ask dans .izanagi/config.env." >&2
+    echo "Izanagi: $motif refused. To be asked instead, set hook_destructive=ask in .izanagi/config.env." >&2
     exit 2
     ;;
   warn)
-    printf '{"systemMessage": "Izanagi : %s."}\n' "$(json_echappe "$motif")"
+    printf '{"systemMessage": "Izanagi: %s."}\n' "$(json_echappe "$motif")"
     ;;
   *)
-    printf '{"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "ask", "permissionDecisionReason": "Izanagi : %s. Confirme que cette commande est voulue."}}\n' "$(json_echappe "$motif")"
+    printf '{"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "ask", "permissionDecisionReason": "Izanagi: %s. Confirm that this command is intended."}}\n' "$(json_echappe "$motif")"
     ;;
 esac
 exit 0

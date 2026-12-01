@@ -1,34 +1,34 @@
 #!/usr/bin/env bash
-# Migre un projet posé en 0.5 vers la 0.6.
+# Migrates a project set up in 0.5 to 0.6.
 #
-#   0.6.0.sh <projet>
+#   0.6.0.sh <project>
 #
-# - Ajoute `hook_destructif=demande` à .izanagi/config.env, après la ligne
-#   `hook_verification=`, comme dans le gabarit, et met `izanagi_version` à 0.6.0.
-# - Ajoute `refus.log` à .izanagi/.gitignore.
-# - Pose .claude/settings.json avec les règles `permissions.deny` du gabarit s'il
-#   manque. S'il existe sans toutes ces règles, ne l'écrit pas et affiche
-#   `à fusionner .claude/settings.json` : /izanagi:upgrade ajoute les règles sans
-#   toucher aux autres réglages.
+# - Adds `hook_destructif=demande` to .izanagi/config.env, after the
+#   `hook_verification=` line, as in the template, and sets `izanagi_version` to 0.6.0.
+# - Adds `refus.log` to .izanagi/.gitignore.
+# - Sets up .claude/settings.json with the template's `permissions.deny` rules if it
+#   is missing. If it exists without all these rules, does not write it and prints
+#   `to merge   .claude/settings.json`: /izanagi:upgrade adds the rules without
+#   touching the other settings.
 #
-# Les autres fichiers de la 0.6 (.gitleaks.toml, dependabot.yml, securite.yml,
-# docs/standards/) manquent au projet : la pose d'upgrade les crée.
+# The other 0.6 files (.gitleaks.toml, dependabot.yml, securite.yml,
+# docs/standards/) are missing from the project: upgrade's setup creates them.
 #
-# Affiche une ligne par fichier. Relancé sur un projet migré, affiche `déjà migré`.
-# Ne commite rien.
+# Prints one line per file. Run again on a migrated project, prints
+# `already migrated`. Commits nothing.
 set -euo pipefail
 
 # shellcheck source=../lib.sh
 . "$(dirname "$0")/../lib.sh"
 
 if [[ $# -ne 1 ]]; then
-  echo "usage : 0.6.0.sh <projet>" >&2
+  echo "usage: 0.6.0.sh <project>" >&2
   exit 2
 fi
 cible="$(cd "$1" && pwd)"
 config="$cible/.izanagi/config.env"
 if [[ ! -f $config ]]; then
-  echo "0.6.0.sh : .izanagi/config.env absent : lance d'abord la migration 0.4.0" >&2
+  echo "0.6.0.sh: .izanagi/config.env missing: run the 0.4.0 migration first" >&2
   exit 2
 fi
 ignore="$cible/.izanagi/.gitignore"
@@ -45,7 +45,7 @@ regles_ok=0
 [[ -f $reglages && -z $(regles_deny_absentes "$reglages") ]] && regles_ok=1
 
 if [[ $monte -eq 0 && $a_la_cle -eq 1 && $ignore_ok -eq 1 && $regles_ok -eq 1 ]]; then
-  echo "déjà migré"
+  echo "already migrated"
   exit 0
 fi
 
@@ -65,24 +65,24 @@ if [[ $monte -eq 1 || $a_la_cle -eq 0 ]]; then
       pose=1
     fi
   done <"$config" >"$tmp"
-  # Un config.env sans ligne `hook_verification=` ou `izanagi_version=` reçoit la clé à la fin.
+  # A config.env without a `hook_verification=` or `izanagi_version=` line gets the key at the end.
   if [[ $pose -eq 0 ]]; then printf 'hook_destructif=demande\n' >>"$tmp"; fi
   if [[ $monte -eq 1 && $vu_version -eq 0 ]]; then printf 'izanagi_version=0.6.0\n' >>"$tmp"; fi
   mv "$tmp" "$config"
-  echo "écrit      .izanagi/config.env"
+  echo "wrote      .izanagi/config.env"
 fi
 
 if [[ $ignore_ok -eq 0 ]]; then
-  # Sans saut de ligne final, le motif se collerait à la dernière ligne.
+  # Without a final newline, the pattern would stick to the last line.
   if [[ -s $ignore && -n $(tail -c 1 "$ignore") ]]; then printf '\n' >>"$ignore"; fi
   printf 'refus.log\n' >>"$ignore"
-  echo "écrit      .izanagi/.gitignore"
+  echo "wrote      .izanagi/.gitignore"
 fi
 
 if [[ ! -f $reglages ]]; then
   mkdir -p "$cible/.claude"
   cp "$izanagi_lib_dir/../templates/core/.claude/settings.json" "$reglages"
-  echo "créé       .claude/settings.json"
+  echo "created    .claude/settings.json"
 elif [[ $regles_ok -eq 0 ]]; then
-  echo "à fusionner .claude/settings.json"
+  echo "to merge   .claude/settings.json"
 fi

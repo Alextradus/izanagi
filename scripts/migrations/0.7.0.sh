@@ -1,41 +1,41 @@
 #!/usr/bin/env bash
-# Migre un projet posé en 0.6 vers la 0.7.
+# Migrates a project set up in 0.6 to 0.7.
 #
-#   0.7.0.sh <projet>
+#   0.7.0.sh <project>
 #
-# - .izanagi/config.env : écrit `mutation`, `oui` quand toutes les piles des
-#   composants ont un gabarit et `non` sinon, même si la clé existe : avant la 0.7,
-#   aucun projet ne la choisissait. Ajoute `mutation_delai=15` et `navigateur`
-#   s'ils manquent, `navigateur=oui` quand un `playwright.config.*` est à la
-#   racine ou dans le dossier d'un composant. Met `izanagi_version` à 0.7.0.
-# - docs/agents/harness.md : remplace la ligne « Couches de test » par la section
-#   du gabarit (décision 101). Chaque composant reçoit la couche `unitaire`, avec
-#   la commande de l'étape `tests` de sa section de scripts/check.sh. Une couche
-#   `integration` ou `fonctionnelle` s'ajoute seulement si son dossier contient
-#   déjà des tests et que la commande du gabarit peut les lancer (scripts npm
-#   `test:integration` et `test:fonctionnel`, feature Cargo `fonctionnel`). Pour
-#   Rust, les dossiers `tests` des membres d'un espace de travail comptent aussi.
-# - Affiche `à ranger   <chemin>` pour chaque fichier de test qu'elle ne range dans
-#   aucune couche. Elle ne déplace aucun test (décision 114).
+# - .izanagi/config.env: writes `mutation`, `oui` when every component's stack has
+#   a template and `non` otherwise, even if the key exists: before 0.7, no project
+#   chose it. Adds `mutation_delai=15` and `navigateur` if they are missing,
+#   `navigateur=oui` when a `playwright.config.*` is at the root or in a component's
+#   folder. Sets `izanagi_version` to 0.7.0.
+# - docs/agents/harness.md: replaces the "Couches de test" line with the template's
+#   section (decision 101). Each component gets the `unitaire` layer, with the
+#   command of the `tests` step of its section of scripts/check.sh. An `integration`
+#   or `fonctionnelle` layer is only added if its folder already contains tests and
+#   the template's command can run them (npm scripts `test:integration` and
+#   `test:fonctionnel`, Cargo feature `fonctionnel`). For Rust, the `tests`
+#   folders of a workspace's members count too.
+# - Prints `to file    <path>` for each test file it puts in no layer. It moves no
+#   test (decision 114).
 #
-# scripts/check.sh et .github/workflows/ci.yml ne sont pas écrits : la pose
-# d'upgrade les reprend du gabarit, avec les couches de harness.md.
+# scripts/check.sh and .github/workflows/ci.yml are not written: upgrade's setup
+# takes them from the template, with the layers of harness.md.
 #
-# Affiche une ligne par fichier écrit. Relancé sur un projet migré, affiche
-# `déjà migré`. Ne commite rien.
+# Prints one line per written file. Run again on a migrated project, prints
+# `already migrated`. Commits nothing.
 set -euo pipefail
 
 # shellcheck source=../lib.sh
 . "$(dirname "$0")/../lib.sh"
 
 if [[ $# -ne 1 ]]; then
-  echo "usage : 0.7.0.sh <projet>" >&2
+  echo "usage: 0.7.0.sh <project>" >&2
   exit 2
 fi
 cible="$(cd "$1" && pwd)"
 config="$cible/.izanagi/config.env"
 if [[ ! -f $config ]]; then
-  echo "0.7.0.sh : .izanagi/config.env absent : lance d'abord la migration 0.4.0" >&2
+  echo "0.7.0.sh: .izanagi/config.env missing: run the 0.4.0 migration first" >&2
   exit 2
 fi
 harness="$cible/docs/agents/harness.md"
@@ -55,7 +55,7 @@ config_a_faire=$monte
 [[ ${#presente[@]} -eq 3 ]] || config_a_faire=1
 
 if [[ $config_a_faire -eq 0 && $harness_a_faire -eq 0 ]]; then
-  echo "déjà migré"
+  echo "already migrated"
   exit 0
 fi
 
@@ -69,7 +69,7 @@ if [[ -f $harness ]]; then
   done < <(sed -n 's/^- composant : //p' "$harness" | tr -d '\r')
 fi
 
-# dossier_de <chemin> : le dossier absolu d'un composant.
+# dossier_de <path>: the absolute folder of a component.
 dossier_de() {
   if [[ $1 == . ]]; then printf '%s' "$cible"; else printf '%s' "$cible/$1"; fi
 }
@@ -77,7 +77,7 @@ dossier_de() {
 # --- config.env ---
 if [[ $config_a_faire -eq 1 ]]; then
   declare -A nouvelle=()
-  # Mutation (décision 111) : comme install.sh, `oui` quand chaque pile a un gabarit.
+  # Mutation (decision 111): like install.sh, `oui` when each stack has a template.
   mutation=non
   if [[ ${#piles[@]} -gt 0 ]]; then
     mutation=oui
@@ -93,7 +93,7 @@ if [[ $config_a_faire -eq 1 ]]; then
   nouvelle[navigateur]="navigateur=$navigateur"
   nouvelle[mutation]="mutation=$mutation"
   nouvelle[mutation_delai]="mutation_delai=15"
-  # Ordre du gabarit : chaque clé manquante suit la précédente de la suite.
+  # Template order: each missing key follows the previous one of the sequence.
   suite=(hook_destructif navigateur mutation mutation_delai)
   ecrire_suivantes() {
     local i trouve=0
@@ -120,22 +120,22 @@ if [[ $config_a_faire -eq 1 ]]; then
     printf '%s\n' "$ligne"
     if [[ $ligne == *=* && $cle =~ ^(hook_destructif|navigateur|mutation)$ ]]; then ecrire_suivantes "$cle"; fi
   done <"$config" >"$tmp"
-  # Un config.env sans ces lignes reçoit les clés à la fin.
+  # A config.env without these lines gets the keys at the end.
   for cle in navigateur mutation mutation_delai; do
     [[ -n ${presente[$cle]:-} ]] || printf '%s\n' "${nouvelle[$cle]}" >>"$tmp"
   done
   if [[ $monte -eq 1 && $vu_version -eq 0 ]]; then printf 'izanagi_version=0.7.0\n' >>"$tmp"; fi
   mv "$tmp" "$config"
-  echo "écrit      .izanagi/config.env"
+  echo "wrote      .izanagi/config.env"
 fi
 
 [[ $harness_a_faire -eq 1 ]] || exit 0
 
 # --- harness.md ---
 
-# commande_tests <nom> : la commande de l'étape `tests` du composant dans
-# scripts/check.sh, la ligne qui suit `echo "-- <nom> : tests"` dans sa section.
-# Rien si elle manque.
+# commande_tests <name>: the command of the component's `tests` step in
+# scripts/check.sh, the line that follows `echo "-- <name> : tests"` in its section.
+# Nothing if it is missing.
 commande_tests() {
   [[ -f $check ]] || return 0
   tr -d '\r' <"$check" | awk -v debut="verifier_${1//-/_}() {" -v etape="echo \"-- $1 : tests\"" '
@@ -152,7 +152,7 @@ commande_tests() {
     }'
 }
 
-# Motif find des fichiers de test d'une pile. Une pile sans gabarit : tout fichier.
+# find pattern of a stack's test files. A stack without a template: any file.
 motif_tests() {
   case "$1" in
     python) printf '%s\n' -name 'test_*.py' -o -name '*_test.py' ;;
@@ -168,8 +168,8 @@ motif_tests() {
   esac
 }
 
-# tests_dans <dossier> <pile> [profondeur] : affiche les fichiers de test du dossier,
-# hors des dossiers d'outils et des autres composants.
+# tests_dans <folder> <stack> [depth]: prints the folder's test files, outside the
+# tool folders and the other components.
 tests_dans() {
   local dossier="$1" pile="$2" autre
   [[ -d $dossier ]] || return 0
@@ -182,11 +182,11 @@ tests_dans() {
   find "$dossier" ${3:+-maxdepth "$3"} \( "${elagage[@]}" \) -prune -o -type f \( "${motif[@]}" \) -print
 }
 
-# dossiers_tests_rust <dossier> : affiche les dossiers `tests` d'un composant Rust,
-# celui du composant puis celui de chaque paquet de son espace de travail (un
-# dossier `tests` à côté d'un Cargo.toml, comme crates/<membre>/tests). L'étape
-# d'intégration du gabarit lit les cibles de test dans `cargo metadata`, qui
-# couvre tous les membres : leurs tests comptent donc comme ceux de tests/ (#44).
+# dossiers_tests_rust <folder>: prints the `tests` folders of a Rust component, the
+# component's then that of each package of its workspace (a `tests` folder next to a
+# Cargo.toml, like crates/<member>/tests). The template's integration step reads the
+# test targets in `cargo metadata`, which covers every member: their tests therefore
+# count like those of tests/ (#44).
 dossiers_tests_rust() {
   local dossier="$1" d autre
   local -a elagage=(-name node_modules -o -name .venv -o -name venv -o -name .git -o -name target -o -name dist -o -name build)
@@ -200,12 +200,12 @@ dossiers_tests_rust() {
   done < <(find "$dossier" \( "${elagage[@]}" \) -prune -o -type d -name tests -print | LC_ALL=C sort)
 }
 
-# Couches détectées d'un composant : `integration` et `fonctionnelle` quand leur
-# dossier contient déjà des tests et que la commande du gabarit peut les lancer :
-# la feature `fonctionnel` dans Cargo.toml pour `tests/fonctionnel_*.rs`, les
-# scripts `test:integration` et `test:fonctionnel` dans package.json pour
-# TypeScript. Remplit `detectees` et `rangees` (fichiers rangés). Un test
-# fonctionnel Rust sans la feature va dans `a_ranger`.
+# Detected layers of a component: `integration` and `fonctionnelle` when their folder
+# already contains tests and the template's command can run them: the `fonctionnel`
+# feature in Cargo.toml for `tests/fonctionnel_*.rs`, the `test:integration` and
+# `test:fonctionnel` scripts in package.json for TypeScript. Fills `detectees` and
+# `rangees` (filed files). A Rust functional test without the feature goes into
+# `a_ranger`.
 detecter() {
   local dir="$1" pile="$2" f
   detectees=" unitaire "
@@ -214,7 +214,7 @@ detecter() {
     rust)
       local d membre
       while IFS= read -r f; do
-        # Le paquet du test : le dossier qui contient son dossier `tests`.
+        # The test's package: the folder that contains its `tests` folder.
         membre="$(dirname "$(dirname "$f")")"
         if [[ $(basename "$f") == fonctionnel_* ]]; then
           if grep -qE '^[[:space:]]*fonctionnel[[:space:]]*=' "$membre/Cargo.toml" "$dir/Cargo.toml" 2>/dev/null; then
@@ -262,7 +262,7 @@ for i in "${!noms[@]}"; do
       commande="$(commande_tests "$nom")"
       commande="${commande:-à préciser}"
     elif [[ $declaree -eq 1 && ! -f $gabarits/$pile/fragments/check-section.sh ]]; then
-      # Pile sans gabarit : le dossier est celui où les tests ont été trouvés.
+      # Stack without a template: the folder is where the tests were found.
       dossier="tests/integration"
       [[ $couche == fonctionnelle ]] && dossier="tests/fonctionnels"
     fi
@@ -270,7 +270,7 @@ for i in "${!noms[@]}"; do
     rangs+="${rangs:+$'\n'}$couche_rang"
     [[ $declaree -eq 1 ]] && lignes+="${lignes:+$'\n'}$couche_ligne"
   done
-  # Fichiers de test hors de toute couche : ni dans le dossier unitaire, ni rangés.
+  # Test files outside any layer: neither in the unit folder nor filed.
   case "$pile" in
     python | typescript)
       info="$(info_couche "$pile" unitaire)"
@@ -284,7 +284,7 @@ for i in "${!noms[@]}"; do
   esac
 done
 
-# Section du gabarit, de son titre à la fin, rendue avec le tableau et les lignes.
+# Template section, from its title to the end, rendered with the table and the lines.
 section="$(sed -n '/^## Couches de test$/,$p' "$gabarits/core/docs/agents/harness.md" | tr -d '\r')"
 section="${section//"{{tableau_couches}}"/"$(tableau_des_couches "$rangs")"}"
 if [[ -n $lignes ]]; then
@@ -297,10 +297,10 @@ tmp="$(mktemp "$cible/.izanagi/harness.XXXXXX")"
 tr -d '\r' <"$harness" | grep -v '^- \*\*Couches de test\*\* : ' >"$tmp" || true
 printf '\n%s\n' "$section" >>"$tmp"
 mv "$tmp" "$harness"
-echo "écrit      docs/agents/harness.md"
+echo "wrote      docs/agents/harness.md"
 
 if [[ -n $a_ranger ]]; then
   printf '%s' "$a_ranger" | LC_ALL=C sort -u | while IFS= read -r f; do
-    echo "à ranger   $f"
+    echo "to file    $f"
   done
 fi

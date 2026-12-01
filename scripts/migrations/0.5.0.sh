@@ -1,27 +1,27 @@
 #!/usr/bin/env bash
-# Migre un projet posé en 0.4 vers la 0.5.
+# Migrates a project set up in 0.4 to 0.5.
 #
-#   0.5.0.sh <projet>
+#   0.5.0.sh <project>
 #
-# - Ajoute la clé `chemins_sensibles`, vide, à .izanagi/config.env, après la ligne
-#   `taille_tranche=`, comme dans le gabarit.
-# - Met `izanagi_version` à 0.5.0.
+# - Adds the `chemins_sensibles` key, empty, to .izanagi/config.env, after the
+#   `taille_tranche=` line, as in the template.
+# - Sets `izanagi_version` to 0.5.0.
 #
-# Affiche une ligne par fichier écrit. Relancé sur un projet migré, affiche
-# `déjà migré`. Ne commite rien.
+# Prints one line per written file. Run again on a migrated project, prints
+# `already migrated`. Commits nothing.
 set -euo pipefail
 
 # shellcheck source=../lib.sh
 . "$(dirname "$0")/../lib.sh"
 
 if [[ $# -ne 1 ]]; then
-  echo "usage : 0.5.0.sh <projet>" >&2
+  echo "usage: 0.5.0.sh <project>" >&2
   exit 2
 fi
 cible="$(cd "$1" && pwd)"
 config="$cible/.izanagi/config.env"
 if [[ ! -f $config ]]; then
-  echo "0.5.0.sh : .izanagi/config.env absent : lance d'abord la migration 0.4.0" >&2
+  echo "0.5.0.sh: .izanagi/config.env missing: run the 0.4.0 migration first" >&2
   exit 2
 fi
 
@@ -32,7 +32,7 @@ monte=0
 if [[ -z $version ]] || version_lt "$version" 0.5.0; then monte=1; fi
 
 if [[ $a_la_cle -eq 1 && $monte -eq 0 ]]; then
-  echo "déjà migré"
+  echo "already migrated"
   exit 0
 fi
 
@@ -51,8 +51,8 @@ while IFS= read -r ligne || [[ -n $ligne ]]; do
     pose=1
   fi
 done <"$config" >"$tmp"
-# Un config.env sans ligne `taille_tranche=` ou `izanagi_version=` reçoit la clé à la fin.
+# A config.env without a `taille_tranche=` or `izanagi_version=` line gets the key at the end.
 if [[ $pose -eq 0 ]]; then printf 'chemins_sensibles=\n' >>"$tmp"; fi
 if [[ $monte -eq 1 && $vu_version -eq 0 ]]; then printf 'izanagi_version=0.5.0\n' >>"$tmp"; fi
 mv "$tmp" "$config"
-echo "écrit      .izanagi/config.env"
+echo "wrote      .izanagi/config.env"

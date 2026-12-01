@@ -1,37 +1,37 @@
 #!/usr/bin/env bash
-# Pose les gabarits d'Izanagi dans un projet, sans rien écraser.
+# Sets up Izanagi's templates in a project, without overwriting anything.
 #
-#   install.sh <projet> <fichier-valeurs>
+#   install.sh <project> <values-file>
 #
-# Le fichier de valeurs porte une valeur par ligne (`clé=valeur`), dont
-# `component=<nom>|<chemin>|<pile>|<lancement>|<couches>[|<ancienne>]` (répétable,
-# un par composant ; `<couches>` pris dans `unitaire,integration,fonctionnelle`, vide
-# vaut `unitaire` ; `<ancienne>`, que donne upgrade, est l'ancienne commande de
-# tests : l'étape unitaire la garde tant que la couche unitaire du gabarit ne peut
-# pas tourner, voir unitaire_prete), `fonctionnel_projet=<dossier>|<commande>` (facultatif),
-# `browser` (`yes` quand une couche fonctionnelle emploie Playwright,
-# `non` par défaut) et `systems` (sous-ensemble de `linux,windows,macos`). Sans ligne
-# `component=`, `pile=<p>` (autre que `aucune`) crée le composant `<p>|.|<p>|`.
-# Les valeurs se superposent dans cet ordre : templates/core/defaults.env,
-# templates/<pile>/defaults.env de chaque pile, puis le fichier passé en
-# argument. `izanagi_version` vaut la version du plugin, sauf si le fichier de
-# valeurs la donne. `hook_push` et `hook_verification` valent `block` ou `warn`,
-# `hook_destructive` vaut `ask`, `block` ou `warn`. `mutation` vaut `yes`
-# quand toutes les piles des composants ont un gabarit, `no` sinon, sauf si le
-# fichier de valeurs la donne. `version_component` nomme le composant dont
-# release.yml lit la version (vide : le premier) ; un nom inconnu sort avec 1.
-# config.env porte la valeur effective, `language` (`en` par défaut) et lui.
+# The values file carries one value per line (`key=value`), including
+# `component=<name>|<path>|<stack>|<launch>|<layers>[|<old>]` (repeatable, one per
+# component; `<layers>` taken from `unitaire,integration,fonctionnelle`, empty means
+# `unitaire`; `<old>`, which upgrade gives, is the old test command: the unit step
+# keeps it as long as the template's unit layer cannot run, see unitaire_prete),
+# `fonctionnel_projet=<folder>|<command>` (optional),
+# `browser` (`yes` when a functional layer uses Playwright,
+# `no` by default) and `systems` (subset of `linux,windows,macos`). Without a
+# `component=` line, `pile=<p>` (other than `aucune`) creates the component `<p>|.|<p>|`.
+# The values stack up in this order: templates/core/defaults.env,
+# templates/<stack>/defaults.env of each stack, then the file given as an
+# argument. `izanagi_version` is the plugin's version, unless the values file
+# gives it. `hook_push` and `hook_verification` are `block` or `warn`,
+# `hook_destructive` is `ask`, `block` or `warn`. `mutation` is `yes` when every
+# component's stack has a template, `no` otherwise, unless the values file gives
+# it. `version_component` names the component whose version release.yml reads
+# (empty: the first one); an unknown name exits with 1.
+# config.env carries the effective value, `language` (`en` by default) and it.
 #
-# Pour chaque gabarit, une ligne :
-#   créé       <chemin>   le fichier manquait, il est posé
-#   identique  <chemin>   le fichier existe et vaut le gabarit
-#   différent  <chemin>   le fichier existe et diffère ; le diff est dans le
-#                         dossier de rapport affiché à la fin
-# Sort en erreur, sans rien écrire, si un gabarit garde un `{{clé}}` sans valeur.
+# For each template, one line:
+#   created    <path>   the file was missing, it is set up
+#   identical  <path>   the file exists and equals the template
+#   different  <path>   the file exists and differs; the diff is in the report
+#                       folder printed at the end
+# Exits with an error, writing nothing, if a template keeps a `{{key}}` without a value.
 set -euo pipefail
 
 if [[ $# -ne 2 ]]; then
-  echo "usage : install.sh <projet> <fichier-valeurs>" >&2
+  echo "usage: install.sh <project> <values-file>" >&2
   exit 2
 fi
 
@@ -40,7 +40,7 @@ racine="$(cd "$(dirname "$0")/.." && pwd)"
 . "$racine/scripts/lib.sh"
 cible="$(cd "$1" && pwd)"
 rapport="$(mktemp -d)"
-# Copie : le fichier est lu deux fois, et il peut être un tube.
+# Copy: the file is read twice, and it can be a pipe.
 valeurs_utilisateur="$rapport/valeurs"
 cat "$2" >"$valeurs_utilisateur"
 
@@ -53,7 +53,7 @@ lire_valeurs() {
     [[ -z $ligne || $ligne == \#* ]] && continue
     cle="${ligne%%=*}"
     if [[ ! $cle =~ ^[a-z_]+$ || $ligne != *=* ]]; then
-      echo "install.sh : ligne illisible dans $1 : $ligne" >&2
+      echo "install.sh: unreadable line in $1: $ligne" >&2
       exit 2
     fi
     [[ $cle == composant ]] && continue
@@ -64,19 +64,19 @@ lire_valeurs() {
 lire_valeurs "$racine/templates/core/defaults.env"
 pile_demandee="$(grep -E '^pile=' "$valeurs_utilisateur" | tail -1 | cut -d= -f2- | tr -d '\r' || true)"
 pile="${pile_demandee:-aucune}"
-# `pile` désigne aussi un dossier de gabarits : les dossiers réservés, posés
-# selon d'autres clés, ne sont pas des piles. Sans ce refus, `pile=vault` avec
-# une ligne `component=` poserait `vault.md` sans vault.
+# `pile` also names a templates folder: the reserved folders, set up according
+# to other keys, are not stacks. Without this refusal, `pile=vault` with a
+# `component=` line would set up `vault.md` without a vault.
 if [[ $pile != aucune && ( ! $pile =~ ^[a-z0-9-]+$ || $pile =~ ^(core|code|vault|multi)$ ) ]]; then
-  echo "install.sh : pile « $pile » refusée" >&2
+  echo "install.sh: stack \"$pile\" refused" >&2
   exit 2
 fi
 if [[ $pile != aucune && ! -d $racine/templates/$pile ]]; then
-  echo "install.sh : pas de gabarit pour la pile « $pile »" >&2
+  echo "install.sh: no template for the stack \"$pile\"" >&2
   exit 2
 fi
 
-# Composants : `nom|chemin|pile|lancement|couches`, dans l'ordre du fichier.
+# Components: `name|path|stack|launch|layers`, in the file's order.
 declare -a composants=()
 while IFS= read -r ligne; do
   composants+=("${ligne%$'\r'}")
@@ -85,43 +85,43 @@ if [[ ${#composants[@]} -eq 0 && $pile != aucune ]]; then
   composants=("$pile|.|$pile|")
 fi
 
-# Validation avant toute écriture. Les noms de pile des composants servent de
-# nom de dossier de gabarits : ni `/` ni `..`, et pas un dossier réservé.
+# Validation before any write. The components' stack names are used as templates
+# folder names: no `/` nor `..`, and not a reserved folder.
 declare -A noms_vus=()
-# Caractères qui casseraient le `cd "chemin"` de check.sh.
+# Characters that would break the `cd "path"` of check.sh.
 chemin_interdit='["$`\]'
 for entree in "${composants[@]}"; do
   IFS='|' read -r c_nom c_chemin c_pile c_lancement c_couches c_ancienne <<<"$entree"
   if [[ ! $c_nom =~ ^[a-z0-9-]+$ ]]; then
-    echo "install.sh : composant « $c_nom » refusé : le nom suit [a-z0-9-]+" >&2
+    echo "install.sh: component \"$c_nom\" refused: the name follows [a-z0-9-]+" >&2
     exit 2
   fi
   if [[ -n ${noms_vus[$c_nom]:-} ]]; then
-    echo "install.sh : composant « $c_nom » refusé : nom en double" >&2
+    echo "install.sh: component \"$c_nom\" refused: duplicate name" >&2
     exit 2
   fi
   noms_vus[$c_nom]=1
   if [[ -z $c_chemin || $c_chemin == /* || $c_chemin =~ $chemin_interdit || /$c_chemin/ == */../* ]]; then
-    echo "install.sh : chemin « $c_chemin » du composant $c_nom refusé : relatif à la racine, sans \" \$ \` \ ni .." >&2
+    echo "install.sh: path \"$c_chemin\" of component $c_nom refused: relative to the root, without \" \$ \` \ or .." >&2
     exit 2
   fi
   if [[ ! $c_pile =~ ^[a-z0-9-]+$ || $c_pile =~ ^(aucune|core|code|vault|multi)$ ]]; then
-    echo "install.sh : pile « $c_pile » du composant $c_nom refusée" >&2
+    echo "install.sh: stack \"$c_pile\" of component $c_nom refused" >&2
     exit 2
   fi
   IFS=',' read -r -a liste_couches <<<"$c_couches"
   for c in "${liste_couches[@]}"; do
     c="${c// /}"
     if [[ -n $c && ! $c =~ ^(unitaire|integration|fonctionnelle)$ ]]; then
-      echo "install.sh : couche « $c » du composant $c_nom refusée" >&2
+      echo "install.sh: layer \"$c\" of component $c_nom refused" >&2
       exit 1
     fi
   done
 done
 
-# Couches déclarées d'un composant, dans l'ordre unitaire, integration,
-# fonctionnelle, séparées par des espaces. Prend le cinquième champ de
-# `component=` ; vide, il vaut `unitaire`.
+# Declared layers of a component, in the order unitaire, integration,
+# fonctionnelle, separated by spaces. Takes the fifth field of `component=`;
+# empty, it is `unitaire`.
 couches_de() {
   local champ=",${1// /}," c sortie=""
   for c in unitaire integration fonctionnelle; do
@@ -130,22 +130,22 @@ couches_de() {
   printf '%s' "${sortie:-unitaire}"
 }
 
-# Entrée fonctionnelle du projet : `dossier|commande`, la commande à la racine.
+# Project functional entry: `folder|command`, the command at the root.
 fonctionnel_projet="$(grep -E '^fonctionnel_projet=' "$valeurs_utilisateur" | tail -1 | cut -d= -f2- | tr -d '\r' || true)"
 if [[ -n $fonctionnel_projet && ( $fonctionnel_projet != *'|'* || -z ${fonctionnel_projet%%|*} || -z ${fonctionnel_projet#*|} ) ]]; then
-  echo "install.sh : fonctionnel_projet « $fonctionnel_projet » refusé : <dossier>|<commande>" >&2
+  echo "install.sh: fonctionnel_projet \"$fonctionnel_projet\" refused: <folder>|<command>" >&2
   exit 2
 fi
-# `verifier_projet_fonctionnelle` et la ligne `- couche : projet` sont à l'entrée du projet.
+# `verifier_projet_fonctionnelle` and the `- couche : projet` line belong to the project entry.
 if [[ -n $fonctionnel_projet && -n ${noms_vus[projet]:-} ]]; then
-  echo "install.sh : composant « projet » refusé : le nom désigne l'entrée fonctionnel_projet" >&2
+  echo "install.sh: component \"projet\" refused: the name means the fonctionnel_projet entry" >&2
   exit 2
 fi
 
-# unitaire_prete <pile> <dossier du composant> : rend 0 si la couche unitaire du
-# gabarit peut tourner dans le dossier. Python : un test dans tests/unitaires/.
-# TypeScript : un script `test:unitaire` dans package.json. Les autres piles
-# ne dépendent pas d'un dossier ou n'ont pas de gabarit : 0.
+# unitaire_prete <stack> <component folder>: returns 0 if the template's unit layer
+# can run in the folder. Python: a test in tests/unitaires/.
+# TypeScript: a `test:unitaire` script in package.json. The other stacks do not
+# depend on a folder or have no template: 0.
 unitaire_prete() {
   case "$1" in
     python) [[ -n $(find "$2/tests/unitaires" -type f \( -name 'test_*.py' -o -name '*_test.py' \) 2>/dev/null | head -1) ]] ;;
@@ -154,7 +154,7 @@ unitaire_prete() {
   esac
 }
 
-# Systèmes de la CI et de check.sh.
+# Systems of the CI and of check.sh.
 systemes_demandes="$(grep -E '^systems=' "$valeurs_utilisateur" | tail -1 | cut -d= -f2- | tr -d '\r' || true)"
 systemes="${systemes_demandes:-$(sed -n 's/^systems=//p' "$racine/templates/core/defaults.env" | tr -d '\r')}"
 ci_os=""
@@ -166,7 +166,7 @@ for s in "${liste_systemes[@]}"; do
     windows) os=windows-latest ;;
     macos) os=macos-latest ;;
     *)
-      echo "install.sh : systèmes « $systemes » refusés : linux, windows ou macos, séparés par des virgules" >&2
+      echo "install.sh: systems \"$systemes\" refused: linux, windows or macos, separated by commas" >&2
       exit 2
       ;;
   esac
@@ -175,7 +175,7 @@ done
 valeurs[systems]="$systemes"
 valeurs[ci_os]="[$ci_os]"
 
-# Valeurs par défaut de chaque pile utilisée (pile demandée, puis composants).
+# Default values of each stack used (requested stack, then components).
 declare -A piles_lues=()
 union=""
 for p in "${composants[@]}"; do
@@ -184,7 +184,7 @@ for p in "${composants[@]}"; do
   piles_lues[$p]=1
   if [[ -f $racine/templates/$p/defaults.env ]]; then
     lire_valeurs "$racine/templates/$p/defaults.env"
-    # `review_excluded` : union des piles, dans l'ordre des composants.
+    # `review_excluded`: union of the stacks, in the components' order.
     IFS=',' read -r -a elements <<<"${valeurs[review_excluded]}"
     for e in "${elements[@]}"; do
       e="${e# }"
@@ -193,61 +193,61 @@ for p in "${composants[@]}"; do
   fi
 done
 [[ -n $union ]] && valeurs[review_excluded]="$union"
-# Plusieurs composants : le test manuel par défaut est dev.sh, sauf si le
-# fichier de valeurs en donne un.
+# Several components: the default manual test is dev.sh, unless the values file
+# gives one.
 [[ ${#composants[@]} -ge 2 ]] && valeurs[manual_test]=scripts/dev.sh
 lire_valeurs "$valeurs_utilisateur"
-# Posées de nouveau : le fichier de valeurs ne doit pas écraser les valeurs calculées.
+# Set again: the values file must not overwrite the computed values.
 valeurs[systems]="$systemes"
 valeurs[ci_os]="[$ci_os]"
 
-# `version_component` : le composant qui porte la version du projet, lue par
-# release.yml. Vide, elle vaut le premier composant.
+# `version_component`: the component that carries the project's version, read by
+# release.yml. Empty, it is the first component.
 if [[ -n ${valeurs[version_component]:-} && -z ${noms_vus[${valeurs[version_component]}]:-} ]]; then
-  echo "install.sh : version_component « ${valeurs[version_component]} » n'est pas un composant" >&2
+  echo "install.sh: version_component \"${valeurs[version_component]}\" is not a component" >&2
   exit 1
 fi
-# La valeur effective va dans config.env, pour qu'upgrade la retrouve : le nom
-# donné, sinon le premier composant, sinon rien.
+# The effective value goes into config.env, so that upgrade finds it again: the
+# given name, otherwise the first component, otherwise nothing.
 if [[ -z ${valeurs[version_component]:-} && ${#composants[@]} -gt 0 ]]; then
   valeurs[version_component]="${composants[0]%%|*}"
 fi
 
-# `branch` va entre guillemets dans le YAML de la CI : un `"` ou un `\`
-# casserait la chaîne. Git les accepte, le gabarit non.
+# `branch` goes between quotes in the CI's YAML: a `"` or a `\` would break the
+# string. Git accepts them, the template does not.
 if [[ ${valeurs[branch]:-} == *[\"\\]* ]]; then
-  echo "install.sh : branche « ${valeurs[branch]} » refusée : un \" ou un \\ casserait le YAML de la CI" >&2
+  echo "install.sh: branch \"${valeurs[branch]}\" refused: a \" or a \\ would break the CI YAML" >&2
   exit 2
 fi
 
-# Clés des hooks : deux valeurs permises, contrôlées avant toute écriture.
+# Hook keys: two allowed values, checked before any write.
 for cle_hook in hook_push hook_verification; do
   if [[ ! ${valeurs[$cle_hook]:-} =~ ^(block|warn)$ ]]; then
-    echo "install.sh : $cle_hook « ${valeurs[$cle_hook]:-} » refusé : block ou warn" >&2
+    echo "install.sh: $cle_hook \"${valeurs[$cle_hook]:-}\" refused: block or warn" >&2
     exit 2
   fi
 done
 if [[ ! ${valeurs[hook_destructive]:-} =~ ^(ask|block|warn)$ ]]; then
-  echo "install.sh : hook_destructive « ${valeurs[hook_destructive]:-} » refusé : ask, block ou warn" >&2
+  echo "install.sh: hook_destructive \"${valeurs[hook_destructive]:-}\" refused: ask, block or warn" >&2
   exit 2
 fi
-# `browser=yes` : une couche fonctionnelle emploie Playwright.
+# `browser=yes`: a functional layer uses Playwright.
 if [[ ! ${valeurs[browser]:-} =~ ^(yes|no)$ ]]; then
-  echo "install.sh : browser « ${valeurs[browser]:-} » refusé : yes ou no" >&2
+  echo "install.sh: browser \"${valeurs[browser]:-}\" refused: yes or no" >&2
   exit 2
 fi
-# Version du cadre posé : celle du plugin, sauf si le fichier de valeurs la donne.
+# Version of the set-up framework: the plugin's, unless the values file gives it.
 valeurs[izanagi_version]="${valeurs[izanagi_version]:-$(plugin_version)}"
-# Chemins sensibles : vide si le fichier de valeurs ne les donne pas.
+# Sensitive paths: empty if the values file does not give them.
 valeurs[sensitive_paths]="${valeurs[sensitive_paths]:-}"
 
-# Valeurs dérivées. Le script calcule `vault_cite` et `ligne_vault`, même si
-# le fichier de valeurs les donne.
-# `projet_dossier` : un nom de dossier sûr dans du shell, fait des seuls
-# `[a-z0-9._-]`. Le fichier de valeurs peut le donner ; sinon il se dérive
-# de `project` (`Mon Projet` donne `mon-projet`).
-# Le filtre travaille octet par octet en locale C : une lettre accentuée ou
-# une apostrophe devient un tiret, quelle que soit la locale de l'appelant.
+# Derived values. The script computes `vault_cite` and `ligne_vault`, even if the
+# values file gives them.
+# `projet_dossier`: a folder name safe in shell, made only of `[a-z0-9._-]`. The
+# values file can give it; otherwise it is derived from `project` (`My Project`
+# gives `my-project`).
+# The filter works byte by byte in the C locale: an accented letter or an
+# apostrophe becomes a hyphen, whatever the caller's locale.
 dossier_sur() {
   local d
   d="$(printf '%s' "$1" | LC_ALL=C tr 'A-Z' 'a-z' | LC_ALL=C tr -cs 'a-z0-9._-' '-')"
@@ -259,8 +259,8 @@ if [[ -n $source_dossier ]]; then
   valeurs[projet_dossier]="$(dossier_sur "$source_dossier")"
   [[ -n ${valeurs[projet_dossier]} ]] || valeurs[projet_dossier]=projet
 fi
-# `vault_cite` : le chemin du vault entre accents graves, ou `non`.
-# `ligne_vault` : la ligne de CLAUDE.md qui pointe vers le vault, ou rien.
+# `vault_cite`: the vault's path between backticks, or `non`.
+# `ligne_vault`: the CLAUDE.md line that points to the vault, or nothing.
 if [[ ${valeurs[vault]:-no} == no ]]; then
   valeurs[vault_cite]="non"
   valeurs[ligne_vault]=""
@@ -269,22 +269,22 @@ else
   valeurs[ligne_vault]="- Vault Obsidian : \`${valeurs[vault]}\`, tenu à jour au fil de l'eau selon \`docs/agents/vault.md\`."
 fi
 
-# Dossiers de gabarits à poser, du plus général au plus particulier.
+# Templates folders to set up, from the most general to the most specific.
 sources=("$racine/templates/core")
 [[ $pile != aucune ]] && sources+=("$racine/templates/$pile")
 [[ ${#composants[@]} -gt 0 ]] && sources+=("$racine/templates/code")
 [[ ${#composants[@]} -ge 2 ]] && sources+=("$racine/templates/multi")
 [[ ${valeurs[vault]:-no} != no ]] && sources+=("$racine/templates/vault")
 
-# Rend un gabarit sur la sortie standard. Une ligne réduite à un `{{clé}}` de
-# valeur vide disparaît entièrement.
+# Renders a template on standard output. A line reduced to a `{{key}}` with an
+# empty value disappears entirely.
 rendre() {
   local texte cle
   texte="$(cat "$1"; printf x)"
   texte="${texte%x}"
   for cle in "${!valeurs[@]}"; do
     if [[ -z ${valeurs[$cle]} ]]; then
-      # La ligne entière seulement : `clé={{clé}}` garde son saut de ligne.
+      # The whole line only: `key={{key}}` keeps its newline.
       texte="${texte//$'\n'"{{$cle}}"$'\n'/$'\n'}"
       if [[ $texte == "{{$cle}}"$'\n'* ]]; then texte="${texte#"{{$cle}}"$'\n'}"; fi
     fi
@@ -293,7 +293,7 @@ rendre() {
   printf '%s' "$texte"
 }
 
-# Rend un fragment avec les seules clés données (`clé=valeur`).
+# Renders a fragment with only the given keys (`key=value`).
 rendre_fragment() {
   local texte kv f="$1"
   shift
@@ -305,7 +305,7 @@ rendre_fragment() {
   printf '%s' "$texte"
 }
 
-# Fragment d'une pile, ou celui du cœur quand la pile n'a pas de gabarit.
+# Fragment of a stack, or the core's when the stack has no template.
 fragment() {
   if [[ -f $racine/templates/$2/fragments/$1 ]]; then
     printf '%s' "$racine/templates/$2/fragments/$1"
@@ -314,9 +314,9 @@ fragment() {
   fi
 }
 
-# Garde des étapes fonctionnelles qui emploient Playwright, quand
-# `browser=yes` : la CI passe IZANAGI_NAVIGATEUR=non aux systèmes sans
-# navigateur. L'étape tourne dans un sous-shell : `exit 0` ne quitte que lui.
+# Guard of the functional steps that use Playwright, when `browser=yes`: the CI
+# passes IZANAGI_NAVIGATEUR=non to the systems without a browser. The step runs in
+# a subshell: `exit 0` only leaves it.
 garde_navigateur() {
   printf '%s\n' \
     '    if [[ ${IZANAGI_NAVIGATEUR:-} == non ]]; then' \
@@ -325,9 +325,9 @@ garde_navigateur() {
     '    fi'
 }
 
-# Couverture d'un composant selon sa pile : effacement des mesures d'avant
-# (`couv_prep`) et résumé (`couv_resume`), pour preparer_couverture et resumer_couverture
-# de check.sh. Les commandes de mesure sont dans les fragments `test-*.sh`.
+# Coverage of a component by its stack: clearing of earlier measurements
+# (`couv_prep`) and summary (`couv_resume`), for preparer_couverture and
+# resumer_couverture of check.sh. The measurement commands are in the `test-*.sh` fragments.
 couverture_de() {
   local nom="$1" chemin="$2" pile="$3" couches=" $4 "
   couv_prep=""
@@ -339,8 +339,8 @@ couverture_de() {
       ;;
     typescript)
       couv_prep="  rm -rf \"$chemin/node_modules/.izanagi-couverture\""
-      # La couche fonctionnelle ne mesure pas : sans unitaire ni integration,
-      # il n'y a aucun rapport à fusionner.
+      # The functional layer does not measure: without unit or integration, there
+      # is no report to merge.
       if [[ $couches == *" unitaire "* || $couches == *" integration "* ]]; then
         couv_resume="  couverture_composant $nom typescript \"$chemin\" npx vitest run --merge-reports=node_modules/.izanagi-couverture/blob --coverage --coverage.reporter=text-summary --coverage.reportsDirectory=node_modules/.izanagi-couverture/rapport"
       else
@@ -357,14 +357,14 @@ couverture_de() {
   esac
 }
 
-# Valeurs calculées : sections, appels et installation CI des composants.
+# Computed values: sections, calls and CI install of the components.
 preparations_couverture=""
 resumes_couverture=""
 ci_couverture=""
 ci_playwright=""
 declare -A couverture_vus=() playwright_vus=()
-# Ajoute l'installation des navigateurs Playwright pour un dossier, une fois.
-# Les commentaires du fragment ne passent qu'avec la première étape.
+# Adds the install of the Playwright browsers for a folder, once.
+# The fragment's comments only go with the first step.
 ajouter_playwright() {
   local etape
   [[ -n ${playwright_vus[$1]:-} ]] && return 0
@@ -389,15 +389,15 @@ for entree in "${composants[@]}"; do
   IFS='|' read -r c_nom c_chemin c_pile c_lancement c_couches c_ancienne <<<"$entree"
   c_id="${c_nom//-/_}"
   cles=("component=$c_nom" "id=$c_id" "chemin=$c_chemin" "pile=$c_pile")
-  # Une étape par couche déclarée : unitaire et integration dans la section,
-  # fonctionnelle dans une fonction à part, que seul `--full` appelle.
+  # One step per declared layer: unit and integration in the section, functional
+  # in a separate function, which only `--full` calls.
   etapes=""
   fonctionnelle=""
   declarees=" $(couches_de "$c_couches") "
-  # Ancienne commande de tests (sixième champ) : l'étape unitaire la garde tant
-  # que la couche unitaire du gabarit ne peut pas tourner dans le projet.
+  # Old test command (sixth field): the unit step keeps it as long as the
+  # template's unit layer cannot run in the project.
   ancienne=""
-  # `à préciser` : la migration 0.7.0 n'a pas trouvé d'étape `tests` dans check.sh.
+  # `à préciser`: the 0.7.0 migration found no `tests` step in check.sh.
   [[ -n ${c_ancienne:-} && $c_ancienne != 'à préciser' ]] && ! unitaire_prete "$c_pile" "$cible/$c_chemin" && ancienne="$c_ancienne"
   for couche in unitaire integration fonctionnelle; do
     declaree=0
@@ -414,7 +414,7 @@ for entree in "${composants[@]}"; do
       etape="$(rendre_fragment "$(fragment "test-$couche.sh" "$c_pile")" "${cles[@]}")"
     fi
     if [[ $couche == fonctionnelle ]]; then
-      # TypeScript : la couche fonctionnelle peut employer Playwright.
+      # TypeScript: the functional layer can use Playwright.
       if [[ ${valeurs[browser]} == yes && $c_pile == typescript ]]; then
         etape="$(garde_navigateur "$c_nom")"$'\n'"$etape"
         ajouter_playwright "$c_chemin"
@@ -435,7 +435,7 @@ for entree in "${composants[@]}"; do
     setup_vus[$c_pile]=1
     ci_setup+="${ci_setup:+$'\n'}$(rendre_fragment "$(fragment ci-setup.yml "$c_pile")" "pile=$c_pile")"
   fi
-  # Couverture : outils de la pile en CI (une fois par pile), effacement et résumé par composant.
+  # Coverage: stack tools in CI (once per stack), clearing and summary per component.
   if [[ -z ${couverture_vus[$c_pile]:-} ]]; then
     couverture_vus[$c_pile]=1
     if [[ -f $racine/templates/$c_pile/fragments/ci-couverture.yml ]]; then
@@ -445,7 +445,7 @@ for entree in "${composants[@]}"; do
   couverture_de "$c_nom" "$c_chemin" "$c_pile" "$declarees"
   [[ -n $couv_prep ]] && preparations_couverture+="${preparations_couverture:+$'\n'}$couv_prep"
   resumes_couverture+="${resumes_couverture:+$'\n'}$couv_resume"
-  # Audit des dépendances : un bloc par composant, dans son dossier.
+  # Dependency audit: one block per component, in its folder.
   ci_audit+="${ci_audit:+$'\n'}$(rendre_fragment "$(fragment ci-audit.yml "$c_pile")" \
     "component=$c_nom" "id=$c_id" "chemin=$c_chemin" "pile=$c_pile")"
   [[ -f $racine/templates/$c_pile/fragments/check-section.sh ]] || a_ecrire+=("$c_nom ($c_pile)")
@@ -456,19 +456,19 @@ if [[ -n $tableau ]]; then
 else
   tableau="Aucun composant pour l'instant : \`/izanagi:init\` en ajoute."
 fi
-# Entrée fonctionnelle du projet (décision 97) : lancée à la racine, après les
-# composants, par `--full`.
+# Project functional entry (decision 97): run at the root, after the components,
+# by `--full`.
 if [[ -n $fonctionnel_projet && ${#composants[@]} -gt 0 ]]; then
   p_dossier="${fonctionnel_projet%%|*}"
   p_commande="${fonctionnel_projet#*|}"
   p_garde=""
   if [[ ${valeurs[browser]} == yes ]]; then
     p_garde="$(garde_navigateur projet)"$'\n'
-    # Une commande Playwright à la racine : les navigateurs s'installent depuis le verrou de la racine.
+    # A Playwright command at the root: the browsers install from the root's lock file.
     [[ $p_commande == *playwright* ]] && ajouter_playwright .
   fi
-  # Le package.json de la racine (Playwright, scénarios) s'installe depuis son verrou,
-  # comme chaque composant TypeScript, après la garde du navigateur.
+  # The root package.json (Playwright, scenarios) installs from its lock file, like
+  # each TypeScript component, after the browser guard.
   p_installation="$(printf '%s\n' \
     '    if [[ -f package-lock.json ]]; then' \
     '      echo "-- projet : installation"' \
@@ -479,12 +479,12 @@ if [[ -n $fonctionnel_projet && ${#composants[@]} -gt 0 ]]; then
   tableau_couches+=$'\n'"| projet | fonctionnelle | \`$p_dossier\` | \`${p_commande//|/\\|}\` |"
   lignes_couches+=$'\n'"- couche : projet | fonctionnelle | $p_dossier | $p_commande"
 fi
-# release.yml : la version se lit dans le composant `version_component` (le
-# premier par défaut), puis un job de livrable par composant selon `type` et sa
-# pile (décision 126) : `binaires` pour un cli en Rust, `publier` pour un cli en
-# TypeScript ou en Python et pour une library (à écrire, depuis le fragment du cœur,
-# pour une pile sans gabarit de publication). desktop, game, mobile et data-ml
-# ont un job `livrable` à écrire ; les autres types n'ont que verifier et release.
+# release.yml: the version is read in the `version_component` component (the first
+# by default), then one deliverable job per component according to `type` and its
+# stack (decision 126): `binaires` for a Rust cli, `publier` for a TypeScript or
+# Python cli and for a library (to write, from the core's fragment, for a stack
+# without a publishing template). desktop, game, mobile and data-ml have a
+# `livrable` job to write; the other types only have verifier and release.
 release_matrice=""
 for s in "${liste_systemes[@]}"; do
   case "$s" in
@@ -497,18 +497,18 @@ done
 release_version=""
 release_jobs=""
 release_needs="verifier"
-# ajouter_job_release <job> <fragment> [clé=valeur]… : rend le fragment, qui commence
-# par une ligne vide, et l'ajoute aux jobs ; une ligne vide sépare deux jobs.
+# ajouter_job_release <job> <fragment> [key=value]…: renders the fragment, which
+# starts with an empty line, and adds it to the jobs; an empty line separates two jobs.
 ajouter_job_release() {
   local job="$1" f="$2" texte
   shift 2
   texte="$(rendre_fragment "$f" "$@")"
-  # Une publication sur un registre est irréversible : elle attend les binaires.
+  # A publication on a registry cannot be undone: it waits for the binaries.
   [[ $job == publier-* ]] && texte="${texte//$'\n'"    needs: verifier"$'\n'/$'\n'"    needs: $needs_publier"$'\n'}"
   release_jobs+="${release_jobs:+$'\n'}$texte"
   release_needs+=", $job"
 }
-# needs des jobs publier-* : verifier, plus les binaires d'un cli mixte.
+# needs of the publier-* jobs: verifier, plus the binaries of a mixed cli.
 needs_publier=verifier
 if [[ ${valeurs[type]:-} == cli ]]; then
   for entree in "${composants[@]}"; do
@@ -528,7 +528,7 @@ for entree in "${composants[@]}"; do
       ajouter_job_release "binaires-$c_nom" "$racine/templates/rust/fragments/release-binaires.yml" "${cles[@]}" "matrice=$release_matrice"
       ;;
     cli\|typescript | cli\|python | library\|*)
-      # Une pile sans gabarit de publication reçoit le job du cœur, à écrire.
+      # A stack without a publishing template gets the core's job, to write.
       ajouter_job_release "publier-$c_nom" "$(fragment release-registre.yml "$c_pile")" "${cles[@]}"
       ;;
   esac
@@ -538,8 +538,8 @@ case "${valeurs[type]:-}" in
     ajouter_job_release livrable "$racine/templates/core/fragments/release-livrable.yml" "type=${valeurs[type]}"
     ;;
 esac
-# dependabot.yml : une entrée par composant dont la pile a un gabarit ; les autres
-# piles laissent un commentaire. Le chemin `.` s'écrit `/`, un autre `/<chemin>`.
+# dependabot.yml: one entry per component whose stack has a template; the other
+# stacks leave a comment. The path `.` is written `/`, another one `/<path>`.
 dependabot_ecosystemes=""
 for entree in "${composants[@]}"; do
   IFS='|' read -r c_nom c_chemin c_pile _ <<<"$entree"
@@ -571,8 +571,8 @@ valeurs[ci_gitleaks]="$(cat "$racine/templates/core/fragments/ci-gitleaks.yml")"
 valeurs[preparations_couverture]="${preparations_couverture:-  :}"
 valeurs[resumes_couverture]="${resumes_couverture:-  :}"
 valeurs[ci_couverture]="$ci_couverture"
-# Playwright : dans le job check, Ubuntu seul ; dans le job couverture, qui
-# n'a pas de matrice, sans condition.
+# Playwright: in the check job, Ubuntu only; in the couverture job, which has no
+# matrix, without a condition.
 valeurs[ci_playwright]="$ci_playwright"
 valeurs[ci_playwright_couverture]="${ci_playwright//$'\n'"        if: matrix.os == 'ubuntu-latest'"/}"
 if [[ ${valeurs[browser]} == yes && ${#composants[@]} -gt 0 ]]; then
@@ -581,9 +581,9 @@ else
   valeurs[ci_navigateur]=""
 fi
 valeurs[lancements]="$lancements"
-# Mutation (décision 111) : `yes` quand toutes les piles des composants ont un
-# gabarit (cargo-mutants, Stryker, mutmut), `no` sinon ou sans composant. Le
-# fichier de valeurs l'emporte : une relance d'upgrade garde le choix du projet.
+# Mutation (decision 111): `yes` when every component's stack has a template
+# (cargo-mutants, Stryker, mutmut), `no` otherwise or without a component. The
+# values file wins: running upgrade again keeps the project's choice.
 if [[ -z ${valeurs[mutation]:-} ]]; then
   if [[ ${#composants[@]} -gt 0 && ${#a_ecrire[@]} -eq 0 ]]; then
     valeurs[mutation]=yes
@@ -592,7 +592,7 @@ if [[ -z ${valeurs[mutation]:-} ]]; then
   fi
 fi
 if [[ ! ${valeurs[mutation]} =~ ^(yes|no)$ ]]; then
-  echo "install.sh : mutation « ${valeurs[mutation]} » refusée : yes ou no" >&2
+  echo "install.sh: mutation \"${valeurs[mutation]}\" refused: yes or no" >&2
   exit 2
 fi
 
@@ -605,20 +605,20 @@ for source in "${sources[@]}"; do
     [[ $rel == defaults.env || $rel == fragments/* ]] && continue
     fichiers+=("$source|$rel")
     if restes="$(rendre "$f" | grep -oE '\{\{[a-z_]+\}\}' | sort -u)" && [[ -n $restes ]]; then
-      echo "install.sh : $rel attend une valeur pour : $(echo $restes)" >&2
+      echo "install.sh: $rel needs a value for: $(echo $restes)" >&2
       manque=true
     fi
   done < <(find "$source" -type f -print0 | sort -z)
 done
 $manque && exit 1
 
-# Déploiement : `deployment` porte la commande, écrite par le projet. La ligne de
-# harness.md garde un repère, remplacé après le rendu : la commande peut contenir
-# `{{x}}`, qui ne doit pas passer pour une clé manquante. Le fichier
-# deploiement.yml n'est posé que si une commande existe ; il est rendu ici, avec
-# chaque ligne de la commande indentée sous `run: |`, puis posé sans autre rendu.
+# Deployment: `deployment` carries the command, written by the project. The
+# harness.md line keeps a marker, replaced after rendering: the command can contain
+# `{{x}}`, which must not pass for a missing key. The deploiement.yml file is only
+# set up if a command exists; it is rendered here, with each line of the command
+# indented under `run: |`, then set up without further rendering.
 repere_deploiement="@@deploiement-ligne@@"
-# Une valeur vide, ou faite d'espaces, vaut « à préciser ».
+# An empty value, or one made of spaces, means "à préciser".
 [[ ${valeurs[deployment]:-} =~ [^[:space:]] ]] || valeurs[deployment]="à préciser"
 if [[ ${valeurs[deployment]} == "à préciser" ]]; then
   ligne_deploiement="à préciser."
@@ -635,8 +635,8 @@ else
   [[ ${#composants[@]} -gt 0 ]] && fichiers+=("$rapport/deploiement|.github/workflows/deploiement.yml")
 fi
 
-# Règles par langage : un fichier docs/standards/<pile>.md par pile des composants,
-# rendu depuis le fragment, puis comparé comme les autres gabarits.
+# Rules per language: one docs/standards/<stack>.md file per component stack,
+# rendered from the fragment, then compared like the other templates.
 declare -A langages_vus=()
 for entree in "${composants[@]}"; do
   IFS='|' read -r c_nom c_chemin c_pile c_lancement c_couches c_ancienne <<<"$entree"
@@ -657,7 +657,7 @@ for entree in "${fichiers[@]}"; do
   source="${entree%%|*}"
   rel="${entree#*|}"
   dest="$cible/$rel"
-  rendu="$rapport/rendu/$rel"
+  rendu="$rapport/rendered/$rel"
   mkdir -p "$(dirname "$rendu")"
   if [[ $source == "$rapport/deploiement" ]]; then
     cp "$source/$rel" "$rendu"
@@ -673,25 +673,25 @@ for entree in "${fichiers[@]}"; do
     mkdir -p "$(dirname "$dest")"
     cp "$rendu" "$dest"
     case "$rel" in scripts/*.sh | .githooks/*) chmod +x "$dest" ;; esac
-    echo "créé       $rel"
+    echo "created    $rel"
   elif diff -q --strip-trailing-cr "$dest" "$rendu" >/dev/null; then
-    echo "identique  $rel"
+    echo "identical  $rel"
   else
     mkdir -p "$(dirname "$rapport/diff/$rel")"
-    diff -u --strip-trailing-cr --label "projet/$rel" --label "gabarit/$rel" \
+    diff -u --strip-trailing-cr --label "project/$rel" --label "template/$rel" \
       "$dest" "$rendu" >"$rapport/diff/$rel.diff" || true
-    echo "différent  $rel"
+    echo "different  $rel"
   fi
 done
 
 for e in "${a_ecrire[@]}"; do
-  echo "à écrire   $e"
+  echo "to write   $e"
 done
 if [[ ${#resume[@]} -eq 0 ]]; then
-  echo "composants : aucun"
+  echo "components: none"
 else
   liste="${resume[0]}"
   for e in "${resume[@]:1}"; do liste+=", $e"; done
-  echo "composants : $liste"
+  echo "components: $liste"
 fi
-echo "rapport : $rapport"
+echo "report: $rapport"

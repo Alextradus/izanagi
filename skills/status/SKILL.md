@@ -16,7 +16,7 @@ You show the open flows of the current project. A flow is a `milestone/*`, `task
    bash "${CLAUDE_PLUGIN_ROOT}/scripts/status.sh"
    ```
 
-3. Return its output as is, in a code block. A line has this shape: `<branch>  <flow> « <name> », phase <phase>, tranche <n>, tour <n>, risque <level>  (<update date>)`. A slice branch is indented under its milestone, like the `fix/<name>` branch of a fix born from that milestone, shown as `correctif « <name> »`. `*` marks the current branch. `sans état` means a flow branch without `state.env`: a framing branch `milestone/<name>-framing`, which never carries one, or a milestone started before 0.4.
+3. Return its output as is, in a code block. A line has this shape: `<branch>  <flow> "<name>", phase <phase>, slice <n>, round <n>, risk <level>  (<update date>)`. A slice branch is indented under its milestone, like the `fix/<name>` branch of a fix born from that milestone, shown as `fix "<name>"`. `*` marks the current branch. `no state` means a flow branch without `state.env`: a framing branch `milestone/<name>-framing`, which never carries one, or a milestone started before 0.4.
 4. If the current branch carries a flow, propose in one line the command that resumes it: `/izanagi:milestone` for a milestone, `/izanagi:task` for a `task` flow, `/izanagi:fix` for a `fix` flow or a milestone fix.
 
-If the script exits with `status.sh : pas un projet Izanagi`, say so and point to `/izanagi:init`, or to `/izanagi:upgrade` if the project has a framework from before 0.4.
+If the script exits with `status.sh: not an Izanagi project`, say so and point to `/izanagi:init`, or to `/izanagi:upgrade` if the project has a framework from before 0.4.

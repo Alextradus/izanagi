@@ -34,6 +34,6 @@ Do not decide yourself that a path is sensitive. Run the script, which reads the
 bash "${CLAUDE_PLUGIN_ROOT}/scripts/risk.sh" <base> <declared level>
 ```
 
-It prints the retained level on its standard output, and one line `risk.sh : chemin sensible : <path>` per sensitive file on its error output. Tell the user the retained level and, if it went up, the paths that raised it.
+It prints the retained level on its standard output, and one line `risk.sh: sensitive path: <path>` per sensitive file on its error output. Tell the user the retained level and, if it went up, the paths that raised it.
 
 If a file looks sensitive to you without being in the key, tell the user and propose to add the pattern to `sensitive_paths`. Only the user changes this key.

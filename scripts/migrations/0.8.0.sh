@@ -1,41 +1,41 @@
 #!/usr/bin/env bash
-# Migre un projet posé en 0.7 vers la 0.8 (décision 137).
+# Migrates a project set up in 0.7 to 0.8 (decision 137).
 #
-#   0.8.0.sh <projet>
+#   0.8.0.sh <project>
 #
-# - .izanagi/config.env : ajoute `langue_publique=fr` s'il manque, après
-#   `mutation_delai=` comme dans le gabarit. Ajoute `version_composant` s'il
-#   manque, et lui donne le premier composant de harness.md s'il est vide (vide
-#   sans composant). Met `izanagi_version` à 0.8.0.
-# - docs/agents/harness.md : ajoute la ligne `- **Déploiement** : à préciser.`
-#   sous la ligne « Test manuel » si elle manque, quel que soit le type. Pour un
-#   type api ou web-frontend, affiche ensuite une ligne `à préciser`.
+# - .izanagi/config.env: adds `langue_publique=fr` if it is missing, after
+#   `mutation_delai=` as in the template. Adds `version_composant` if it is missing,
+#   and gives it the first component of harness.md if it is empty (empty without a
+#   component). Sets `izanagi_version` to 0.8.0.
+# - docs/agents/harness.md: adds the line `- **Déploiement** : à préciser.` under
+#   the "Test manuel" line if it is missing, whatever the type. For an api or
+#   web-frontend type, then prints a `to define` line.
 #
-# Les autres fichiers de la 0.8 (release.yml, deploiement.yml, notes-de-version.sh,
-# le template de PR) manquent au projet, et ci.yml, securite.yml et dependabot.yml
-# diffèrent du gabarit : la pose d'upgrade les crée ou montre leur écart.
-# CHANGELOG.md naît à la première release.
+# The other 0.8 files (release.yml, deploiement.yml, notes-de-version.sh, the PR
+# template) are missing from the project, and ci.yml, securite.yml and
+# dependabot.yml differ from the template: upgrade's setup creates them or shows
+# their gap. CHANGELOG.md is born at the first release.
 #
-# Affiche une ligne par fichier écrit. Relancé sur un projet migré, affiche
-# `déjà migré`. Ne commite rien.
+# Prints one line per written file. Run again on a migrated project, prints
+# `already migrated`. Commits nothing.
 set -euo pipefail
 
 # shellcheck source=../lib.sh
 . "$(dirname "$0")/../lib.sh"
 
 if [[ $# -ne 1 ]]; then
-  echo "usage : 0.8.0.sh <projet>" >&2
+  echo "usage: 0.8.0.sh <project>" >&2
   exit 2
 fi
 cible="$(cd "$1" && pwd)"
 config="$cible/.izanagi/config.env"
 if [[ ! -f $config ]]; then
-  echo "0.8.0.sh : .izanagi/config.env absent : lance d'abord la migration 0.4.0" >&2
+  echo "0.8.0.sh: .izanagi/config.env missing: run the 0.4.0 migration first" >&2
   exit 2
 fi
 harness="$cible/docs/agents/harness.md"
 
-# Premier composant de harness.md : `- composant : <nom> | …`. Vide sans composant.
+# First component of harness.md: `- composant : <name> | …`. Empty without a component.
 premier=""
 if [[ -f $harness ]]; then
   premier="$(tr -d '\r' <"$harness" | sed -n 's/^- composant : \([^|]*\)|.*/\1/p' | head -1 | tr -d ' ')"
@@ -56,7 +56,7 @@ harness_a_faire=0
 [[ -f $harness ]] && ! grep -q '^- \*\*Déploiement\*\* : ' "$harness" && harness_a_faire=1
 
 if [[ $config_a_faire -eq 0 && $harness_a_faire -eq 0 ]]; then
-  echo "déjà migré"
+  echo "already migrated"
   exit 0
 fi
 
@@ -64,8 +64,8 @@ fi
 if [[ $config_a_faire -eq 1 ]]; then
   tmp="$(mktemp "$cible/.izanagi/config.XXXXXX")"
   vu_version=0
-  # Ordre du gabarit : langue_publique suit mutation_delai, version_composant suit
-  # langue_publique.
+  # Template order: langue_publique follows mutation_delai, version_composant
+  # follows langue_publique.
   while IFS= read -r ligne || [[ -n $ligne ]]; do
     ligne="${ligne%$'\r'}"
     cle="${ligne%%=*}"
@@ -85,18 +85,18 @@ if [[ $config_a_faire -eq 1 ]]; then
       a_vc=1
     fi
   done <"$config" >"$tmp"
-  # Un config.env sans ces lignes reçoit les clés à la fin.
+  # A config.env without these lines gets the keys at the end.
   [[ $a_langue -eq 1 ]] || printf 'langue_publique=fr\n' >>"$tmp"
   [[ $a_vc -eq 1 ]] || printf 'version_composant=%s\n' "$premier" >>"$tmp"
   if [[ $monte -eq 1 && $vu_version -eq 0 ]]; then printf 'izanagi_version=0.8.0\n' >>"$tmp"; fi
   mv "$tmp" "$config"
-  echo "écrit      .izanagi/config.env"
+  echo "wrote      .izanagi/config.env"
 fi
 
 [[ $harness_a_faire -eq 1 ]] || exit 0
 
 # --- harness.md ---
-# La ligne va sous « Test manuel », sinon sous « Type », sinon à la fin.
+# The line goes under "Test manuel", otherwise under "Type", otherwise at the end.
 deploiement='- **Déploiement** : à préciser.'
 tmp="$(mktemp "$cible/.izanagi/harness.XXXXXX")"
 contenu="$(tr -d '\r' <"$harness")"
@@ -115,9 +115,9 @@ else
   printf '%s\n%s\n' "$contenu" "$deploiement" >"$tmp"
 fi
 mv "$tmp" "$harness"
-echo "écrit      docs/agents/harness.md"
+echo "wrote      docs/agents/harness.md"
 
 type="$(sed -n 's/^- \*\*Type\*\* : \(.*\)\.$/\1/p' <<<"$contenu" | head -1)"
 if [[ $type == api || $type == web-frontend ]]; then
-  echo "à préciser  déploiement : écris la commande dans docs/agents/harness.md, puis relance /izanagi:upgrade"
+  echo "to define  deployment: write the command in docs/agents/harness.md, then run /izanagi:upgrade again"
 fi

@@ -93,27 +93,27 @@ End: the values file is written.
 bash "${CLAUDE_PLUGIN_ROOT}/scripts/install.sh" <project root> <values file>
 ```
 
-The script returns one line per template (`créé`, `identique`, `différent`), one `à écrire   <component> (<stack>)` line per component of a stack without a template, the `composants : …` line and the report folder. If it exits with an error on a missing or refused value, fix the values file and run it again.
+The script returns one line per template (`created`, `identical`, `different`), one `to write   <component> (<stack>)` line per component of a stack without a template, the `components: …` line and the report folder. If it exits with an error on a missing or refused value, fix the values file and run it again.
 
-**Prose in the project's language.** The templates are written in English. When `language` is not `en`, translate into that language the prose of the files the script has just created (`créé`): `CLAUDE.md`, `AGENTS.md`, `docs/CODING_STANDARDS.md`, `docs/standards/*.md`, `docs/agents/*.md` and `.github/pull_request_template.md`. Keep as they are the code, the configuration keys, the commands, the file names, and the headings and line labels that the scripts read: in `docs/agents/harness.md`, the `- composant :` and `- couche :` lines, the `**…** :` labels and the `##` headings. Do not touch a file that was already there.
+**Prose in the project's language.** The templates are written in English. When `language` is not `en`, translate into that language the prose of the files the script has just created (`created`): `CLAUDE.md`, `AGENTS.md`, `docs/CODING_STANDARDS.md`, `docs/standards/*.md`, `docs/agents/*.md` and `.github/pull_request_template.md`. Keep as they are the code, the configuration keys, the commands, the file names, and the headings and line labels that the scripts read: in `docs/agents/harness.md`, the `- composant :` and `- couche :` lines, the `**…** :` labels and the `##` headings. Do not touch a file that was already there.
 
 ## 6. Write the `À ÉCRIRE` sections
 
-For each `à écrire` line whose `# À ÉCRIRE` marker is still in `scripts/check.sh` or `.github/workflows/ci.yml`, fill the component's section and the install of its stack in the CI. Follow "Filling a `# À ÉCRIRE` section" of `references/verification-contract.md`.
+For each `to write` line whose `# À ÉCRIRE` marker is still in `scripts/check.sh` or `.github/workflows/ci.yml`, fill the component's section and the install of its stack in the CI. Follow "Filling a `# À ÉCRIRE` section" of `references/verification-contract.md`.
 
 End: no `À ÉCRIRE` remains in the files you filled.
 
 ## 7. Read the gaps
 
-For each `différent` file, read `<report>/diff/<path>.diff`. The `projet/` side is the file in place, the `gabarit/` side the rendered template. Classify each block:
+For each `different` file, read `<report>/diff/<path>.diff`. The `project/` side is the file in place, the `template/` side the rendered template. Classify each block:
 
 - **Project addition** (lines in `-` only): content specific to the project, like a rule of `CODING_STANDARDS.md`. That is expected; summarise it in one line.
 - **Missing from the project** (lines in `+` only): a template convention absent from the project. Quote it.
 - **Divergence** (both): the project and the template say the same thing differently. Quote both versions.
 
-An already present `.claude/settings.json` comes out `différent` when it carries other project settings. Add to its `permissions.deny` list the template's rules it lacks, with the Edit tool, without touching the other keys. These rules prevent Claude Code's tools from reading or writing secret files (`.env*` except `.env.example`, `*.pem`, `*.key`, `id_rsa*`, `id_ed25519*`, `id_ecdsa*`, `credentials*`). Keep the template's order: a `!` rule only excludes paths of the rules that come before it.
+An already present `.claude/settings.json` comes out `different` when it carries other project settings. Add to its `permissions.deny` list the template's rules it lacks, with the Edit tool, without touching the other keys. These rules prevent Claude Code's tools from reading or writing secret files (`.env*` except `.env.example`, `*.pem`, `*.key`, `id_rsa*`, `id_ed25519*`, `id_ecdsa*`, `credentials*`). Keep the template's order: a `!` rule only excludes paths of the rules that come before it.
 
-A stack without a template always makes `check.sh` and `ci.yml` `différent`, because the template keeps `# À ÉCRIRE` where the project has its commands. The check of section 8 covers them, so do not classify these blocks.
+A stack without a template always makes `check.sh` and `ci.yml` `different`, because the template keeps `# À ÉCRIRE` where the project has its commands. The check of section 8 covers them, so do not classify these blocks.
 
 Leave the other files as they are. If the user wants to take a missing part or a divergence, make the change they point to, and only that one.
 
@@ -123,7 +123,7 @@ Leave the other files as they are. If the user wants to take a missing part or a
 bash "${CLAUDE_PLUGIN_ROOT}/scripts/check-contract.sh" <project root>
 ```
 
-Each `contrat : <file> : <rule>` line is a gap. If the file was created by `install.sh` or filled in section 6, fix it and run again until `contrat : respecté`. If the file was already there, report the gap and propose the fix, which you only make with the user's agreement. `contrat : aucun composant, rien à vérifier` means `harness.md` declares no component. If the project has code, redo the detection of section 2, rewrite the values file with the components found and run section 5 again. `harness.md` then comes out `différent`, because `install.sh` set it up without a component. Replace it with `<report>/rendu/docs/agents/harness.md`, then redo sections 6 to 8.
+Each `contract: <file>: <rule>` line is a gap. If the file was created by `install.sh` or filled in section 6, fix it and run again until `contract: met`. If the file was already there, report the gap and propose the fix, which you only make with the user's agreement. `contract: no component, nothing to check` means `harness.md` declares no component. If the project has code, redo the detection of section 2, rewrite the values file with the components found and run section 5 again. `harness.md` then comes out `different`, because `install.sh` set it up without a component. Replace it with `<report>/rendered/docs/agents/harness.md`, then redo sections 6 to 8.
 
 Then run `bash scripts/check.sh --host --full` once: the full version also runs the functional layers. If it fails, report the failure as it is, without hiding it or blaming the harness without evidence. A `command not found` in the `linux` part of a full verification signals a tool missing from WSL: give its Linux install command, then `scripts/check.sh --clean` to start again from a clean cache.
 

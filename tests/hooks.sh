@@ -97,41 +97,41 @@ lancer session-start.sh "$tmp/sans" '{}'
 
 p="$(nouveau_projet demarrage)"
 lancer session-start.sh "$p" '{}'
-[[ $code -eq 0 && $sortie == 'Izanagi : aucun flux en cours sur cette branche.' ]] || echoue "démarrage sans état : « $sortie »"
+[[ $code -eq 0 && $sortie == 'Izanagi: no flow in progress on this branch.' ]] || echoue "démarrage no state : « $sortie »"
 
 printf 'flow=milestone\nname=essai\nphase=slices\nslice=2\n' >"$p/.izanagi/state.env"
 lancer session-start.sh "$p" '{}'
-[[ $sortie == 'Izanagi : flux milestone « essai », phase slices, tranche 2. Reprends avec /izanagi:milestone.' ]] || echoue "démarrage avec état : « $sortie »"
+[[ $sortie == 'Izanagi: flow milestone "essai", phase slices, slice 2. Resume with /izanagi:milestone.' ]] || echoue "démarrage avec état : « $sortie »"
 
 printf 'flow=milestone\nname=essai\nphase=review\nslice=2\nround=3\n' >"$p/.izanagi/state.env"
 lancer session-start.sh "$p" '{}'
-[[ $sortie == 'Izanagi : flux milestone « essai », phase review, tranche 2, tour de revue 3. Reprends avec /izanagi:milestone.' ]] || echoue "démarrage avec tour : « $sortie »"
+[[ $sortie == 'Izanagi: flow milestone "essai", phase review, slice 2, review round 3. Resume with /izanagi:milestone.' ]] || echoue "démarrage avec tour : « $sortie »"
 
 printf 'flow=task\nname=petit\nphase=start\n' >"$p/.izanagi/state.env"
 lancer session-start.sh "$p" '{}'
-[[ $sortie == 'Izanagi : flux task « petit », phase start. Reprends avec /izanagi:task.' ]] || echoue "démarrage d'un flux task : « $sortie »"
+[[ $sortie == 'Izanagi: flow task "petit", phase start. Resume with /izanagi:task.' ]] || echoue "démarrage d'un flux task : « $sortie »"
 
 printf 'flow=fix\nname=bouton\nphase=review\nround=1\nrisk=high\n' >"$p/.izanagi/state.env"
 lancer session-start.sh "$p" '{}'
-[[ $sortie == 'Izanagi : flux fix « bouton », phase review, tour de revue 1, risque high. Reprends avec /izanagi:fix.' ]] || echoue "démarrage d'un flux fix : « $sortie »"
+[[ $sortie == 'Izanagi: flow fix "bouton", phase review, review round 1, risk high. Resume with /izanagi:fix.' ]] || echoue "démarrage d'un flux fix : « $sortie »"
 printf 'flow=milestone\nname=essai\nphase=test\nfix=bouton-mort\n' >"$p/.izanagi/state.env"
 lancer session-start.sh "$p" '{}'
-[[ $sortie == 'Izanagi : flux milestone « essai », phase test, correctif « bouton-mort ». Reprends avec /izanagi:fix.' ]] || echoue "démarrage d'un correctif de jalon : « $sortie »"
+[[ $sortie == 'Izanagi: flow milestone "essai", phase test, fix "bouton-mort". Resume with /izanagi:fix.' ]] || echoue "démarrage d'un correctif de jalon : « $sortie »"
 printf 'flow=task\nname=petit\nphase=start\n' >"$p/.izanagi/state.env"
 
 # Le dossier vient de l'entrée JSON quand elle le donne.
 lancer session-start.sh "$tmp/vide" "{\"cwd\":\"$p\"}"
-[[ $sortie == 'Izanagi : flux task « petit », phase start. Reprends avec /izanagi:task.' ]] || echoue "démarrage : cwd de l'entrée ignoré : « $sortie »"
+[[ $sortie == 'Izanagi: flow task "petit", phase start. Resume with /izanagi:task.' ]] || echoue "démarrage : cwd de l'entrée ignoré : « $sortie »"
 
 rm "$p/.izanagi/state.env"
 regler "$p" izanagi_version 0.0.1
 lancer session-start.sh "$p" '{}'
-grep -qxF "Izanagi : le cadre de ce projet est en 0.0.1, le plugin en $version. Lance /izanagi:upgrade." <<<"$sortie" || echoue "démarrage : version en retard : « $sortie »"
+grep -qxF "Izanagi: this project's framework is at 0.0.1, the plugin at $version. Run /izanagi:upgrade." <<<"$sortie" || echoue "démarrage : version en retard : « $sortie »"
 
 mkdir -p "$tmp/ancien/docs/agents" && git -C "$tmp/ancien" init -q -b main
 echo "- **Spec** : \`s.md\`." >"$tmp/ancien/docs/agents/jalon.md"
 lancer session-start.sh "$tmp/ancien" '{}'
-[[ $sortie == "Izanagi : ce projet a un cadre d'avant la 0.4. Lance /izanagi:upgrade." ]] || echoue "démarrage : cadre ancien : « $sortie »"
+[[ $sortie == "Izanagi: this project has a framework from before 0.4. Run /izanagi:upgrade." ]] || echoue "démarrage : cadre ancien : « $sortie »"
 
 # --- guard-push.sh ---
 entree_push() { # entree_push <commande>
@@ -142,7 +142,7 @@ entree_push() { # entree_push <commande>
 refuse() { # refuse <projet> <commande>
   lancer guard-push.sh "$1" "$(entree_push "$2")"
   [[ $code -eq 2 ]] || echoue "push non refusé (code $code) : $2"
-  grep -qF 'refusé' <<<"$erreur" || echoue "push refusé sans message : $2"
+  grep -qF 'refused' <<<"$erreur" || echoue "push refusé sans message : $2"
 }
 passe() { # passe <projet> <commande>
   lancer guard-push.sh "$1" "$(entree_push "$2")"
@@ -183,19 +183,19 @@ done
 longue="$(printf 'echo %020000d; ' 0)git push origin main"
 lancer guard-push.sh "$p" "$(entree_push "$longue")"
 [[ $code -eq 0 ]] || echoue "commande trop longue : code $code"
-[[ $sortie == '{"systemMessage": "Izanagi : commande de plus de 20000 caractères, push non contrôlé."}' ]] || echoue "commande trop longue : sortie « ${sortie:0:200} »"
+[[ $sortie == '{"systemMessage": "Izanagi: command longer than 20000 characters, push not checked."}' ]] || echoue "commande trop longue : sortie « ${sortie:0:200} »"
 
 regler "$p" hook_push warn
 lancer guard-push.sh "$p" "$(entree_push 'git push origin main')"
 [[ $code -eq 0 ]] || echoue "hook_push=warn : code $code"
-[[ $sortie == '{"systemMessage": "Izanagi : push direct sur main."}' ]] || echoue "hook_push=warn : sortie « $sortie »"
-[[ $(tail -n 1 "$p/.izanagi/refusals.log") == *'|main|push|push direct sur main' ]] || echoue "refusals.log : avertissement du push non noté"
+[[ $sortie == '{"systemMessage": "Izanagi: direct push to main."}' ]] || echoue "hook_push=warn : sortie « $sortie »"
+[[ $(tail -n 1 "$p/.izanagi/refusals.log") == *'|main|push|direct push to main' ]] || echoue "refusals.log : avertissement du push non noté"
 
 regler "$p" hook_push block
 regler "$p" branch trunk
 git -C "$p" switch -q task/x
 refuse "$p" 'git push origin trunk'
-[[ $(tail -n 1 "$p/.izanagi/refusals.log") == *'|task/x|push|push direct sur trunk' ]] || echoue "refusals.log : refus du push non noté"
+[[ $(tail -n 1 "$p/.izanagi/refusals.log") == *'|task/x|push|direct push to trunk' ]] || echoue "refusals.log : refus du push non noté"
 passe "$p" 'git push origin main'
 
 passe "$tmp/sans" 'git push origin main'
@@ -208,9 +208,9 @@ passe "$tmp/vide" 'git push origin main'
 demande() { # demande <projet> <commande> [motif attendu]
   lancer guard-destructive.sh "$1" "$(entree_push "$2")"
   [[ $code -eq 0 ]] || echoue "destructif : code $code : $2"
-  [[ $sortie == '{"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "ask", "permissionDecisionReason": "Izanagi : '* ]] || echoue "destructif : pas de demande (« $sortie ») : $2"
+  [[ $sortie == '{"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "ask", "permissionDecisionReason": "Izanagi: '* ]] || echoue "destructif : pas de demande (« $sortie ») : $2"
   if [[ -n ${3:-} ]]; then
-    [[ $(tail -n 1 "$1/.izanagi/refusals.log") =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z\|[^|]+\|destructif\|(.*)$ ]] || echoue "destructif : ligne de refusals.log illisible : $2"
+    [[ $(tail -n 1 "$1/.izanagi/refusals.log") =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z\|[^|]+\|destructive\|(.*)$ ]] || echoue "destructif : ligne de refusals.log illisible : $2"
     [[ ${BASH_REMATCH[1]} == "$3" ]] || echoue "destructif : motif « ${BASH_REMATCH[1]} » au lieu de « $3 » : $2"
   fi
 }
@@ -242,8 +242,8 @@ demande "$p" 'git push origin +task/x'
 demande "$p" 'git branch -D vieille' 'git branch -D'
 demande "$p" 'git branch --delete --force vieille'
 echo b >"$p/src/a.txt"
-demande "$p" 'git checkout -- .' 'git checkout . sur un arbre modifié'
-demande "$p" 'git restore .' 'git restore . sur un arbre modifié'
+demande "$p" 'git checkout -- .' 'git checkout . on a modified tree'
+demande "$p" 'git restore .' 'git restore . on a modified tree'
 git -C "$p" checkout -q -- .
 demande "$p" 'rm -rf ..' 'rm -rf ..'
 demande "$p" 'rm -rf ~/x'
@@ -256,17 +256,17 @@ demande "$p" 'rm -rf .' 'rm -rf .'
 demande "$p" 'rm -rf *'
 demande "$p" "rm -rf $p"
 demande "$p" 'rm -Rf src/../..'
-demande "$p" 'cat .env' 'lecture de .env'
-demande "$p" 'source .env.local' 'lecture de .env.local'
+demande "$p" 'cat .env' 'reading .env'
+demande "$p" 'source .env.local' 'reading .env.local'
 demande "$p" '. .env'
 demande "$p" 'cp .env /tmp/x'
 demande "$p" 'cat .envrc'
 demande "$p" 'cat cle.pem'
-demande "$p" 'less config/server.key' 'lecture de config/server.key'
+demande "$p" 'less config/server.key' 'reading config/server.key'
 demande "$p" 'cat ~/.ssh/id_rsa'
 demande "$p" 'base64 credentials.json'
 demande "$p" 'grep KEY .env | wc -l'
-demande "$p" 'cat ~/.ssh/id_ed25519' 'lecture de ~/.ssh/id_ed25519'
+demande "$p" 'cat ~/.ssh/id_ed25519' 'reading ~/.ssh/id_ed25519'
 demande "$p" 'cp ~/.ssh/id_ecdsa /tmp/k'
 # Un `cd` plus tôt dans la commande change le dossier où `rm` résout ses cibles.
 demande "$p" 'cd .. && rm -rf *' 'rm -rf *'
@@ -317,18 +317,18 @@ laisse "$p2" "git -C $p checkout ."
 regler "$p" hook_destructive block
 lancer guard-destructive.sh "$p" "$(entree_push 'git reset --hard')"
 [[ $code -eq 2 ]] || echoue "hook_destructive=block : code $code"
-[[ $erreur == 'Izanagi : git reset --hard refusé. Pour être consulté à la place, mets hook_destructive=ask dans .izanagi/config.env.' ]] || echoue "hook_destructive=block : « $erreur »"
+[[ $erreur == 'Izanagi: git reset --hard refused. To be asked instead, set hook_destructive=ask in .izanagi/config.env.' ]] || echoue "hook_destructive=block : « $erreur »"
 regler "$p" hook_destructive warn
 lancer guard-destructive.sh "$p" "$(entree_push 'git reset --hard')"
-[[ $code -eq 0 && $sortie == '{"systemMessage": "Izanagi : git reset --hard."}' ]] || echoue "hook_destructive=warn : code $code, « $sortie »"
+[[ $code -eq 0 && $sortie == '{"systemMessage": "Izanagi: git reset --hard."}' ]] || echoue "hook_destructive=warn : code $code, « $sortie »"
 sed -i '/^hook_destructive=/d' "$p/.izanagi/config.env"
 demande "$p" 'git reset --hard'
 # Un nom de fichier qui porte un guillemet reste du JSON valide.
 lancer guard-destructive.sh "$p" "$(entree_push 'cat "a\"b.pem"')"
-[[ $sortie == *'lecture de a\"b.pem'* ]] || echoue "destructif : guillemet non échappé : « $sortie »"
+[[ $sortie == *'reading a\"b.pem'* ]] || echoue "destructif : guillemet non échappé : « $sortie »"
 
 lancer guard-destructive.sh "$p" "$(entree_push "$longue")"
-[[ $code -eq 0 && $sortie == '{"systemMessage": "Izanagi : commande de plus de 20000 caractères, gestes destructeurs non contrôlés."}' ]] || echoue "destructif : commande trop longue : « ${sortie:0:200} »"
+[[ $code -eq 0 && $sortie == '{"systemMessage": "Izanagi: command longer than 20000 characters, destructive actions not checked."}' ]] || echoue "destructif : commande trop longue : « ${sortie:0:200} »"
 
 laisse "$tmp/sans" 'git reset --hard'
 laisse "$tmp/vide" 'rm -rf ..'
@@ -353,16 +353,16 @@ lancer verify-implementer.sh "$p" "$(entree_arret a1)"
 echo 1 >"$p/code"
 for essai in 1 2; do
   lancer verify-implementer.sh "$p" "$(entree_arret a1)"
-  [[ $code -eq 2 ]] || echoue "vérification rouge, essai $essai : code $code"
+  [[ $code -eq 2 ]] || echoue "red verification, essai $essai : code $code"
   grep -qF 'ligne de la vérification' <<<"$erreur" || echoue "le refus ne montre pas la sortie de la vérification : $erreur"
-  grep -qF 'statut bloqué' <<<"$erreur" || echoue "le refus ne nomme pas le statut de sortie : $erreur"
+  grep -qF 'blocked status' <<<"$erreur" || echoue "le refus ne nomme pas le statut de sortie : $erreur"
   grep -qE '(Status: (blocked|question)|Statut : (bloqu|question))' <<<"$erreur" && echoue "le refus écrit le motif que le hook cherche dans le transcript"
-  [[ $(tail -n 1 "$p/.izanagi/refusals.log") == *'|main|verification|vérification rouge' ]] || echoue "refusals.log : vérification rouge non notée, essai $essai"
+  [[ $(tail -n 1 "$p/.izanagi/refusals.log") == *'|main|verification|red verification' ]] || echoue "refusals.log : red verification non notée, essai $essai"
 done
 lancer verify-implementer.sh "$p" "$(entree_arret a1)"
 [[ $code -eq 0 ]] || echoue "troisième échec : code $code"
 grep -qF '"systemMessage"' <<<"$sortie" || echoue "troisième échec : pas d'avertissement : « $sortie »"
-[[ $(tail -n 1 "$p/.izanagi/refusals.log") == *'|main|verification|vérification rouge après deux refus' ]] || echoue "refusals.log : troisième échec non noté"
+[[ $(tail -n 1 "$p/.izanagi/refusals.log") == *'|main|verification|red verification after two refusals' ]] || echoue "refusals.log : troisième échec non noté"
 lancer verify-implementer.sh "$p" "$(entree_arret a1)"
 [[ $code -eq 2 ]] || echoue "le compteur n'est pas remis à zéro après l'avertissement : code $code"
 
@@ -392,14 +392,14 @@ printf '%s\n' '{"type":"user","message":"Status: done"}' '{"type":"assistant","t
 rm -f "$p/temoin"
 lancer verify-implementer.sh "$p" "$(entree_arret d4 'Rapport rendu.' "$tmp/transcript.jsonl")"
 [[ $code -eq 0 && ! -e $p/temoin ]] || echoue "statut lu dans le transcript : code $code"
-# Un statut « fait » avec une vérification rouge reste refusé.
+# Un statut « fait » avec une red verification reste refusé.
 lancer verify-implementer.sh "$p" "$(entree_arret e5 'Status: done')"
-[[ $code -eq 2 ]] || echoue "statut fait avec vérification rouge : code $code"
+[[ $code -eq 2 ]] || echoue "statut fait avec red verification : code $code"
 
 regler "$p" hook_verification warn
 lancer verify-implementer.sh "$p" "$(entree_arret f6)"
 [[ $code -eq 0 ]] || echoue "hook_verification=warn : code $code"
-[[ $sortie == "{\"systemMessage\": \"Izanagi : la vérification échoue à l'arrêt de l'implémenteur.\"}" ]] || echoue "hook_verification=warn : « $sortie »"
+[[ $sortie == "{\"systemMessage\": \"Izanagi: the verification fails when the implementer stops.\"}" ]] || echoue "hook_verification=warn : « $sortie »"
 
 sed -i '/^verification=/d' "$p/.izanagi/config.env"
 regler "$p" hook_verification block

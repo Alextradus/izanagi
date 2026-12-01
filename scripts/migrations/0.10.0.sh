@@ -1,45 +1,45 @@
 #!/usr/bin/env bash
-# Migre un projet posé en 0.9 vers la 0.10 (décisions 152 à 155 et 159).
+# Migrates a project set up in 0.9 to 0.10 (decisions 152 to 155 and 159).
 #
-#   0.10.0.sh <projet>
+#   0.10.0.sh <project>
 #
-# - Refuse de tourner tant qu'un flux est ouvert : une branche locale ou distante
-#   du projet, ou l'arbre de travail, porte .izanagi/state.env. L'état d'un flux
-#   ouvert garde ses anciennes clés, que la 0.10 ne lit plus.
-# - .izanagi/config.env : renomme les clés en anglais (table de la spec 0.10),
-#   traduit les valeurs qui sont des mots du plugin (`bloque` devient `block`,
-#   `oui` devient `yes`…) et met `izanagi_version` à 0.10.0. Les valeurs écrites
-#   par l'utilisateur ne changent pas.
-# - .izanagi/refus.log devient .izanagi/refusals.log, et .izanagi/.gitignore suit.
-# - docs/agents/harness.md : `check.sh --complet` devient `check.sh --full`.
-# - docs/standards/*.md : `references/langages/` devient `references/languages/`.
+# - Refuses to run as long as a flow is open: a local or remote branch of the
+#   project, or the working tree, carries .izanagi/state.env. The state of an open
+#   flow keeps its old keys, which 0.10 no longer reads.
+# - .izanagi/config.env: renames the keys into English (table of the 0.10 spec),
+#   translates the values that are words of the plugin (`bloque` becomes `block`,
+#   `oui` becomes `yes`…) and sets `izanagi_version` to 0.10.0. The values written
+#   by the user do not change.
+# - .izanagi/refus.log becomes .izanagi/refusals.log, and .izanagi/.gitignore follows.
+# - docs/agents/harness.md: `check.sh --complet` becomes `check.sh --full`.
+# - docs/standards/*.md: `references/langages/` becomes `references/languages/`.
 #
-# Les journaux, les specs et les plans du projet ne changent pas. scripts/check.sh
-# accepte `--full` après la pose d'upgrade ; il garde `--complet` comme synonyme.
+# The project's journals, specs and plans do not change. scripts/check.sh accepts
+# `--full` after upgrade's setup; it keeps `--complet` as a synonym.
 #
-# Affiche une ligne par fichier écrit. Relancé sur un projet migré, affiche
-# `déjà migré`. Ne commite rien.
+# Prints one line per written file. Run again on a migrated project, prints
+# `already migrated`. Commits nothing.
 set -euo pipefail
 
 # shellcheck source=../lib.sh
 . "$(dirname "$0")/../lib.sh"
 
 if [[ $# -ne 1 ]]; then
-  echo "usage : 0.10.0.sh <projet>" >&2
+  echo "usage: 0.10.0.sh <project>" >&2
   exit 2
 fi
 cible="$(cd "$1" && pwd)"
 config="$cible/.izanagi/config.env"
 if [[ ! -f $config ]]; then
-  echo "0.10.0.sh : .izanagi/config.env absent : lance d'abord la migration 0.4.0" >&2
+  echo "0.10.0.sh: .izanagi/config.env missing: run the 0.4.0 migration first" >&2
   exit 2
 fi
 
 # --- flux ouverts ---
 ouverts=()
 [[ -f $cible/.izanagi/state.env ]] && ouverts+=("arbre de travail")
-# Le nom `<référence>:<chemin>` passe par l'entrée standard : en argument, Git Bash
-# le prend pour un chemin et le convertit (même raison que dans status.sh).
+# The `<reference>:<path>` name goes through standard input: as an argument, Git
+# Bash takes it for a path and converts it (same reason as in status.sh).
 while IFS= read -r ref; do
   if [[ $(printf '%s:.izanagi/state.env\n' "$ref" | git -C "$cible" cat-file --batch-check 2>/dev/null) == *" blob "* ]]; then
     ouverts+=("${ref#refs/*/}")
@@ -47,7 +47,7 @@ while IFS= read -r ref; do
 done < <(git -C "$cible" for-each-ref --format='%(refname)' refs/heads refs/remotes 2>/dev/null | grep -v '/HEAD$' || true)
 if [[ ${#ouverts[@]} -gt 0 ]]; then
   {
-    echo "0.10.0.sh : un flux est ouvert, termine-le ou abandonne-le avant la migration :"
+    echo "0.10.0.sh: a flow is open, finish or abandon it before the migration:"
     printf '  %s\n' "${ouverts[@]}"
   } >&2
   exit 2
@@ -94,7 +94,7 @@ if cmp -s "$tmp" <(tr -d '\r' <"$config"); then
   rm -f "$tmp"
 else
   mv "$tmp" "$config"
-  echo "écrit      .izanagi/config.env"
+  echo "wrote      .izanagi/config.env"
   ecrit=1
 fi
 
@@ -104,21 +104,21 @@ nouveau="$cible/.izanagi/refusals.log"
 if [[ -f $ancien ]]; then
   cat "$ancien" >>"$nouveau"
   rm -f "$ancien"
-  echo "renommé    .izanagi/refus.log en .izanagi/refusals.log"
+  echo "renamed    .izanagi/refus.log to .izanagi/refusals.log"
   ecrit=1
 fi
 ignore="$cible/.izanagi/.gitignore"
 if [[ -f $ignore ]] && grep -qx 'refus\.log' <(tr -d '\r' <"$ignore"); then
   tmp="$(mktemp "$cible/.izanagi/gitignore.XXXXXX")"
-  # La migration 0.4.0 copie le gabarit actuel, qui a déjà refusals.log : la
-  # ligne refus.log disparaît alors au lieu d'être renommée.
+  # The 0.4.0 migration copies the current template, which already has
+  # refusals.log: the refus.log line then disappears instead of being renamed.
   if grep -qx 'refusals\.log' <(tr -d '\r' <"$ignore"); then
     tr -d '\r' <"$ignore" | grep -vx 'refus\.log' >"$tmp" || true
   else
     tr -d '\r' <"$ignore" | sed 's/^refus\.log$/refusals.log/' >"$tmp"
   fi
   mv "$tmp" "$ignore"
-  echo "écrit      .izanagi/.gitignore"
+  echo "wrote      .izanagi/.gitignore"
   ecrit=1
 fi
 
@@ -128,18 +128,18 @@ if [[ -f $harness ]] && grep -q 'check\.sh --complet' "$harness"; then
   tmp="$(mktemp "$cible/.izanagi/harness.XXXXXX")"
   sed 's/check\.sh --complet/check.sh --full/g' "$harness" >"$tmp"
   mv "$tmp" "$harness"
-  echo "écrit      docs/agents/harness.md"
+  echo "wrote      docs/agents/harness.md"
   ecrit=1
 fi
 
-# --- docs/standards/*.md : le dossier des règles du plugin change de nom ---
+# --- docs/standards/*.md: the folder of the plugin's rules changes name ---
 for regles in "$cible"/docs/standards/*.md; do
   [[ -f $regles ]] && grep -q 'references/langages/' "$regles" || continue
   tmp="$(mktemp "$cible/.izanagi/standards.XXXXXX")"
   sed 's#references/langages/#references/languages/#g' "$regles" >"$tmp"
   mv "$tmp" "$regles"
-  echo "écrit      docs/standards/$(basename "$regles")"
+  echo "wrote      docs/standards/$(basename "$regles")"
   ecrit=1
 done
 
-[[ $ecrit -eq 1 ]] || echo "déjà migré"
+[[ $ecrit -eq 1 ]] || echo "already migrated"

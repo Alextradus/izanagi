@@ -24,7 +24,7 @@ poser() {
 # Rust : contrat respecté.
 poser ok component='cli|.|rust|cargo run' systems=linux,windows
 sortie="$("$contrat" "$tmp/ok")" || echoue "Rust refusé : $sortie"
-[[ $sortie == 'contrat : respecté' ]] || echoue "Rust : sortie $sortie"
+[[ $sortie == 'contract: met' ]] || echoue "Rust : sortie $sortie"
 
 # Le contrôle n'écrit rien.
 avant="$(cd "$tmp/ok" && find . -type f | sort | xargs cat | cksum)"
@@ -36,14 +36,14 @@ apres="$(cd "$tmp/ok" && find . -type f | sort | xargs cat | cksum)"
 cp -r "$tmp/ok" "$tmp/sanssecret"
 sed -i '/gitleaks git/d' "$tmp/sanssecret/scripts/check.sh"
 if sortie="$("$contrat" "$tmp/sanssecret")"; then echoue "check.sh sans gitleaks accepté"; fi
-grep -qF 'contrat : scripts/check.sh : ne lance pas la recherche de secrets (gitleaks git)' <<<"$sortie" || echoue "sans gitleaks : $sortie"
+grep -qF 'contract: scripts/check.sh: does not run the secret search (gitleaks git)' <<<"$sortie" || echoue "sans gitleaks : $sortie"
 
 # zig sans rien remplir : À ÉCRIRE dans check.sh et ci.yml.
 poser zig component='api|.|zig|' systems=linux,windows
 if sortie="$("$contrat" "$tmp/zig")"; then echoue "zig vide accepté"; fi
-grep -q '^contrat : scripts/check.sh : .*À ÉCRIRE' <<<"$sortie" || echoue "zig : check.sh : $sortie"
-grep -q '^contrat : .github/workflows/ci.yml : .*À ÉCRIRE' <<<"$sortie" || echoue "zig : ci.yml : $sortie"
-grep -q '^contrat : .github/workflows/securite.yml : .*À ÉCRIRE' <<<"$sortie" || echoue "zig : securite.yml : $sortie"
+grep -q '^contract: scripts/check.sh: .*À ÉCRIRE' <<<"$sortie" || echoue "zig : check.sh : $sortie"
+grep -q '^contract: .github/workflows/ci.yml: .*À ÉCRIRE' <<<"$sortie" || echoue "zig : ci.yml : $sortie"
+grep -q '^contract: .github/workflows/securite.yml: .*À ÉCRIRE' <<<"$sortie" || echoue "zig : securite.yml : $sortie"
 
 # zig rempli.
 sed -i 's/^\( *\)# À ÉCRIRE : api (zig).*/\1true/' "$tmp/zig/scripts/check.sh"
@@ -57,7 +57,7 @@ for ajout in 'npm install' 'pip install x' 'uv sync' 'cargo build'; do
   cp -r "$tmp/ok" "$tmp/nl"
   sed -i "s/^    echo \"-- cli : format\"/    $ajout\n&/" "$tmp/nl/scripts/check.sh"
   if sortie="$("$contrat" "$tmp/nl")"; then echoue "« $ajout » accepté"; fi
-  grep -q 'verrou' <<<"$sortie" || echoue "« $ajout » : sortie sans verrou : $sortie"
+  grep -q 'lock file' <<<"$sortie" || echoue "« $ajout » : sortie sans verrou : $sortie"
   rm -rf "$tmp/nl"
 done
 # Les formes verrouillées et les commentaires passent.
@@ -79,7 +79,7 @@ cp -r "$tmp/ok" "$tmp/r7"
 sed -i 's/^\( *\)run: bash scripts\/check.sh --host --full$/\1run: bash scripts\/check.sh --host/' "$tmp/r7/.github/workflows/ci.yml"
 grep -qxF '        run: bash scripts/check.sh --host' "$tmp/r7/.github/workflows/ci.yml" || echoue "règle 7 : sed sans effet"
 if sortie="$("$contrat" "$tmp/r7")"; then echoue "CI sans --full acceptée"; fi
-grep -qxF 'contrat : .github/workflows/ci.yml : ne lance pas bash scripts/check.sh --host --full' <<<"$sortie" || echoue "règle 7 : $sortie"
+grep -qxF 'contract: .github/workflows/ci.yml: does not run bash scripts/check.sh --host --full' <<<"$sortie" || echoue "règle 7 : $sortie"
 # Dans un bloc `run: |`, la ligne seule passe aussi.
 cp -r "$tmp/ok" "$tmp/r7b"
 sed -i 's/^\( *\)run: bash scripts\/check.sh --host --full$/\1run: |\n\1  bash scripts\/check.sh --host --full/' "$tmp/r7b/.github/workflows/ci.yml"
@@ -103,16 +103,16 @@ rm -rf "$tmp/h"
 cp -r "$tmp/ok" "$tmp/sd"
 printf '#!/usr/bin/env bash\n# --- composant cli (rust) ---\ncase "${1:-}" in --clean) ;; esac\nsleep 60\n' >"$tmp/sd/scripts/check.sh"
 sortie="$(IZANAGI_CONTRAT_DELAI=1 "$contrat" "$tmp/sd" || true)"
-grep -q 'ne gère pas --host' <<<"$sortie" || echoue "sans --host : $sortie"
+grep -q 'does not handle --host' <<<"$sortie" || echoue "sans --host : $sortie"
 grep -q 'option inconnue' <<<"$sortie" && echoue "règle 2 lancée sans --host : $sortie"
 rm -rf "$tmp/sd"
 
-# check.sh dont la branche d'option inconnue dort : délai dépassé, écart.
+# check.sh dont la branche d'option inconnue dort : timeout, écart.
 cp -r "$tmp/ok" "$tmp/sl"
 printf '#!/usr/bin/env bash\n# --- composant cli (rust) ---\ncase "${1:-}" in\n  --host|-h) ;;\n  --clean) exit 0 ;;\n  *) sleep 60 ;;\nesac\n' >"$tmp/sl/scripts/check.sh"
-if sortie="$(IZANAGI_CONTRAT_DELAI=1 "$contrat" "$tmp/sl")"; then echoue "délai dépassé accepté"; fi
-grep -q 'option inconnue doit sortir avec le code 2' <<<"$sortie" || echoue "délai : $sortie"
-grep -qE 'ne gère pas --(host|clean)' <<<"$sortie" && echoue "--host|-h) non reconnu : $sortie"
+if sortie="$(IZANAGI_CONTRAT_DELAI=1 "$contrat" "$tmp/sl")"; then echoue "timeout accepté"; fi
+grep -q 'unknown option must exit with code 2' <<<"$sortie" || echoue "délai : $sortie"
+grep -qE 'does not handle --(host|clean)' <<<"$sortie" && echoue "--host|-h) unrecognised: $sortie"
 rm -rf "$tmp/sl"
 
 # Cas entre guillemets : `"--host")` et `'--clean')` sont reconnus.
@@ -134,43 +134,43 @@ cp -r "$tmp/ok" "$tmp/cr"
 sed -i 's/^    echo "-- cli : format"/    npm install/' "$tmp/cr/scripts/check.sh"
 sed -i 's/$/\r/' "$tmp/cr/scripts/check.sh"
 if sortie="$("$contrat" "$tmp/cr")"; then echoue "npm install en CRLF accepté"; fi
-grep -q 'verrou' <<<"$sortie" || echoue "CRLF : $sortie"
+grep -q 'lock file' <<<"$sortie" || echoue "CRLF : $sortie"
 rm -rf "$tmp/cr"
 
 # Règle 10 : une étape par couche déclarée dans harness.md.
 poser couches component='cli|.|rust|cargo run|unitaire,integration,fonctionnelle' systems=linux,windows \
   fonctionnel_projet='e2e|bash e2e/run.sh'
 sortie="$("$contrat" "$tmp/couches")" || echoue "projet à trois couches refusé : $sortie"
-[[ $sortie == 'contrat : respecté' ]] || echoue "trois couches : $sortie"
+[[ $sortie == 'contract: met' ]] || echoue "trois couches : $sortie"
 for couche in unitaire integration fonctionnelle; do
   cp -r "$tmp/couches" "$tmp/manque"
   sed -i "/echo \"-- cli : $couche\"/d" "$tmp/manque/scripts/check.sh"
   if sortie="$("$contrat" "$tmp/manque")"; then echoue "étape $couche manquante acceptée"; fi
-  grep -qF "contrat : scripts/check.sh : pas d'étape $couche pour le composant cli" <<<"$sortie" || echoue "étape $couche : $sortie"
+  grep -qF "contract: scripts/check.sh: no $couche step for component cli" <<<"$sortie" || echoue "étape $couche : $sortie"
   rm -rf "$tmp/manque"
 done
 cp -r "$tmp/couches" "$tmp/manque"
 sed -i '/echo "-- projet : fonctionnelle"/d' "$tmp/manque/scripts/check.sh"
 if sortie="$("$contrat" "$tmp/manque")"; then echoue "étape projet manquante acceptée"; fi
-grep -qF "contrat : scripts/check.sh : pas d'étape fonctionnelle pour le composant projet" <<<"$sortie" || echoue "étape projet : $sortie"
+grep -qF "contract: scripts/check.sh: no fonctionnelle step for component projet" <<<"$sortie" || echoue "étape projet : $sortie"
 rm -rf "$tmp/manque"
 
 # Règle 11 : check.sh gère --full.
 cp -r "$tmp/ok" "$tmp/comp"
 sed -i 's/--full)/--entier)/' "$tmp/comp/scripts/check.sh"
 if sortie="$("$contrat" "$tmp/comp")"; then echoue "--full absent accepté"; fi
-grep -qF 'contrat : scripts/check.sh : ne gère pas --full' <<<"$sortie" || echoue "--full : $sortie"
+grep -qF 'contract: scripts/check.sh: does not handle --full' <<<"$sortie" || echoue "--full : $sortie"
 rm -rf "$tmp/comp"
 
 # Des composants et aucune couche déclarée : écart.
 cp -r "$tmp/ok" "$tmp/nc"
 sed -i '/^- couche : /d' "$tmp/nc/docs/agents/harness.md"
 if sortie="$("$contrat" "$tmp/nc")"; then echoue "aucune couche déclarée acceptée"; fi
-grep -qF 'contrat : docs/agents/harness.md : aucune couche de test déclarée' <<<"$sortie" || echoue "aucune couche : $sortie"
+grep -qF 'contract: docs/agents/harness.md: no declared test layer' <<<"$sortie" || echoue "aucune couche : $sortie"
 rm -rf "$tmp/nc"
 
 # Règles 12 et 13 : release.yml, deploiement.yml, épinglage, permissions, analyse.
-# Le projet « ok » posé par install.sh passe déjà plus haut (contrat : respecté).
+# Le projet « ok » posé par install.sh passe déjà plus haut (contract: met).
 refus() { # refus <nom> <ligne exacte attendue>
   local sortie code=0
   sortie="$("$contrat" "$tmp/$1")" || code=$?
@@ -181,16 +181,16 @@ wf=.github/workflows
 
 cp -r "$tmp/ok" "$tmp/r12a"
 rm "$tmp/r12a/$wf/release.yml"
-refus r12a 'contrat : .github/workflows/release.yml : fichier absent'
+refus r12a 'contract: .github/workflows/release.yml: missing file'
 
 # Une commande de déploiement impose deploiement.yml.
 poser deploy component='cli|.|rust|cargo run' systems=linux,windows deployment='./deploy.sh'
 sortie="$("$contrat" "$tmp/deploy")" || echoue "projet avec déploiement refusé : $sortie"
-[[ $sortie == 'contrat : respecté' ]] || echoue "déploiement : $sortie"
+[[ $sortie == 'contract: met' ]] || echoue "déploiement : $sortie"
 [[ -f $tmp/deploy/$wf/deploiement.yml ]] || echoue "déploiement : deploiement.yml non posé"
 cp "$tmp/deploy/$wf/deploiement.yml" "$tmp/deploiement-ok.yml"
 rm "$tmp/deploy/$wf/deploiement.yml"
-refus deploy 'contrat : .github/workflows/deploiement.yml : fichier absent'
+refus deploy 'contract: .github/workflows/deploiement.yml: missing file'
 
 # « à préciser » : pas de deploiement.yml, pas d'écart.
 [[ ! -f $tmp/ok/$wf/deploiement.yml ]] || echoue "à préciser : deploiement.yml posé"
@@ -199,34 +199,34 @@ grep -qxF -- '- **Déploiement** : à préciser.' "$tmp/ok/docs/agents/harness.m
 # Action sans SHA, dans release.yml puis dans deploiement.yml.
 cp -r "$tmp/ok" "$tmp/r12b"
 sed -i '0,/uses: actions\/checkout@[0-9a-f]\{40\}.*/s||uses: actions/checkout@v4|' "$tmp/r12b/$wf/release.yml"
-refus r12b 'contrat : .github/workflows/release.yml : action non épinglée : actions/checkout@v4'
+refus r12b 'contract: .github/workflows/release.yml: unpinned action: actions/checkout@v4'
 cp -r "$tmp/deploy" "$tmp/r12c"
 sed -e 's/@[0-9a-f]\{40\} # v[0-9.]*/@main/' "$tmp/deploiement-ok.yml" >"$tmp/r12c/$wf/deploiement.yml"
-refus r12c 'contrat : .github/workflows/deploiement.yml : action non épinglée : actions/checkout@main'
+refus r12c 'contract: .github/workflows/deploiement.yml: unpinned action: actions/checkout@main'
 
 # Actions locales et image docker:// par condensat : acceptées. Docker sans condensat : refusée.
 cp -r "$tmp/ok" "$tmp/r12d"
 printf '      - uses: ./.github/actions/x\n      - uses: docker://alpine@sha256:abc\n' >>"$tmp/r12d/$wf/release.yml"
 "$contrat" "$tmp/r12d" >/dev/null || echoue "action locale ou docker@sha256 refusée"
 printf '      - uses: docker://alpine:3\n' >>"$tmp/r12d/$wf/release.yml"
-refus r12d 'contrat : .github/workflows/release.yml : action non épinglée : docker://alpine:3'
+refus r12d 'contract: .github/workflows/release.yml: unpinned action: docker://alpine:3'
 
 # Un job sans permissions (le nom du job vient de release.yml, les clés steps:/with: ne comptent pas).
 cp -r "$tmp/ok" "$tmp/r12e"
 printf '  nouveau:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo x\n        with:\n          a: b\n' >>"$tmp/r12e/$wf/release.yml"
-refus r12e 'contrat : .github/workflows/release.yml : le job nouveau ne déclare pas ses permissions'
+refus r12e 'contract: .github/workflows/release.yml: job nouveau does not declare its permissions'
 # Une clé de job suivie d'un commentaire reste un job.
 cp -r "$tmp/ok" "$tmp/r12f"
 printf '  nouveau: # ajouté à la main\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo x\n' >>"$tmp/r12f/$wf/release.yml"
-refus r12f 'contrat : .github/workflows/release.yml : le job nouveau ne déclare pas ses permissions'
+refus r12f 'contract: .github/workflows/release.yml: job nouveau does not declare its permissions'
 
 # Règle 13 : ci.yml sans job analyse, ou dont le job ne lance pas semgrep.
 cp -r "$tmp/ok" "$tmp/r13a"
 sed -i 's/^  analyse:/  analyser:/' "$tmp/r13a/$wf/ci.yml"
-refus r13a 'contrat : .github/workflows/ci.yml : pas de job analyse'
+refus r13a 'contract: .github/workflows/ci.yml: no analyse job'
 cp -r "$tmp/ok" "$tmp/r13b"
 sed -i 's/semgrep scan/echo scan/' "$tmp/r13b/$wf/ci.yml"
-refus r13b 'contrat : .github/workflows/ci.yml : pas de job analyse'
+refus r13b 'contract: .github/workflows/ci.yml: no analyse job'
 
 # harness.md supprimé.
 rm "$tmp/ok/docs/agents/harness.md"
@@ -236,6 +236,6 @@ grep -q 'harness.md' <<<"$sortie" || echoue "harness : $sortie"
 # Aucun composant : rien à vérifier.
 poser vide
 sortie="$("$contrat" "$tmp/vide")" || echoue "projet vide refusé : $sortie"
-[[ $sortie == 'contrat : aucun composant, rien à vérifier' ]] || echoue "vide : $sortie"
+[[ $sortie == 'contract: no component, nothing to check' ]] || echoue "vide : $sortie"
 
 echo "check-contract.sh : tous les cas passent"

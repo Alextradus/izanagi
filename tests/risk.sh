@@ -60,19 +60,19 @@ attend low main low
 # Un chemin sensible monte le niveau et se nomme.
 regler 'db/migrations/*'
 attend high main low
-[[ $erreur == 'risk.sh : chemin sensible : db/migrations/001.sql' ]] || echoue "chemin sensible mal nommé : $erreur"
+[[ $erreur == 'risk.sh: sensitive path: db/migrations/001.sql' ]] || echoue "chemin sensible mal nommé : $erreur"
 attend high main
 
 # L'étoile couvre aussi les sous-dossiers.
 regler 'src/auth/*'
 attend high main low
-grep -qxF 'risk.sh : chemin sensible : src/auth/jetons/lire.txt' <<<"$erreur" || echoue "étoile et sous-dossier : $erreur"
+grep -qxF 'risk.sh: sensitive path: src/auth/jetons/lire.txt' <<<"$erreur" || echoue "étoile et sous-dossier : $erreur"
 
 # Deux motifs, des espaces autour de la virgule, un motif avec une espace.
 regler 'secrets/* , mes docs/*,db/migrations/*'
 attend high main normal
-[[ $(grep -c '^risk.sh : chemin sensible : ' <<<"$erreur") -eq 2 ]] || echoue "deux chemins sensibles attendus : $erreur"
-grep -qxF 'risk.sh : chemin sensible : mes docs/guide.md' <<<"$erreur" || echoue "motif avec une espace : $erreur"
+[[ $(grep -c '^risk.sh: sensitive path: ' <<<"$erreur") -eq 2 ]] || echoue "deux chemins sensibles attendus : $erreur"
+grep -qxF 'risk.sh: sensitive path: mes docs/guide.md' <<<"$erreur" || echoue "motif avec une espace : $erreur"
 
 # Un motif qui ne touche aucun fichier du diff.
 regler 'secrets/*'
@@ -95,22 +95,22 @@ git mv db/migrations/000.sql docs/000.sql
 git commit -q -m "déplacement"
 regler 'db/migrations/*'
 attend high avant-deplacement low
-grep -qxF 'risk.sh : chemin sensible : db/migrations/000.sql' <<<"$erreur" || echoue "fichier déplacé hors d'un dossier sensible : $erreur"
+grep -qxF 'risk.sh: sensitive path: db/migrations/000.sql' <<<"$erreur" || echoue "fichier déplacé hors d'un dossier sensible : $erreur"
 
 # Sans ancêtre commun, le script refuse au lieu de rendre le niveau déclaré.
 orphelin="$(git commit-tree "$(git hash-object -t tree /dev/null)" -m racine)"
 lancer "$orphelin" low
-[[ $code -eq 2 && -z $sortie && $erreur == "risk.sh : pas d'ancêtre commun entre $orphelin et HEAD" ]] || echoue "sans ancêtre commun : code $code, sortie « $sortie », $erreur"
+[[ $code -eq 2 && -z $sortie && $erreur == "risk.sh: no common ancestor between $orphelin and HEAD" ]] || echoue "sans ancêtre commun : code $code, sortie « $sortie », $erreur"
 git switch -q task/x
 
 # Refus.
 lancer main moyen
-[[ $code -eq 2 && $erreur == 'risk.sh : niveau refusé : moyen' ]] || echoue "niveau inconnu : code $code, $erreur"
+[[ $code -eq 2 && $erreur == 'risk.sh: level refused: moyen' ]] || echoue "niveau inconnu : code $code, $erreur"
 lancer nulle-part
-[[ $code -eq 2 && $erreur == 'risk.sh : point fixe introuvable : nulle-part' ]] || echoue "point fixe faux : code $code, $erreur"
+[[ $code -eq 2 && $erreur == 'risk.sh: base not found: nulle-part' ]] || echoue "point fixe faux : code $code, $erreur"
 lancer
-[[ $code -eq 2 && $erreur == 'usage : risk.sh <point fixe> [low|normal|high]' ]] || echoue "sans argument : code $code, $erreur"
+[[ $code -eq 2 && $erreur == 'usage: risk.sh <base> [low|normal|high]' ]] || echoue "sans argument : code $code, $erreur"
 cd "$tmp" && lancer main
-[[ $code -eq 2 && $erreur == 'risk.sh : pas un projet Izanagi' ]] || echoue "hors projet : code $code, $erreur"
+[[ $code -eq 2 && $erreur == 'risk.sh: not an Izanagi project' ]] || echoue "hors projet : code $code, $erreur"
 
 echo "risk.sh : tous les cas passent"
