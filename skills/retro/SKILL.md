@@ -1,95 +1,99 @@
 ---
 name: retro
-description: Conduire la rétrospective d'un flux Izanagi (jalon, task, fix) et transformer ce qu'il a coûté en règles du projet, ou en brouillons d'issue pour le plugin. À lancer quand l'utilisateur le demande par /izanagi:retro, depuis la clôture de izanagi:milestone, ou depuis la question de clôture de izanagi:task et izanagi:fix.
-argument-hint: "[branche du flux]"
+description: Run the retrospective of an Izanagi flow (milestone, task, fix) and turn what it cost into project rules, or into issue drafts for the plugin. Run it when the user asks with /izanagi:retro, from the closing of izanagi:milestone, or from the closing question of izanagi:task and izanagi:fix.
+argument-hint: "[flow branch]"
 ---
 
 # Retro
 
-Tu tires les leçons d'un flux : ce qui a coûté des tours de revue, des refus de hook, des corrections de l'utilisateur ou du bruit dans l'historique git. Chaque leçon devient une ligne dans un fichier du projet, ou un brouillon d'issue pour le plugin. L'utilisateur décide de chaque ligne.
+You draw the lessons of a flow: what cost review rounds, hook refusals, corrections from the user or noise in the git history. Each lesson becomes a line in a project file, or an issue draft for the plugin. The user decides on each line.
 
-Tu ne modifies jamais le plugin, `hooks.json`, ni les clés `hook_*` de `.izanagi/config.env`. Tu proposes, l'utilisateur décide.
+You never change the plugin, `hooks.json`, or the `hook_*` keys of `.izanagi/config.env`. You propose, the user decides.
 
-## 1. Situer le flux
+**Language.** Speak to the user and write the project rules in the language of the `language` key of `.izanagi/config.env`, `en` when the key is missing. An issue draft for the plugin is written in English, the plugin's language.
 
-La branche est l'argument, ou la branche courante. Lis `.izanagi/state.env` avec `bash "${CLAUDE_PLUGIN_ROOT}/scripts/state.sh" get` pour connaître le flux et son nom. Le journal est :
+## 1. Locate the flow
 
-| Flux | Journal | Rapports de revue |
+The branch is the argument, or the current branch. Read `.izanagi/state.env` with `bash "${CLAUDE_PLUGIN_ROOT}/scripts/state.sh" get` to know the flow and its name. The journal is:
+
+| Flow | Journal | Review reports |
 |---|---|---|
-| `jalon` | `.izanagi/journal/<nom du plan>.md` | `.izanagi/journal/<nom du plan>/` |
-| `task` | `.izanagi/journal/task-<nom>.md` | aucun dossier |
-| `fix` hors jalon | `.izanagi/journal/fix-<nom>.md` | aucun dossier |
+| `milestone` | `.izanagi/journal/<plan name>.md` | `.izanagi/journal/<plan name>/` |
+| `task` | `.izanagi/journal/task-<name>.md` | no folder |
+| `fix` outside a milestone | `.izanagi/journal/fix-<name>.md` | no folder |
 
-Sans journal, par exemple après la clôture d'un `task` ou d'un `fix`, qui le supprime, travaille sur les refus et l'historique de la branche (section 2). Sans journal, ni refus, ni commit propre à la branche, dis-le et arrête-toi : la rétrospective n'a rien à lire.
+Without a journal, for example after the closing of a `task` or a `fix`, which deletes it, work on the refusals and the branch's history (section 2). Without a journal, refusals or commits of the branch's own, say so and stop: the retrospective has nothing to read.
 
-Lancé depuis la question de clôture de `task` ou `fix` avec une seule leçon, va droit à la section 3 avec elle.
+Started from the closing question of `task` or `fix` with a single lesson, go straight to section 3 with it.
 
-## 2. Lire la matière
+## 2. Read the material
 
-Lis, et rien d'autre :
+Read this, and nothing else:
 
-- le journal du flux : lignes de tâches, tours de revue, `Décision :`, constats écartés, retours de test ;
-- les lignes `Correction : ` du journal, chacune une reprise de l'utilisateur ;
-- les rapports de revue du dossier du plan, quand il existe ;
-- les refus des hooks pour cette branche : `bash "${CLAUDE_PLUGIN_ROOT}/scripts/refusals.sh" <branche>`. Chaque ligne a la forme `<date>|<branche>|<hook>|<motif>` ;
-- l'historique git de la branche : `bash "${CLAUDE_PLUGIN_ROOT}/scripts/history.sh" <branche>`, qui compte ses commits par type, avec à part les commits de suivi `chore(izanagi)` (journal et état). Pour un correctif né d'un jalon, passe la branche du jalon en second argument. Lis ensuite les titres eux-mêmes (`git log --no-merges --format=%s <branche principale>..<branche>`) : une suite de `fix` sur le même fichier après une revue, un `revert`, un commit qui défait le précédent.
+- the flow's journal: task lines, review rounds, `Decision:` lines, dismissed findings, test feedback;
+- the journal's `Correction: ` lines (`Correction : ` before 0.10), each a correction by the user;
+- the review reports of the plan folder, when it exists;
+- the hooks' refusals for this branch: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/refusals.sh" <branch>`. Each line has the shape `<date>|<branch>|<hook>|<pattern>`;
+- the branch's git history: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/history.sh" <branch>`, which counts its commits by type, with the `chore(izanagi)` tracking commits (journal and state) apart. For a fix born from a milestone, pass the milestone branch as the second argument. Then read the titles themselves (`git log --no-merges --format=%s <main branch>..<branch>`): a series of `fix` on the same file after a review, a `revert`, a commit that undoes the previous one.
 
-Le journal ne dit que ce que le flux y a écrit. L'historique montre ce qu'il n'y écrit pas : le bruit des commits de suivi, les reprises, les allers-retours.
+The journal only says what the flow wrote in it. The history shows what it does not write there: the noise of tracking commits, the redos, the back-and-forths.
 
-Ne lis pas les transcripts de Claude Code : ils sont hors du dépôt, et la clôture tourne souvent dans une autre session que les tranches.
+Do not read Claude Code's transcripts: they are outside the repository, and the closing often runs in a different session from the slices.
 
-## 3. Proposer les leçons
+## 3. Propose the lessons
 
-Une leçon est un constat qui revient, ou un coût que l'utilisateur a nommé :
+A lesson is a finding that comes back, or a cost the user named:
 
-- la même classe de bug relevée dans deux tranches, ou deux tours de revue sur le même point ;
-- un refus de hook répété, ou une vérification rouge qui revient sur la même cause ;
-- une ligne `Correction : ` ;
-- un historique dont plus d'un quart des commits sont des `chore(izanagi)`, ou qui porte des reprises en série (section 2). Les commits de suivi tiennent au harnais : la leçon est une leçon **harnais**, avec la part et le décompte en preuve.
+- the same bug class reported in two slices, or two review rounds on the same point;
+- a repeated hook refusal, or a red verification that keeps coming back for the same cause;
+- a `Correction: ` line;
+- a history where more than a quarter of the commits are `chore(izanagi)`, or that carries redos in a row (section 2). Tracking commits come from the harness: the lesson is a **harness** lesson, with the share and the count as evidence.
 
-Un incident isolé, déjà corrigé, sans règle à en tirer, n'est pas une leçon : ne le propose pas.
+An isolated incident, already fixed, with no rule to draw from it, is not a lesson: do not propose it.
 
-Pour chaque leçon, donne à l'utilisateur, en une ligne chacun :
+For each lesson, give the user, one line each:
 
-1. le constat et sa preuve, tirée du journal ou de `refusals.log` ;
-2. son classement : **projet**, si la leçon tient à ce dépôt, ou **harnais**, si elle tient à un skill, un sous-agent ou un hook d'Izanagi ;
-3. pour une leçon projet, le fichier cible et la ligne exacte à ajouter.
+1. the finding and its evidence, taken from the journal or from `refusals.log`;
+2. its class: **project**, if the lesson belongs to this repository, or **harness**, if it belongs to an Izanagi skill, subagent or hook;
+3. for a project lesson, the target file and the exact line to add.
 
-| Nature de la leçon projet | Fichier cible |
+| Nature of the project lesson | Target file |
 |---|---|
-| règle de code commune à tous les langages | `docs/CODING_STANDARDS.md` |
-| règle de code propre à un langage, et propre à ce projet | `docs/standards/<langage>.md`, sous `## Règles du projet` |
-| règle de code d'un langage, valable hors de ce projet | `docs/standards/<langage>.md`, sous `## À proposer au plugin` |
-| consigne de conduite de l'agent | `CLAUDE.md` |
-| connaissance du domaine | `CONTEXT.md`, ou `docs/agents/domain.md` |
-| chemin qui devrait relever le niveau de risque | clé `sensitive_paths` de `.izanagi/config.env` |
+| code rule shared by all languages | `docs/CODING_STANDARDS.md` |
+| code rule specific to one language, and specific to this project | `docs/standards/<language>.md`, under `## Project rules` (`## Règles du projet` in a project set up before 0.10) |
+| code rule of a language, valid outside this project | `docs/standards/<language>.md`, under `## For the plugin` (`## À proposer au plugin` in a project set up before 0.10) |
+| instruction about how the agent behaves | `CLAUDE.md` |
+| domain knowledge | `CONTEXT.md`, or `docs/agents/domain.md` |
+| path that should raise the risk level | `sensitive_paths` key of `.izanagi/config.env` |
 
-Le projet n'a pas de fichier « leçons » à part. Une règle de code ne porte que sur un jugement qu'aucun outil ne vérifie : une leçon qu'une lint attraperait devient une proposition de lint, pas une règle.
+The project has no separate "lessons" file. A code rule only covers a judgment no tool checks: a lesson a lint would catch becomes a lint proposal, not a rule.
 
-## 4. Appliquer les leçons projet
+## 4. Apply the project lessons
 
-L'utilisateur accepte, modifie ou écarte chaque ligne. Écris les lignes acceptées, telles qu'il les a validées. Un motif de `sensitive_paths` ne s'écrit qu'avec son accord explicite, puisqu'il change le niveau de risque des flux suivants.
+The user accepts, changes or dismisses each line. Write the accepted lines, as they approved them. A `sensitive_paths` pattern is only written with their explicit agreement, since it changes the risk level of the next flows.
 
-Commite les ajouts sur la branche du flux, avant la fusion : `docs(izanagi): leçons de <flux> <nom>`. Puis vide les refus traités : `bash "${CLAUDE_PLUGIN_ROOT}/scripts/refusals.sh" <branche> --vider`.
+Commit the additions on the flow's branch, before the merge: `docs(izanagi): lessons from <flow> <name>`. Then clear the handled refusals: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/refusals.sh" <branch> --vider`.
 
-Fin : chaque leçon projet est écrite, modifiée ou écartée, et le commit est sur la branche du flux.
+End: each project lesson is written, changed or dismissed, and the commit is on the flow's branch.
 
-## 5. Rédiger les leçons harnais
+## 5. Draft the harness lessons
 
-Chaque leçon harnais devient un brouillon d'issue pour le dépôt d'Izanagi :
+Each harness lesson becomes an issue draft for Izanagi's repository, in English:
 
-- un titre qui nomme le skill, le sous-agent ou le hook ;
-- le constat, en deux ou trois phrases ;
-- la preuve, tirée du journal, sans nom de projet, sans chemin du projet ni du poste et sans extrait de son code. Les motifs de `refusals.log` contiennent souvent des chemins absolus (`rm -rf /c/Users/…`) : remplace-les par un chemin neutre.
+- a title that names the skill, the subagent or the hook;
+- the finding, in two or three sentences;
+- the evidence, taken from the journal, without the project's name, without a path of the project or of the machine, and without an excerpt of its code. The patterns of `refusals.log` often contain absolute paths (`rm -rf /c/Users/…`): replace them with a neutral path.
 
-Montre le brouillon à l'utilisateur. Sur son accord explicite, et seulement alors, ouvre-le :
+The repository's "Flow feedback" issue template has the same three parts (finding, evidence, lead): add a lead if you have one.
+
+Show the draft to the user. With their explicit agreement, and only then, open it:
 
 ```bash
-gh issue create --repo <dépôt> --title "$(cat <fichier du titre>)" --body-file <fichier du brouillon>
+gh issue create --repo <repository> --title "$(cat <title file>)" --body-file <draft file>
 ```
 
-`<dépôt>` vient du champ `repository` de `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`, sous la forme `propriétaire/nom`. Écris le titre et le brouillon dans deux fichiers temporaires hors du projet, avec l'outil Write. Le titre passe ainsi par un fichier : un nom de skill entre accents graves n'est jamais exécuté par le shell. Sans accord, n'ouvre rien et ne garde rien.
+`<repository>` comes from the `repository` field of `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`, in the form `owner/name`. Write the title and the draft in two temporary files outside the project, with the Write tool. The title thus goes through a file: a skill name between backticks is never run by the shell. Without agreement, open nothing and keep nothing.
 
-## 6. Rendre compte
+## 6. Report
 
-Donne à l'utilisateur, en quelques lignes : la part des commits `chore(izanagi)` de la branche, même sous le quart, les règles écrites et leurs fichiers, les leçons écartées, les issues ouvertes et leurs liens. Si une section `## À proposer au plugin` n'est pas vide, dis-le : ces règles attendent d'être proposées au plugin par `/izanagi:contribute <langage>`, que seul l'utilisateur lance.
+Give the user, in a few lines: the share of `chore(izanagi)` commits of the branch, even under a quarter, the written rules and their files, the dismissed lessons, the opened issues and their links. If a `## For the plugin` section is not empty, say so: these rules wait to be proposed to the plugin with `/izanagi:contribute <language>`, which only the user starts.

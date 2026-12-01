@@ -2,7 +2,7 @@
 # Hook SubagentStop sur izanagi:implementer : lance la vérification du projet (clé
 # `verification` de .izanagi/config.env) quand un implémenteur s'arrête.
 #
-# - Statut « bloqué » ou « question » : pas de vérification, l'implémenteur s'arrête.
+# - Statut `Status: blocked` ou `Status: question` (`Statut : bloqué`, `Statut : question` avant la 0.10) : pas de vérification.
 # - Vérification verte : l'implémenteur s'arrête.
 # - Vérification rouge, `hook_verification=block` (défaut) : sort avec 2. La sortie
 #   d'erreur devient la consigne suivante de l'implémenteur. Après deux refus pour
@@ -22,7 +22,7 @@ verification="$(kv_get "$config" verification || true)"
 # Le statut est dans le dernier message, ou dans la fin du transcript quand
 # l'implémenteur a rendu son rapport par un outil. Le message de refus de ce hook
 # n'écrit jamais ce motif, pour ne pas se relire lui-même dans le transcript.
-statut_sans_verification='Statut : (bloqu|question)'
+statut_sans_verification='(Status: (blocked|question)|Statut : (bloqu|question))'
 if grep -qE "$statut_sans_verification" <<<"$entree"; then exit 0; fi
 if transcript="$(json_string "$entree" agent_transcript_path)"; then
   transcript="${transcript/#\~/$HOME}"

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Affiche le niveau de risque retenu pour le diff entre un point fixe et HEAD.
 #
-#   risk.sh <point fixe> [faible|normal|eleve]     niveau déclaré, normal par défaut
+#   risk.sh <point fixe> [low|normal|high]     niveau déclaré, normal par défaut
 #
 # Le niveau retenu est le niveau déclaré, sauf si le diff touche un chemin sensible :
-# il vaut alors `eleve`. Les chemins sensibles sont la clé `sensitive_paths` de
+# il vaut alors `high`. Les chemins sensibles sont la clé `sensitive_paths` de
 # .izanagi/config.env, une liste de motifs séparés par des virgules. Un motif se
 # compare au chemin entier, et `*` couvre aussi `/`.
 #
@@ -20,10 +20,10 @@ refuse() {
   exit 2
 }
 
-[[ $# -ge 1 && $# -le 2 ]] || refuse "usage : risk.sh <point fixe> [faible|normal|eleve]"
+[[ $# -ge 1 && $# -le 2 ]] || refuse "usage : risk.sh <point fixe> [low|normal|high]"
 point=$1
 niveau="${2:-normal}"
-[[ $niveau == faible || $niveau == normal || $niveau == eleve ]] || refuse "risk.sh : niveau refusé : $niveau"
+[[ $niveau == low || $niveau == normal || $niveau == high ]] || refuse "risk.sh : niveau refusé : $niveau"
 
 racine="$(izanagi_root)" || refuse "risk.sh : pas un projet Izanagi"
 git -C "$racine" rev-parse --verify --quiet "$point^{commit}" >/dev/null ||
@@ -58,7 +58,7 @@ if [[ ${#motifs[@]} -gt 0 ]]; then
       # shellcheck disable=SC2053
       if [[ $chemin == $motif ]]; then
         echo "risk.sh : chemin sensible : $chemin" >&2
-        niveau=eleve
+        niveau=high
         break
       fi
     done

@@ -1,36 +1,38 @@
-# Contrat de vérification
+# Verification contract
 
-Lu par `init` quand il pose ou remplit `scripts/check.sh` et la CI. Le script `check-contract.sh <projet>` du plugin contrôle ce contrat sur un projet posé. Un `docs/agents/harness.md` absent est un écart (règle 8). Le script n'a rien à vérifier quand `harness.md` existe et ne déclare aucun composant.
+Read by `init` when it sets up or fills `scripts/check.sh` and the CI. The plugin's `check-contract.sh <project>` script checks this contract on a set-up project. A missing `docs/agents/harness.md` is a gap (rule 8). The script has nothing to check when `harness.md` exists and declares no component.
 
-## Ce que fait `scripts/check.sh`
+The step labels, messages and markers quoted below (`-- <name> : unitaire`, `# À ÉCRIRE`, `contrat : …`) are the ones the templates and scripts print today. They are quoted as they are.
 
-- **Arguments.** Sans argument, il vérifie tous les systèmes cibles atteignables depuis le poste. Avec `--host`, il vérifie le système courant seulement (c'est le mode du hook pre-push). Un système courant hors des cibles est sauté avec le message `<système> : hors des cibles, sauté`. Sous Windows, `--host` vérifie alors la copie WSL si `linux` est une cible. Avec `--full`, il ajoute aux couches unitaire et intégration les couches fonctionnelles des composants, puis l'entrée fonctionnelle du projet. Les options `--host` et `--full` se combinent. Avec `--clean`, il vide le cache WSL du projet. Tout autre argument fait sortir le script avec le code 2, sans rien lancer.
-- **Aucune saisie.** Le script ne pose aucune question et n'attend aucune entrée.
-- **Ordre des étapes.** Pour chaque composant : installation depuis le verrou, format en vérification (sans réécrire), lint, puis une étape par couche de test déclarée : `unitaire`, `integration`, et `fonctionnelle` seulement avec `--full`. L'entrée fonctionnelle du projet, si elle existe, passe après tous les composants, et lance `npm ci` à la racine avant sa commande quand la racine a un `package-lock.json`. Le script s'arrête au premier échec.
-- **Code de sortie.** 0 si tout passe, un autre code sinon.
-- **Verrou.** Les dépendances s'installent depuis le fichier de verrou : `npm ci`, `uv sync --locked`, `cargo ... --locked`.
+## What `scripts/check.sh` does
 
-## Secrets et dépendances
+- **Arguments.** Without an argument, it checks every target system reachable from the machine. With `--host`, it checks the current system only (the pre-push hook's mode). A current system outside the targets is skipped with the message `<système> : hors des cibles, sauté`. On Windows, `--host` then checks the WSL copy if `linux` is a target. With `--full`, it adds to the unit and integration layers the components' functional layers, then the project's functional entry. The `--host` and `--full` options combine. With `--clean`, it empties the project's WSL cache. Any other argument makes the script exit with code 2, without running anything.
+- **No input.** The script asks no question and waits for no input.
+- **Order of the steps.** For each component: install from the lock file, format in check mode (without rewriting), lint, then one step per declared test layer: `unitaire`, `integration`, and `fonctionnelle` only with `--full`. The project's functional entry, if it exists, runs after all components, and runs `npm ci` at the root before its command when the root has a `package-lock.json`. The script stops at the first failure.
+- **Exit code.** 0 if everything passes, another code otherwise.
+- **Lock file.** Dependencies are installed from the lock file: `npm ci`, `uv sync --locked`, `cargo ... --locked`.
 
-`check.sh` cherche des secrets avant de vérifier les composants, avec la fonction `verifier_secrets` du gabarit. Elle lance `gitleaks git --redact` sur les commits de la branche absents de la branche principale, avec la configuration `.gitleaks.toml` du projet. Elle prend la plage `<branche>..HEAD`, sinon `origin/<branche>..HEAD`, sinon tout l'historique. Elle ne dépend d'aucune pile : une pile sans gabarit la garde telle quelle. Hors d'un dépôt git, comme dans la copie WSL, elle annonce qu'elle saute l'étape. Sans `gitleaks`, elle échoue et renvoie à `/izanagi:doctor`.
+## Secrets and dependencies
 
-L'audit des dépendances tourne dans la CI, pas dans `check.sh` : il a besoin du réseau, et une faille publiée après coup bloquerait sinon le push d'un changement sans rapport. Le job `audit` de `ci.yml` le lance sur chaque PR, et `securite.yml` le relance chaque semaine avec `gitleaks` sur tout l'historique. Une faille de gravité haute ou critique fait échouer le job (`cargo audit` avec `severity_threshold`, `npm audit --audit-level=high`). `pip-audit` ne filtre pas par gravité : pour Python, toute faille connue fait échouer le job. Les actions de la CI sont épinglées par SHA, et `.github/dependabot.yml` propose leurs mises à jour.
+`check.sh` looks for secrets before checking the components, with the template's `verifier_secrets` function. It runs `gitleaks git --redact` on the branch's commits that are not on the main branch, with the project's `.gitleaks.toml` configuration. It takes the range `<branch>..HEAD`, otherwise `origin/<branch>..HEAD`, otherwise the whole history. It depends on no stack: a stack without a template keeps it as is. Outside a git repository, as in the WSL copy, it says it skips the step. Without `gitleaks`, it fails and points to `/izanagi:doctor`.
+
+The dependency audit runs in the CI, not in `check.sh`: it needs the network, and a vulnerability published later would otherwise block the push of an unrelated change. The `audit` job of `ci.yml` runs it on each PR, and `securite.yml` runs it again every week with `gitleaks` on the whole history. A high or critical vulnerability makes the job fail (`cargo audit` with `severity_threshold`, `npm audit --audit-level=high`). `pip-audit` does not filter by severity: for Python, any known vulnerability makes the job fail. The CI actions are pinned by SHA, and `.github/dependabot.yml` proposes their updates.
 
 ## WSL
 
-Sous Windows, quand `linux` est un système cible, `check.sh` copie l'arbre de travail dans WSL, dans `~/.cache/<projet_dossier>-wsl`, puis y lance `check.sh --host`. La copie prend les fichiers suivis et les fichiers non suivis qui ne sont pas ignorés. Elle retire les fichiers disparus depuis la copie précédente. `node_modules`, `.venv` et `target` restent dans le cache d'une vérification à l'autre. Cette règle vaut pour toutes les piles.
+On Windows, when `linux` is a target system, `check.sh` copies the working tree into WSL, in `~/.cache/<projet_dossier>-wsl`, then runs `check.sh --host` there. The copy takes the tracked files and the untracked files that are not ignored. It removes the files that disappeared since the previous copy. `node_modules`, `.venv` and `target` stay in the cache from one verification to the next. This rule applies to every stack.
 
 ## CI
 
-Le fichier `.github/workflows/ci.yml` lance `bash scripts/check.sh --host --full` dans une matrice `os: [...]` qui a un job par système cible : `ubuntu-latest` pour `linux`, `windows-latest` pour `windows`, `macos-latest` pour `macos`. Il ne recopie aucune commande de vérification. Chaque pile ajoute seulement ses étapes d'installation (toolchain Rust, `setup-node`, `setup-uv`). Pour TypeScript, `setup-node` n'active pas le cache npm, car il échoue quand le fichier de verrou n'est pas à la racine.
+The `.github/workflows/ci.yml` file runs `bash scripts/check.sh --host --full` in an `os: [...]` matrix with one job per target system: `ubuntu-latest` for `linux`, `windows-latest` for `windows`, `macos-latest` for `macos`. It copies no verification command. Each stack only adds its install steps (Rust toolchain, `setup-node`, `setup-uv`). For TypeScript, `setup-node` does not enable the npm cache, because it fails when the lock file is not at the root.
 
-Avec `browser=yes`, le job `check` installe les navigateurs Playwright sur `ubuntu-latest` seulement, dans le dossier de chaque composant TypeScript qui a une couche fonctionnelle, et à la racine quand la commande de l'entrée fonctionnelle du projet emploie Playwright. Il passe `IZANAGI_NAVIGATEUR=non` aux autres systèmes. Les étapes fonctionnelles de ces composants et de l'entrée du projet affichent `-- <nom> : fonctionnelle : navigateur absent de ce système, sauté` et rendent 0.
+With `browser=yes`, the `check` job installs the Playwright browsers on `ubuntu-latest` only, in the folder of each TypeScript component that has a functional layer, and at the root when the command of the project's functional entry uses Playwright. It passes `IZANAGI_NAVIGATEUR=non` to the other systems. The functional steps of these components and of the project entry print `-- <nom> : fonctionnelle : navigateur absent de ce système, sauté` and return 0.
 
-Le job `couverture` tourne sur `ubuntu-latest` et lance `IZANAGI_COUVERTURE=1 bash scripts/check.sh --host --full`. Avec cette variable, les étapes de test mesurent la couverture (`cargo llvm-cov`, Vitest avec `--coverage`, `pytest-cov`), et `check.sh` écrit à la fin le résumé de chaque composant, aussi dans `$GITHUB_STEP_SUMMARY`. Le job a `continue-on-error: true`. Il n'a pas de seuil et ne fait jamais échouer la PR. Une pile sans gabarit n'a pas de mesure, et son résumé le dit.
+The `couverture` job runs on `ubuntu-latest` and runs `IZANAGI_COUVERTURE=1 bash scripts/check.sh --host --full`. With this variable, the test steps measure coverage (`cargo llvm-cov`, Vitest with `--coverage`, `pytest-cov`), and `check.sh` writes at the end the summary of each component, also into `$GITHUB_STEP_SUMMARY`. The job has `continue-on-error: true`. It has no threshold and never makes the PR fail. A stack without a template has no measurement, and its summary says so.
 
-## Forme d'une section de composant
+## Shape of a component section
 
-Chaque composant a une section dans `check.sh`, tirée du fragment de sa pile, et une fonction `verifier_<id>_fonctionnelle` à part si la couche fonctionnelle est déclarée. Voici celles de Rust, avec les couches unitaire, intégration et fonctionnelle :
+Each component has a section in `check.sh`, taken from its stack's fragment, and a separate `verifier_<id>_fonctionnelle` function if the functional layer is declared. Here are Rust's, with the unit, integration and functional layers:
 
 ```bash
 # --- composant <nom> (<pile>) ---
@@ -42,9 +44,9 @@ verifier_<id>() {
     echo "-- <nom> : clippy"
     cargo clippy --workspace --all-targets --locked -q -- -D warnings
     echo "-- <nom> : unitaire"
-    <commandes de la couche unitaire>
+    <commands of the unit layer>
     echo "-- <nom> : integration"
-    <commandes de la couche intégration>
+    <commands of the integration layer>
   )
 }
 
@@ -52,40 +54,40 @@ verifier_<id>_fonctionnelle() {
   (
     cd "<chemin>"
     echo "-- <nom> : fonctionnelle"
-    <commandes de la couche fonctionnelle>
+    <commands of the functional layer>
   )
 }
 ```
 
-Les étapes de test viennent des fragments `test-<couche>.sh` de la pile, placés à l'endroit de `{{etapes}}`. Seules les couches `unitaire` et `integration` entrent dans la section. Les fonctions `verifier_<id>_fonctionnelle` et `verifier_projet_fonctionnelle` ne tournent qu'avec `--full`.
+The test steps come from the stack's `test-<layer>.sh` fragments, placed where `{{etapes}}` stands. Only the `unitaire` and `integration` layers enter the section. The `verifier_<id>_fonctionnelle` and `verifier_projet_fonctionnelle` functions only run with `--full`.
 
-Le contrôle cherche le marqueur `# --- composant <nom> (`. Le sous-shell `( ... )` isole le `cd`. Chaque étape annonce `-- <nom> : <étape>`, avec les noms de couche sans accent : `unitaire`, `integration`, `fonctionnelle`. Les sections TypeScript et Python ajoutent une étape `installation` avant le format.
+The check looks for the marker `# --- composant <nom> (`. The `( ... )` subshell isolates the `cd`. Each step announces `-- <nom> : <step>`, with the layer names without accents: `unitaire`, `integration`, `fonctionnelle`. The TypeScript and Python sections add an `installation` step before the format.
 
-## Règles du contrôle
+## Rules of the check
 
-`check-contract.sh` applique ces treize règles et affiche `contrat : <fichier> : <règle enfreinte>` par écart.
+`check-contract.sh` applies these thirteen rules and prints `contrat : <file> : <broken rule>` per gap.
 
-1. `scripts/check.sh` existe, est exécutable et passe `bash -n`.
-2. `check.sh --inconnu` sort avec le code 2 sans rien lancer. Cette règle ne court que si `check.sh` a un cas `--host`. Elle tourne sous `timeout`, avec un délai de 20 s (variable `IZANAGI_CONTRAT_DELAI`).
-3. `check.sh` gère `--host` et `--clean`.
-4. Aucun `À ÉCRIRE` ne reste dans `check.sh`, `ci.yml`, `securite.yml` ni `dev.sh`.
-5. Chaque composant de `harness.md` a sa section `# --- composant <nom> (`.
-6. Aucune installation sans verrou : ni `npm install`, ni `pip install`, ni `uv sync` sans `--locked`, ni `cargo build`, `test` ou `clippy` sans `--locked`.
-7. Le job `check` de la CI lance `bash scripts/check.sh --host --full`, sur une ligne à lui (après `run:` ou dans un bloc `run: |`), et sa ligne `os: [...]` correspond aux systèmes de `harness.md`.
-8. `docs/agents/harness.md` existe.
-9. `check.sh` lance la recherche de secrets (`gitleaks git`).
-10. Chaque ligne `- couche : <composant> | <couche> | …` de `harness.md` a son étape `-- <composant> : <couche>` dans `check.sh`, et la ligne `projet` demande `-- projet : fonctionnelle`. Un `harness.md` qui a des composants et aucune ligne `- couche :` est un écart.
-11. `check.sh` gère `--full`.
-12. Un projet qui a des composants a `.github/workflows/release.yml`, car chaque tag donne une release. Si la ligne `- **Déploiement** :` de `harness.md` porte une commande (`à préciser.` n'en est pas une), `.github/workflows/deploiement.yml` existe aussi. Dans ces deux fichiers, chaque ligne `uses:` désigne un SHA de 40 caractères (les actions locales `./…` n'en ont pas besoin, une image `docker://` s'épingle par `@sha256:`), et chaque job déclare ses `permissions:`.
-13. `ci.yml` a un job `analyse` qui lance `semgrep scan`.
+1. `scripts/check.sh` exists, is executable and passes `bash -n`.
+2. `check.sh --inconnu` exits with code 2 without running anything. This rule only runs if `check.sh` has a `--host` case. It runs under `timeout`, with a 20 s delay (variable `IZANAGI_CONTRAT_DELAI`).
+3. `check.sh` handles `--host` and `--clean`.
+4. No `À ÉCRIRE` remains in `check.sh`, `ci.yml`, `securite.yml` or `dev.sh`.
+5. Each component of `harness.md` has its section `# --- composant <nom> (`.
+6. No install without a lock file: no `npm install`, no `pip install`, no `uv sync` without `--locked`, no `cargo build`, `test` or `clippy` without `--locked`.
+7. The CI's `check` job runs `bash scripts/check.sh --host --full`, on a line of its own (after `run:` or in a `run: |` block), and its `os: [...]` line matches the systems of `harness.md`.
+8. `docs/agents/harness.md` exists.
+9. `check.sh` runs the secret search (`gitleaks git`).
+10. Each line `- couche : <component> | <layer> | …` of `harness.md` has its step `-- <component> : <layer>` in `check.sh`, and the `projet` line calls for `-- projet : fonctionnelle`. A `harness.md` that has components and no `- couche :` line is a gap.
+11. `check.sh` handles `--full`.
+12. A project with components has `.github/workflows/release.yml`, because each tag gives a release. If the `- **Déploiement** :` line of `harness.md` carries a command (`à préciser.` is not one), `.github/workflows/deploiement.yml` exists too. In these two files, each `uses:` line names a 40-character SHA (local actions `./…` do not need one, a `docker://` image is pinned by `@sha256:`), and each job declares its `permissions:`.
+13. `ci.yml` has an `analyse` job that runs `semgrep scan`.
 
-## Remplir une section `# À ÉCRIRE`
+## Filling a `# À ÉCRIRE` section
 
-Une pile sans gabarit reçoit une section vide, marquée `# À ÉCRIRE : <composant> (<pile>), format, lint, tests`, une étape de CI marquée `# À ÉCRIRE : installation de <pile>`, et une étape d'audit marquée `# À ÉCRIRE : audit des dépendances de <composant> (<pile>)` dans `ci.yml` et `securite.yml`. Pour chacune :
+A stack without a template gets an empty section, marked `# À ÉCRIRE : <component> (<stack>), format, lint, tests`, a CI step marked `# À ÉCRIRE : installation de <stack>`, and an audit step marked `# À ÉCRIRE : audit des dépendances de <component> (<stack>)` in `ci.yml` and `securite.yml`. For each:
 
-1. Cherche dans la documentation officielle de la pile les commandes de format (en mode vérification, sans réécriture), de lint et de test. Cherche aussi la commande d'installation depuis le verrou et l'option qui l'impose (`--locked`, `--frozen`, `ci`).
-2. Si la pile n'a pas de formateur ou de linter officiel, prends l'outil que sa communauté tient pour standard et dis-le à l'utilisateur.
-3. Remplace la ligne `# À ÉCRIRE` de `check.sh` par les étapes, dans l'ordre installation, format, lint, tests, avec un `echo "-- <nom> : <étape>"` avant chacune. Garde le sous-shell et le `cd`.
-4. Remplace celle de `ci.yml` par l'action officielle qui installe la toolchain, épinglée par le SHA de son étiquette, avec l'étiquette en commentaire (`uses: <action>@<SHA> # v1.2.3`). Lis le SHA avec `gh api repos/<propriétaire>/<action>/commits/<étiquette> --jq .sha`.
-5. Remplace les deux lignes d'audit par l'outil d'audit officiel de la pile, lancé dans le dossier du composant (`working-directory`). Il échoue sur une faille de gravité haute ou critique et signale les autres, si l'outil sait filtrer par gravité. Sinon, il échoue sur toute faille connue, et dis-le à l'utilisateur.
-6. Lance `bash "${CLAUDE_PLUGIN_ROOT}/scripts/check-contract.sh" <racine du projet>`, puis `bash scripts/check.sh --host`. Corrige jusqu'à ce que les deux passent.
+1. Look in the stack's official documentation for the format commands (in check mode, without rewriting), lint and test commands. Also look for the install command from the lock file and the option that enforces it (`--locked`, `--frozen`, `ci`).
+2. If the stack has no official formatter or linter, take the tool its community holds as standard and tell the user.
+3. Replace the `# À ÉCRIRE` line of `check.sh` with the steps, in the order install, format, lint, tests, with an `echo "-- <name> : <step>"` before each. Keep the subshell and the `cd`.
+4. Replace the one in `ci.yml` with the official action that installs the toolchain, pinned by the SHA of its tag, with the tag as a comment (`uses: <action>@<SHA> # v1.2.3`). Read the SHA with `gh api repos/<owner>/<action>/commits/<tag> --jq .sha`.
+5. Replace the two audit lines with the stack's official audit tool, run in the component's folder (`working-directory`). It fails on a high or critical vulnerability and reports the others, if the tool can filter by severity. Otherwise, it fails on any known vulnerability, and tell the user.
+6. Run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/check-contract.sh" <project root>`, then `bash scripts/check.sh --host`. Fix until both pass.

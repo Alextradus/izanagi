@@ -1,66 +1,68 @@
 ---
 name: domain-modeling
-description: Construire et préciser le vocabulaire du domaine d'un projet pendant un cadrage. Tient `CONTEXT.md` à jour terme par terme et reporte les décisions dans la spec.
+description: Build and sharpen a project's domain vocabulary during a framing. Keeps `CONTEXT.md` up to date term by term and carries the decisions into the spec.
 user-invocable: false
 ---
 
 # Domain modeling
 
-Tu construis le modèle du domaine pendant que l'utilisateur et toi cadrez un travail. Ce skill sert quand le modèle change : tu contestes un terme, tu inventes un cas limite, et tu écris le glossaire et les décisions au moment où ils se fixent. Lire `CONTEXT.md` pour employer le bon vocabulaire ne demande pas ce skill.
+You build the domain model while the user and you frame a piece of work. This skill is for when the model changes: you challenge a term, you invent an edge case, and you write the glossary and the decisions as they settle. Reading `CONTEXT.md` to use the right vocabulary does not need this skill.
 
-## Fichiers
+**Language.** Write `CONTEXT.md`, the decisions and your questions in the language of the `language` key of `.izanagi/config.env`, `en` when the key is missing.
 
-Le projet a un seul contexte et deux fichiers :
+## Files
 
-- `CONTEXT.md` à la racine est le glossaire.
-- La spec, au chemin de la clé `spec` de `.izanagi/config.env`, reçoit les décisions.
+The project has a single context and two files:
 
-Le projet n'a pas de `docs/adr/`. `docs/agents/domain.md` décrit cette disposition pour les autres skills.
+- `CONTEXT.md` at the root is the glossary.
+- The spec, at the path of the `spec` key of `.izanagi/config.env`, receives the decisions.
 
-Crée `CONTEXT.md` quand le premier terme est tranché, pas avant.
+The project has no `docs/adr/`. `docs/agents/domain.md` describes this layout for the other skills.
 
-## Pendant l'entretien
+Create `CONTEXT.md` when the first term is settled, not before.
 
-**Confronte au glossaire.** Quand l'utilisateur emploie un terme dans un sens que `CONTEXT.md` contredit, dis-le tout de suite : « Le glossaire définit l'annulation comme X, et tu sembles vouloir dire Y. Lequel des deux ? »
+## During the interview
 
-**Précise un terme flou.** Quand un terme est vague ou porte deux sens, propose un terme canonique : « Quand tu dis compte, tu parles du Client ou de l'Utilisateur ? Ce sont deux notions. »
+**Check against the glossary.** When the user uses a term in a sense that `CONTEXT.md` contradicts, say so at once: "The glossary defines cancellation as X, and you seem to mean Y. Which one?"
 
-**Éprouve par des scénarios.** Quand vous discutez des relations entre deux notions, invente des scénarios précis qui visent les cas limites et obligent à dire où passe la frontière entre elles.
+**Sharpen a fuzzy term.** When a term is vague or carries two senses, propose a canonical term: "When you say account, do you mean the Customer or the User? They are two notions."
 
-**Recoupe avec le code.** Quand l'utilisateur affirme un comportement, vérifie que le code dit la même chose. En cas de contradiction, montre-la : « Le code annule une Commande entière, et tu viens de dire qu'une annulation partielle existe. Lequel a raison ? »
+**Test with scenarios.** When you discuss the relations between two notions, invent precise scenarios that aim at the edge cases and force you to say where the boundary between them lies.
 
-## Écrire le glossaire
+**Cross-check with the code.** When the user states a behaviour, check that the code says the same. If it contradicts, show it: "The code cancels a whole Order, and you just said a partial cancellation exists. Which is right?"
 
-Dès qu'un terme est tranché, écris-le dans `CONTEXT.md`. Ne garde pas les termes pour la fin.
+## Writing the glossary
 
-`CONTEXT.md` a cette forme :
+As soon as a term is settled, write it in `CONTEXT.md`. Do not keep terms for the end.
+
+`CONTEXT.md` has this shape (headings in the project's language):
 
 ```md
-# {Nom du contexte}
+# {Context name}
 
-{Une ou deux phrases : ce qu'est ce contexte et pourquoi il existe.}
+{One or two sentences: what this context is and why it exists.}
 
-## Langage
+## Language
 
-**Commande** :
-{Une ou deux phrases qui définissent le terme.}
-_À éviter_ : achat, transaction
+**Order**:
+{One or two sentences that define the term.}
+_Avoid_: purchase, transaction
 
-**Facture** :
-Demande de paiement envoyée à un client après la livraison.
-_À éviter_ : note, demande de paiement
+**Invoice**:
+A payment request sent to a customer after delivery.
+_Avoid_: bill, payment request
 ```
 
-Ses règles :
+Its rules:
 
-- **Choisis.** Quand plusieurs mots désignent la même notion, garde le meilleur et liste les autres sous `_À éviter_`.
-- **Définis court.** Deux phrases au plus. La définition dit ce que la notion est pour l'utilisateur, pas ce qu'elle fait dans le code.
-- **Seulement les termes du projet.** Une notion générale de programmation (délai d'attente, type d'erreur, utilitaire) n'entre pas, même si le projet s'en sert partout.
-- **Aucun détail d'implémentation.** `CONTEXT.md` est un glossaire. Il ne sert ni de spec, ni de brouillon, ni de journal des décisions.
-- **Groupe les termes** sous des sous-titres quand des familles apparaissent. Une liste plate convient tant que les termes forment un seul ensemble.
+- **Choose.** When several words name the same notion, keep the best and list the others under `_Avoid_`.
+- **Define briefly.** Two sentences at most. The definition says what the notion is for the user, not what it does in the code.
+- **Only the project's terms.** A general programming notion (timeout, error type, utility) does not go in, even if the project uses it everywhere.
+- **No implementation detail.** `CONTEXT.md` is a glossary. It is neither a spec, a draft nor a decision log.
+- **Group the terms** under subheadings when families appear. A flat list is fine as long as the terms form a single set.
 
-## Écrire une décision
+## Writing a decision
 
-Une décision tranchée va au lieu que nomme la clé `decisions` de `.izanagi/config.env`, avec sa date, puis dans la section de la spec qu'elle touche. Écris la décision elle-même et sa raison en une phrase quand elle n'est pas évidente.
+A settled decision goes to the place named by the `decisions` key of `.izanagi/config.env`, with its date, then into the section of the spec it touches. Write the decision itself and its reason in one sentence when it is not obvious.
 
-Quand une décision est à la fois difficile à défaire, surprenante pour un lecteur futur et issue d'un vrai arbitrage entre plusieurs options, écris aussi les options écartées et pourquoi. Si le projet a un vault, cette décision y reçoit sa note (`docs/agents/vault.md`).
+When a decision is at once hard to undo, surprising to a future reader and the result of a real trade-off between several options, also write the options set aside and why. If the project has a vault, this decision gets its note there (`docs/agents/vault.md`).

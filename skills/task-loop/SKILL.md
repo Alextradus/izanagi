@@ -1,159 +1,161 @@
 ---
 name: task-loop
-description: Exécuter les tâches d'une tranche d'un plan Izanagi, une par une, avec un implémenteur neuf par tâche, une revue après chaque tâche et un journal qui permet de reprendre. Lancé par la phase tranches d'un jalon.
+description: Run the tasks of a slice of an Izanagi plan, one by one, with a fresh implementer per task, a review after each task and a journal that allows resuming. Started by the slices phase of a milestone.
 user-invocable: false
 ---
 
 # Task loop
 
-Tu exécutes les tâches d'une tranche. Pour chaque tâche, tu lances un sous-agent implémenteur neuf, tu fais relire son diff, tu fais corriger, puis tu notes la tâche au journal. Tu coordonnes : tu n'écris pas le code toi-même et tu ne corriges pas un constat toi-même, pour garder ton contexte pour la coordination et pour que chaque correction passe par une revue.
+You run the tasks of a slice. For each task, you start a fresh implementer subagent, have its diff reviewed, have it fixed, then note the task in the journal. You coordinate: you do not write the code yourself and you do not fix a finding yourself, to keep your context for coordination and so that each fix goes through a review.
 
-Un sous-agent ne reçoit jamais l'historique de ta session. Tu lui construis ce dont il a besoin : sa tâche, les interfaces qu'elle touche et les contraintes globales.
+A subagent never receives your session's history. You build what it needs: its task, the interfaces it touches and the global constraints.
 
-`/izanagi:milestone` te donne le plan, le numéro de la tranche et sa branche. Lis `.izanagi/config.env` : la clé `verification` donne la vérification, la clé `spec` le chemin de la spec.
+`/izanagi:milestone` gives you the plan, the slice number and its branch. Read `.izanagi/config.env`: the `verification` key gives the verification, the `spec` key the path of the spec.
 
-## Sans pause
+**Language.** Write the briefs, the journal lines and the commit messages in the language of the `language` key of `.izanagi/config.env`, `en` when the key is missing. The line prefixes below (`Task N: done`, `Decision:`, `Correction:`) keep their English form, so that a resume and the retrospective find them.
 
-Exécute toutes les tâches de la tranche sans demander à l'utilisateur s'il faut continuer. Entre deux appels d'outil, écris une ligne au plus. Le journal garde la trace.
+## Without pausing
 
-Un conflit, une ambiguïté ou un défaut du plan ne t'arrête pas. Tranche-le : la spec fait foi, le plan en découle, et ton jugement règle ce que ni l'un ni l'autre ne dit. Note chaque décision au journal sous la forme `Décision : <ce que tu as décidé>, parce que <raison>. Si c'est faux : <ce que ça coûte>.`
+Run all the tasks of the slice without asking the user whether to continue. Between two tool calls, write one line at most. The journal keeps the trace.
 
-**Corrections.** Quand l'utilisateur corrige une consigne, reprend un travail ou rappelle une règle, ajoute au journal une ligne `Correction : <ce qu'il a repris, en une phrase>`, et commite-la avec la prochaine ligne du journal. La rétrospective du jalon lit ces lignes pour en tirer des règles.
+A conflict, an ambiguity or a defect of the plan does not stop you. Settle it: the spec is authoritative, the plan derives from it, and your judgment settles what neither says. Note each decision in the journal as `Decision: <what you decided>, because <reason>. If wrong: <what it costs>.`
 
-Quatre cas t'arrêtent, et eux seuls. Pose alors la question à l'utilisateur :
+**Corrections.** When the user corrects an instruction, takes back a piece of work or recalls a rule, add a line `Correction: <what they took back, in one sentence>` to the journal, and commit it with the next journal line. The milestone retrospective reads these lines to draw rules from them.
 
-- une opération irréversible ou destructrice ;
-- une action qui touche à la sécurité ;
-- un effet hors de la branche de la tranche (une fusion, un push sur une branche partagée, une publication) ;
-- un plan si défaillant que chaque suite possible est une supposition.
+Four cases stop you, and only them. Then ask the user:
+
+- an irreversible or destructive operation;
+- an action that touches security;
+- an effect outside the slice branch (a merge, a push to a shared branch, a publication);
+- a plan so faulty that every possible next step is a guess.
 
 ## Journal
 
-La mémoire de la conversation ne survit pas à une compaction. Le journal dit où tu en es, et les commits qu'il cite existent dans git même quand tu ne te souviens plus de les avoir créés. Après une compaction, crois le journal et `git log` plutôt que ton souvenir.
+The conversation's memory does not survive a compaction. The journal says where you are, and the commits it cites exist in git even when you no longer remember creating them. After a compaction, trust the journal and `git log` rather than your memory.
 
-- Le journal est `.izanagi/journal/<nom du plan sans extension>.md`. Il est versionné sur la branche du jalon : tu le commites à la clôture de chaque tâche.
-- Le **dossier du plan** est `.izanagi/journal/<nom du plan sans extension>/`. Il reçoit les briefs, les rapports et les diffs de ce plan. Git l'ignore (`.izanagi/.gitignore`).
-- La première ligne du journal l'identifie : `# Journal, plan : <chemin du plan>`.
-- **Reprise.** Si le journal existe et que sa première ligne nomme ton plan, une tâche qui a une ligne `Tâche N : terminée` est finie : ne la relance pas, et reprends à la première tâche sans cette ligne. Une tâche dont la dernière ligne est un tour de correction reprend au tour suivant.
-- **Journal d'avant la 0.3.** `/izanagi:upgrade` l'a déplacé de `.superpowers/sdd/` vers `.izanagi/journal/`. Reprends-le même si sa première ligne n'a pas la forme ci-dessus. Ses lignes `Task N: complete` valent `Tâche N : terminée`.
+- The journal is `.izanagi/journal/<plan name without extension>.md`. It is versioned on the milestone branch: you commit it when you close each task.
+- The **plan folder** is `.izanagi/journal/<plan name without extension>/`. It receives the briefs, the reports and the diffs of this plan. Git ignores it (`.izanagi/.gitignore`).
+- The first line of the journal identifies it: `# Journal, plan: <plan path>`.
+- **Resume.** If the journal exists and its first line names your plan, a task that has a `Task N: done` line is finished: do not run it again, and resume at the first task without that line. A task whose last line is a fix round resumes at the next round. A journal written before 0.10 uses `# Journal, plan : <path>` and `Tâche N : terminée`, which mean the same.
+- **Journal from before 0.3.** `/izanagi:upgrade` moved it from `.superpowers/sdd/` to `.izanagi/journal/`. Resume it even if its first line does not have the shape above. Its `Task N: complete` lines mean `Task N: done`.
 
-## Avant la première tâche
+## Before the first task
 
-Lis le plan une fois : son en-tête, ses coutures, ses contraintes globales, ses points de revue et les tâches de la tranche. Lis les sections de la spec que le plan cite.
+Read the plan once: its header, its seams, its global constraints, its review points and the tasks of the slice. Read the sections of the spec the plan cites.
 
-Cherche ensuite les conflits dans les tâches de la tranche, et écris au journal ce que tu as contrôlé :
+Then look for conflicts in the slice's tasks, and write in the journal what you checked:
 
-- une ligne par paire de tâches qui partagent un fichier ou une interface : ce que l'une produit, ce que l'autre consomme, et ce que tu constates ;
-- une ligne par tâche : ses tests concordent-ils avec le code qu'elle demande, et les fichiers qu'elle crée avec ceux qu'elle touche ensuite.
+- one line per pair of tasks that share a file or an interface: what one produces, what the other consumes, and what you see;
+- one line per task: do its tests match the code it asks for, and the files it creates match those it touches later.
 
-Tranche chaque conflit trouvé, note la décision à côté de sa ligne, puis lance la première tâche.
+Settle each conflict found, note the decision next to its line, then start the first task.
 
-## La boucle
+## The loop
 
-Lance une seule tâche à la fois, parce que deux implémenteurs en parallèle modifient les mêmes fichiers.
+Start a single task at a time, because two implementers in parallel change the same files.
 
-Quand le plan aligne plusieurs tâches qui sont chacune une petite modification du même genre (la même correction d'une ligne répétée dans plusieurs fichiers), confie-les à un seul implémenteur dans un seul brief, et fais relire leur diff en une fois.
+When the plan lines up several tasks that are each a small change of the same kind (the same one-line fix repeated in several files), give them to a single implementer in a single brief, and have their diff reviewed at once.
 
-### 1. Lancer l'implémenteur
+### 1. Start the implementer
 
-Note `BASE` (`git rev-parse HEAD`) avant de lancer : le diff de la revue en part.
+Note `BASE` (`git rev-parse HEAD`) before starting: the review's diff starts from it.
 
-Écris le brief dans `<dossier du plan>/tache-N.md`. Il contient, dans cet ordre :
+Write the brief in `<plan folder>/task-N.md`. It contains, in this order:
 
-1. une ligne qui situe la tâche dans la tranche ;
-2. l'en-tête du plan : but, architecture, coutures, contraintes globales ;
-3. le texte de la tâche, recopié tel quel, du titre `### Tâche N` au titre suivant ;
-4. les sections de la spec que la tâche cite, recopiées ;
-5. les interfaces et les décisions des tâches précédentes que le texte de la tâche ne peut pas connaître, et ta réponse à toute ambiguïté que tu as vue ;
-6. si une tâche précédente a laissé au journal un constat dans la zone que celle-ci touche, ce constat ;
-7. le chemin absolu de `${CLAUDE_PLUGIN_ROOT}/references/langages/index.md`, d'où l'implémenteur tire les règles des langages qu'il touche.
+1. one line that places the task in the slice;
+2. the plan's header: goal, architecture, seams, global constraints;
+3. the text of the task, copied as is, from the `### Task N` heading (`### Tâche N` in a plan from before 0.10) to the next heading;
+4. the sections of the spec the task cites, copied;
+5. the interfaces and decisions of earlier tasks that the task's text cannot know, and your answer to any ambiguity you saw;
+6. if an earlier task left in the journal a finding in the area this one touches, that finding;
+7. the absolute path of `${CLAUDE_PLUGIN_ROOT}/references/languages/index.md`, from which the implementer draws the rules of the languages it touches.
 
-**Scénario d'acceptation.** Pour la première tâche d'une tranche dont le plan porte `**Acceptation :**`, le brief demande de commencer par ce scénario. L'implémenteur l'écrit à la couche fonctionnelle, lance la vérification complète (`<verification> --full`) pour montrer qu'il échoue, et le commite (`test: scénario d'acceptation`) avant toute autre chose. Le skill `tdd` décrit cette double boucle, à la section « Double boucle ».
+**Acceptance scenario.** For the first task of a slice whose plan carries `**Acceptance:**` (`**Acceptation :**` before 0.10), the brief asks to start with that scenario. The implementer writes it at the functional layer, runs the full verification (`<verification> --full`) to show it fails, and commits it (`test: acceptance scenario`) before anything else. The `tdd` skill describes this double loop, in its "Double loop" section.
 
-Les valeurs exactes (nombres, chaînes, signatures, cas de test) viennent du plan et de la spec, recopiées sans reformulation. Le brief ne contient pas le récit des tâches précédentes.
+The exact values (numbers, strings, signatures, test cases) come from the plan and the spec, copied without rewording. The brief does not contain the story of earlier tasks.
 
-Lance le sous-agent `izanagi:implementer` avec deux chemins : celui du brief (« Lis ce fichier d'abord, il contient tes exigences. ») et celui où il écrit son rapport, `<dossier du plan>/tache-N.rapport.md`. Garde son identifiant, les tours de correction le relancent.
+Start the `izanagi:implementer` subagent with two paths: the brief's ("Read this file first, it holds your requirements.") and the one where it writes its report, `<plan folder>/task-N.report.md`. Keep its identifier, the fix rounds start it again.
 
-### 2. Traiter le rapport
+### 2. Handle the report
 
-Le statut est la première ligne du rapport, écrite `Statut : …`. Un hook du plugin a déjà relancé la vérification à l'arrêt de l'implémenteur, sauf pour un statut « bloqué » ou « question ».
+The status is the first line of the report, written `Status: …` (`Statut : …` from an implementer before 0.10). A plugin hook has already run the verification again when the implementer stopped, except for a "blocked" or "question" status.
 
-- **Fait** : passe à la revue.
-- **Fait avec réserves** : lis les réserves. Si elles portent sur la justesse ou le périmètre, traite-les avant la revue. Si ce sont des remarques (« ce fichier grossit »), note-les au journal et passe à la revue.
-- **Question** : réponds complètement, ajoute le contexte qui manquait et relance.
-- **Bloqué** : trouve ce qui doit changer avant de relancer. S'il manque du contexte, donne-le. Si la tâche est trop grosse, coupe-la. Si le plan est faux, tranche la correction, note-la au journal et porte-la dans le brief. Si un test casse sans cause évidente, lance le sous-agent `izanagi:diagnostician`, puis relance l'implémenteur avec la cause trouvée.
+- **Done**: go to the review.
+- **Done with concerns**: read the concerns. If they are about correctness or scope, handle them before the review. If they are remarks ("this file is growing"), note them in the journal and go to the review.
+- **Question**: answer fully, add the missing context and start it again.
+- **Blocked**: find what must change before starting again. If context is missing, give it. If the task is too big, split it. If the plan is wrong, settle the fix, note it in the journal and carry it into the brief. If a test breaks with no obvious cause, start the `izanagi:diagnostician` subagent, then start the implementer again with the cause found.
 
-Ne relance jamais un implémenteur bloqué sans rien changer.
+Never start a blocked implementer again without changing anything.
 
-Une régression ou une lenteur que tu constates pendant la tranche, même sans rapport « bloqué », passe aussi par `izanagi:diagnostician`.
+A regression or a slowdown you see during the slice, even without a "blocked" report, also goes through `izanagi:diagnostician`.
 
-Un rebase ou une fusion en conflit pendant la tranche passe par `izanagi:merge-conflicts`.
+A rebase or a merge in conflict during the slice goes through `izanagi:merge-conflicts`.
 
-### 3. Relire la tâche
+### 3. Review the task
 
-Chaque tâche est relue, sans exception. La relecture que l'implémenteur fait de son propre diff ne la remplace pas.
+Each task is reviewed, without exception. The implementer's own reading of its diff does not replace it.
 
-Écris le diff dans un fichier : `git diff BASE..HEAD > <dossier du plan>/tache-N.diff`. Prends toujours `BASE`, jamais `HEAD~1`, qui perd tous les commits d'une tâche sauf le dernier.
+Write the diff to a file: `git diff BASE..HEAD > <plan folder>/task-N.diff`. Always take `BASE`, never `HEAD~1`, which loses all the commits of a task but the last.
 
-Lance le sous-agent `izanagi:reviewer-spec` avec :
+Start the `izanagi:reviewer-spec` subagent with:
 
-- le chemin du diff ;
-- le chemin du brief, qui est son axe Spec ;
-- le chemin du rapport de l'implémenteur, qui porte la preuve des tests ;
-- le chemin absolu de `${CLAUDE_PLUGIN_ROOT}/references/finding.md`.
+- the path of the diff;
+- the path of the brief, which is its Spec axis;
+- the path of the implementer's report, which carries the test evidence;
+- the absolute path of `${CLAUDE_PLUGIN_ROOT}/references/finding.md`.
 
-Le relecteur Standards ne passe pas ici. Il relit la tranche entière, dans `izanagi:review`.
+The Standards reviewer does not come in here. It reviews the whole slice, in `izanagi:review`.
 
-Ne juge pas d'avance à la place du relecteur. N'écris jamais dans son brief qu'il doit ignorer un point ou le tenir pour mineur. Si tu penses qu'un constat sera faux, laisse-le le lever et traite-le ensuite. Ne lui demande pas de relancer les tests, puisqu'il lit leur sortie dans le rapport de l'implémenteur.
+Do not judge in advance in the reviewer's place. Never write in its brief that it must ignore a point or treat it as minor. If you think a finding will be wrong, let it raise it and handle it afterwards. Do not ask it to run the tests again, since it reads their output in the implementer's report.
 
-Si le relecteur dit qu'il ne peut pas vérifier une exigence depuis le diff, parce qu'elle vit dans du code inchangé ou dans une autre tâche, vérifie-la toi-même avant de clore la tâche. Si elle manque, c'est un constat Important.
+If the reviewer says it cannot check a requirement from the diff, because it lives in unchanged code or in another task, check it yourself before closing the task. If it is missing, it is an Important finding.
 
-### 4. Traiter les constats
+### 4. Handle the findings
 
-Traite chaque constat selon son étiquette :
+Handle each finding according to its label:
 
-- **Important** : il entre dans les tours de correction.
-- **Nit**, **Préexistant**, **Jugement** : note-le au journal, `Tâche N : mineur : <une ligne>`. La revue de la tranche le reprend.
+- **Important**: it enters the fix rounds.
+- **Nit**, **Pre-existing**, **Judgment**: note it in the journal, `Task N: minor: <one line>`. The slice review picks it up.
 
-Un constat qui contredit ce que le texte du plan exige est à toi : pèse-le contre le plan avec la spec pour arbitre, et note ta décision au journal avant d'agir.
+A finding that contradicts what the plan's text requires is yours: weigh it against the plan with the spec as referee, and note your decision in the journal before acting.
 
-Un tour de correction est une correction suivie d'une relecture du seul diff de la correction. Trois tours au plus par tâche :
+A fix round is a fix followed by a review of the fix's diff only. Three rounds at most per task:
 
-1. Relance l'implémenteur de la tâche avec les constats ouverts, mot pour mot. Si tu ne peux plus lui écrire, lance un implémenteur neuf avec le brief et les constats.
-2. Contrôle que son rapport cite les tests qui couvrent le code corrigé, la commande et sa sortie.
-3. Écris le diff depuis le dernier commit relu, et relance `izanagi:reviewer-spec` sur ce diff avec la liste des constats et le rapport mis à jour. Il dit de chacun s'il est traité, et signale ce que la correction a cassé. Un Important nouveau dans ce diff rejoint les constats ouverts. Une remarque sur du code que la correction n'a pas touché va au journal comme mineur.
-4. Ajoute au journal : `Tâche N : tour de correction R/3 (<x> traités, <y> ouverts : <une ligne par constat>, commits <a>..<b>)`.
+1. Start the task's implementer again with the open findings, word for word. If you can no longer write to it, start a fresh implementer with the brief and the findings.
+2. Check that its report cites the tests that cover the fixed code, the command and its output.
+3. Write the diff from the last reviewed commit, and start `izanagi:reviewer-spec` again on that diff with the list of findings and the updated report. It says for each whether it is handled, and reports what the fix broke. A new Important in this diff joins the open findings. A remark on code the fix did not touch goes to the journal as minor.
+4. Add to the journal: `Task N: fix round R/3 (<x> handled, <y> open: <one line per finding>, commits <a>..<b>)`.
 
-**Au plafond.** Si le troisième tour laisse un Important ouvert, arrête les tours et tranche chaque constat restant :
+**At the cap.** If the third round leaves an Important open, stop the rounds and settle each remaining finding:
 
-- le relecteur a tort, ou le point se discute : laisse le code et note `Tâche N : écarté : <constat>. Décision : <pourquoi le code reste>.` ;
-- le constat est juste et rien ne se construit dessus dans la tranche : note-le de la même façon, comme juste et reporté à la revue de la tranche ;
-- le constat est juste et une tâche suivante en dépend, ou il révèle un défaut du plan : décide du plus petit changement qui débloque la suite, note-le et porte-le dans le brief de la tâche suivante. Si chaque suite possible est une supposition, arrête-toi et demande à l'utilisateur.
+- the reviewer is wrong, or the point is debatable: leave the code and note `Task N: dismissed: <finding>. Decision: <why the code stays>.`;
+- the finding is right and nothing builds on it in the slice: note it the same way, as right and deferred to the slice review;
+- the finding is right and a later task depends on it, or it reveals a defect of the plan: decide the smallest change that unblocks what follows, note it and carry it into the next task's brief. If every possible next step is a guess, stop and ask the user.
 
-Ne tranche qu'au plafond. Chaque constat écarté a sa ligne au journal : aucun ne disparaît en silence.
+Only settle at the cap. Each dismissed finding has its line in the journal: none disappears silently.
 
-### 5. Clore la tâche
+### 5. Close the task
 
-Quand la relecture ne rend plus d'Important, ou que chaque Important restant est noté au plafond, ajoute au journal :
+When the review returns no more Important, or each remaining Important is noted at the cap, add to the journal:
 
-- `Tâche N : terminée (commits <base>..<tête>, revue nette)`, ou
-- `Tâche N : terminée (commits <base>..<tête>, <k> constats notés)`.
+- `Task N: done (commits <base>..<head>, clean review)`, or
+- `Task N: done (commits <base>..<head>, <k> findings noted)`.
 
-Coche les étapes de la tâche dans le plan. Commite ensemble le journal et le plan (`chore(izanagi): journal, tâche N`), puis passe à la tâche suivante.
+Tick the task's steps in the plan. Commit the journal and the plan together (`chore(izanagi): journal, task N`), then go to the next task.
 
-## Fin de la tranche
+## End of the slice
 
-Après la dernière tâche de la tranche, lance la vérification complète sur la branche de la tranche : `<verification> --full`. Si elle échoue, renvoie la tranche à l'implémenteur comme un rapport « bloqué » de la dernière tâche, avec la fin de la sortie.
+After the last task of the slice, run the full verification on the slice branch: `<verification> --full`. If it fails, send the slice back to the implementer like a "blocked" report of the last task, with the end of the output.
 
-Rends ensuite la main à `/izanagi:milestone`, qui lance la revue de la tranche. Tu ne lances ni revue d'ensemble ni PR.
+Then hand back to `/izanagi:milestone`, which starts the slice review. You start neither an overall review nor a PR.
 
-## Erreurs courantes
+## Common mistakes
 
-| Tentation | Ce qu'il faut faire |
+| Temptation | What to do |
 |---|---|
-| « C'est presque conforme à la tâche » | Un Important ouvert se corrige ou se tranche au plafond. Il n'y a pas d'autre sortie. |
-| « Je corrige moi-même, c'est plus rapide » | Une correction faite par toi échappe à la revue. Relance l'implémenteur. |
-| « Un tour de plus et ça converge » | Après trois tours, le défaut vient du plan ou de l'approche. Tranche. |
-| « La correction est petite, je saute la relecture » | Chaque tour finit par une relecture du diff de la correction. |
-| « Ce constat est faux, je l'écarte » | Tu n'écartes qu'au plafond, avec une ligne au journal. |
-| « Tenir le journal me ralentit » | Sans journal, une compaction te fait relancer des tâches déjà finies. |
+| "It almost matches the task" | An open Important is fixed or settled at the cap. There is no other way out. |
+| "I'll fix it myself, it's faster" | A fix made by you escapes the review. Start the implementer again. |
+| "One more round and it converges" | After three rounds, the defect comes from the plan or the approach. Settle. |
+| "The fix is small, I'll skip the review" | Each round ends with a review of the fix's diff. |
+| "This finding is wrong, I'll dismiss it" | You only dismiss at the cap, with a line in the journal. |
+| "Keeping the journal slows me down" | Without a journal, a compaction makes you run finished tasks again. |

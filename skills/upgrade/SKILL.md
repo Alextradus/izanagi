@@ -1,151 +1,155 @@
 ---
 name: upgrade
-description: Mettre à jour le cadre Izanagi d'un projet déjà posé. Applique les migrations une à une sur une branche, montre les écarts au gabarit et ouvre une PR.
+description: Update the Izanagi framework of a project already set up. Applies the migrations one by one on a branch, shows the gaps to the template and opens a PR.
 disable-model-invocation: true
 ---
 
 # Upgrade
 
-Tu mets à jour le cadre d'un projet qui a déjà Izanagi. Les scripts de `${CLAUDE_PLUGIN_ROOT}/scripts/migrations/` font les migrations, `install.sh` compare le projet au gabarit. Toi, tu enchaînes les étapes, tu lis les écarts et tu rends compte. Tu n'écrases un fichier modifié par le projet qu'avec l'accord de l'utilisateur.
+You update the framework of a project that already has Izanagi. The scripts of `${CLAUDE_PLUGIN_ROOT}/scripts/migrations/` do the migrations, `install.sh` compares the project to the template. You chain the steps, read the gaps and report. You only overwrite a file the project changed with the user's agreement.
 
-Tout se fait sur une branche `task/izanagi-upgrade` et finit par une PR. Tu ne pousses rien sur la branche principale.
+Everything happens on a `task/izanagi-upgrade` branch and ends with a PR. You push nothing to the main branch.
 
-## 1. Situer le projet
+**Language.** Speak to the user, and write the commits and the PR, in the language of the `language` key of `.izanagi/config.env` (`langue_publique` before 0.10), `en` when the key is missing. The scripts' output lines (`écrit`, `à fusionner`, `créé`, `différent`…) are quoted as they are.
 
-Lis la version du cadre, la première ligne qui s'applique :
+## 1. Locate the project
 
-| Constat | Version du cadre |
+Read the framework's version, the first line that applies:
+
+| Observation | Framework version |
 |---|---|
-| `.izanagi/config.env` existe | sa clé `izanagi_version` |
-| `docs/agents/jalon.md` existe | avant la 0.4 |
-| aucun des deux | pas de cadre : renvoie à `/izanagi:init` et arrête-toi |
+| `.izanagi/config.env` exists | its `izanagi_version` key |
+| `docs/agents/jalon.md` exists | before 0.4 |
+| neither | no framework: point to `/izanagi:init` and stop |
 
-Lis la version du plugin dans `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`.
+Read the plugin's version in `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`.
 
-Arrête-toi, en disant pourquoi, si :
+Stop, saying why, if:
 
-- l'arbre de travail a des changements non commités (`git status --porcelain`), hors des journaux non suivis de `.izanagi/journal/` ;
-- la branche courante porte un flux en cours (`bash "${CLAUDE_PLUGIN_ROOT}/scripts/state.sh" get` affiche un état) ;
-- le dépôt n'a pas de dépôt distant, puisque la mise à jour finit par une PR.
+- the working tree has uncommitted changes (`git status --porcelain`), apart from the untracked journals of `.izanagi/journal/`;
+- the current branch carries a flow in progress (`bash "${CLAUDE_PLUGIN_ROOT}/scripts/state.sh" get` prints a state);
+- the repository has no remote, since the update ends with a PR.
 
-Reviens ensuite sur la branche principale à jour et crée `task/izanagi-upgrade`. Chaque commit de la mise à jour va sur cette branche, y compris quand il n'y a aucune migration à lancer.
+Then go back to the up-to-date main branch and create `task/izanagi-upgrade`. Each commit of the update goes on this branch, even when there is no migration to run.
 
-Fin : tu es sur `task/izanagi-upgrade`, et tu annonces en une ligne la version du cadre, celle du plugin et les migrations à lancer.
+End: you are on `task/izanagi-upgrade`, and you announce in one line the framework's version, the plugin's and the migrations to run.
 
-## 2. Migrer
+## 2. Migrate
 
-Si la version du cadre vaut celle du plugin, il n'y a pas de migration à lancer : passe à la section 3.
+If the framework's version equals the plugin's, there is no migration to run: go to section 3.
 
-1. Liste les scripts de `${CLAUDE_PLUGIN_ROOT}/scripts/migrations/`. Chacun porte dans son nom la version qu'il atteint (`0.4.0.sh`). Garde ceux dont la version dépasse celle du cadre, dans l'ordre des versions. Un cadre d'avant la 0.4 les prend tous.
-2. Pour chaque script, dans l'ordre :
+1. List the scripts of `${CLAUDE_PLUGIN_ROOT}/scripts/migrations/`. Each carries in its name the version it reaches (`0.4.0.sh`). Keep those whose version is above the framework's, in version order: `0.10.0` comes after `0.8.0`. A framework from before 0.4 takes them all.
+2. For each script, in order:
 
    ```bash
-   bash "${CLAUDE_PLUGIN_ROOT}/scripts/migrations/<version>.sh" <racine du projet>
+   bash "${CLAUDE_PLUGIN_ROOT}/scripts/migrations/<version>.sh" <project root>
    ```
 
-   Lis sa sortie. Une ligne `à fusionner <fichier>` désigne un fichier du projet que le script n'a pas réécrit : la section 3 le traite. Une ligne `non reconnu : …` cite une ligne de l'ancien `docs/agents/jalon.md` que le script n'a pas su lire, et une ligne `à compléter : <clé>` une clé restée vide dans `.izanagi/config.env`. Une ligne `à ranger   <chemin>` cite un fichier de test que la migration 0.7.0 n'a mis dans aucune couche. Garde la liste pour la section 3. Montre les lignes `non reconnu` et `à compléter` à l'utilisateur, remplis la clé avec sa réponse, puis supprime `docs/agents/jalon.md` avec `git rm`, sur son accord. Commite ensuite (`chore(izanagi): migration <version>`), en nommant à `git add` les fichiers des lignes `écrit`, jamais avec `git add -A`. Les fichiers des lignes `supprimé` sont déjà en index, et les nommer à `git add` ferait échouer la commande. Contrôle avec `git status --short` que l'index ne contient aucun journal avant de commiter.
-3. Si `izanagi_version` de `.izanagi/config.env` est encore en retard sur le plugin après la dernière migration, écris-y la version du plugin et commite.
+   Read its output. A line `à fusionner <file>` names a project file the script did not rewrite: section 3 handles it. A line `non reconnu : …` quotes a line of the old `docs/agents/jalon.md` the script could not read, and a line `à compléter : <key>` a key left empty in `.izanagi/config.env`. A line `à ranger   <path>` quotes a test file the 0.7.0 migration put in no layer. Keep the list for section 3. Show the `non reconnu` and `à compléter` lines to the user, fill the key with their answer, then delete `docs/agents/jalon.md` with `git rm`, with their agreement. Then commit (`chore(izanagi): migration <version>`), naming to `git add` the files of the `écrit` lines, never with `git add -A`. The files of the `supprimé` lines are already staged, and naming them to `git add` would make the command fail. Check with `git status --short` that the index contains no journal before committing.
+3. If `izanagi_version` of `.izanagi/config.env` still lags behind the plugin after the last migration, write the plugin's version in it and commit.
 
-**Journaux.** La migration 0.4.0 cesse de faire ignorer `.izanagi/journal/*.md` par git, et peut y déplacer un journal d'avant la 0.3 (ligne `déplacé`). Ces journaux apparaissent alors comme fichiers non suivis. Ne les commite pas sur `task/izanagi-upgrade` : la branche principale ne porte jamais de journal. Chacun appartient à la branche de son jalon, où il se commite après la mise à jour.
+**Journals.** The 0.4.0 migration stops making git ignore `.izanagi/journal/*.md`, and can move a journal from before 0.3 there (`déplacé` line). These journals then show as untracked files. Do not commit them on `task/izanagi-upgrade`: the main branch never carries a journal. Each belongs to its milestone's branch, where it is committed after the update.
 
-Fin : chaque migration a son commit, `izanagi_version` vaut la version du plugin, et aucun journal n'est commité.
+End: each migration has its commit, `izanagi_version` equals the plugin's version, and no journal is committed.
 
-## 3. Comparer au gabarit
+## 3. Compare to the template
 
-Écris un fichier de valeurs dans le scratchpad, une valeur par ligne :
+Write a values file in the scratchpad, one value per line:
 
-- chaque ligne `clé=valeur` de `.izanagi/config.env`, hors commentaires ;
-- de `docs/agents/harness.md` : chaque ligne `- composant : <nom> | <chemin> | <pile> | <lancement>` devient `component=<nom>|<chemin>|<pile>|<lancement>|<couches>|<ancienne>`, sans les espaces autour des `|`. `<couches>` liste, séparées par des virgules et dans l'ordre du fichier, les couches des lignes `- couche : <nom> | <couche> | <dossier> | <commande>` de ce composant (`unitaire,integration`). Pour un composant Python ou TypeScript, `<ancienne>` est la commande de sa ligne `- couche : <nom> | unitaire | …`, que la migration 0.7.0 a copiée de l'ancien `check.sh`. Tant que la couche unitaire du gabarit ne peut pas tourner (Python sans test dans `tests/unitaires/`, TypeScript sans script `test:unitaire` dans `package.json`), `install.sh` garde cette commande dans l'étape unitaire, et la vérification reste verte sans déplacer de test. Pour un composant Rust ou d'une autre pile, laisse `<ancienne>` vide, comme pour une commande qui vaut « à préciser », que la migration écrit quand l'ancien `check.sh` n'avait pas d'étape `tests`. Une ligne `- couche : projet | fonctionnelle | <dossier> | <commande>` donne `fonctionnel_projet=<dossier>|<commande>`. Hors de `<ancienne>`, ne lis que les deux premiers champs des lignes d'un composant, car la commande d'une couche Rust est une phrase, pas une commande à lancer. La ligne « Systèmes cibles » donne `systems`, et le type donne `type` ;
-- `projet_dossier` : le nom avant `-wsl` ou `-target` dans la ligne `.cache/` de `scripts/check.sh`.
-- `deployment` : la ligne « Déploiement » de `docs/agents/harness.md`. Elle donne la commande écrite entre les accents graves, ou `à préciser`. Sans cette ligne, n'écris pas la clé.
+- each `key=value` line of `.izanagi/config.env`, apart from comments;
+- from `docs/agents/harness.md`: each line `- composant : <name> | <path> | <stack> | <launch>` becomes `component=<name>|<path>|<stack>|<launch>|<layers>|<old>`, without the spaces around the `|`. `<layers>` lists, separated by commas and in the file's order, the layers of the lines `- couche : <name> | <layer> | <folder> | <command>` of this component (`unitaire,integration`). For a Python or TypeScript component, `<old>` is the command of its `- couche : <name> | unitaire | …` line, which the 0.7.0 migration copied from the old `check.sh`. As long as the template's unit layer cannot run (Python without a test in `tests/unitaires/`, TypeScript without a `test:unitaire` script in `package.json`), `install.sh` keeps this command in the unit step, and the verification stays green without moving a test. For a Rust component or another stack, leave `<old>` empty, as for a command that is "à préciser", which the migration writes when the old `check.sh` had no `tests` step. A line `- couche : projet | fonctionnelle | <folder> | <command>` gives `fonctionnel_projet=<folder>|<command>`. Apart from `<old>`, only read the first two fields of a component's lines, because the command of a Rust layer is a sentence, not a command to run. The "Systèmes cibles" line gives `systems`, and the type gives `type`;
+- `projet_dossier`: the name before `-wsl` or `-target` in the `.cache/` line of `scripts/check.sh`.
+- `deployment`: the "Déploiement" line of `docs/agents/harness.md`. It gives the command written between backticks, or `à préciser`. Without this line, do not write the key.
 
-`language` et `version_component` viennent de `.izanagi/config.env`, comme les autres clés. Si `version_component` nomme un composant absent des lignes `- composant :`, retire la clé du fichier de valeurs, car `install.sh` sortirait en erreur. La pose prend alors le premier composant. Dis-le à l'utilisateur, avec le nom retiré et celui du premier composant.
+`language` and `version_component` come from `.izanagi/config.env`, like the other keys. If `version_component` names a component missing from the `- composant :` lines, remove the key from the values file, because `install.sh` would exit with an error. The setup then takes the first component. Tell the user, with the removed name and the first component's name.
 
-Tu compares ainsi le projet au gabarit à valeurs égales : un écart affiché vient du gabarit ou d'un ajout du projet, jamais d'une valeur changée.
+You thus compare the project to the template with equal values: a gap shown comes from the template or from a project addition, never from a changed value.
 
-**Projet sans `harness.md`**, posé en 0.1. Détecte les composants comme `/izanagi:init` le fait pour un projet existant (un `Cargo.toml` donne `rust`, un `package.json` donne `typescript`, un `pyproject.toml` donne `python`). Dans `.github/workflows/ci.yml`, `ubuntu-latest` donne `linux`, `windows-latest` donne `windows` et `macos-latest` donne `macos`. Demande à l'utilisateur le type d'application, parmi les fiches de `${CLAUDE_PLUGIN_ROOT}/references/types/`.
+**Project without `harness.md`**, set up in 0.1. Detect the components as `/izanagi:init` does for an existing project (a `Cargo.toml` gives `rust`, a `package.json` gives `typescript`, a `pyproject.toml` gives `python`). In `.github/workflows/ci.yml`, `ubuntu-latest` gives `linux`, `windows-latest` gives `windows` and `macos-latest` gives `macos`. Ask the user the application type, among the sheets of `${CLAUDE_PLUGIN_ROOT}/references/types/`.
 
-Lance ensuite :
+Then run:
 
 ```bash
-bash "${CLAUDE_PLUGIN_ROOT}/scripts/install.sh" <racine du projet> <fichier de valeurs>
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/install.sh" <project root> <values file>
 ```
 
-Le script pose les fichiers qui manquent (`créé`) et écrit un rapport pour ceux qui diffèrent (`différent`). Pour chaque fichier `différent`, lis `<rapport>/diff/<chemin>.diff`. Le côté `projet/` est le fichier en place, le côté `gabarit/` le gabarit rendu. Classe chaque bloc :
+The script sets up the missing files (`créé`) and writes a report for those that differ (`différent`). For each `différent` file, read `<report>/diff/<path>.diff`. The `projet/` side is the file in place, the `gabarit/` side the rendered template. Classify each block:
 
-- **Ajout du projet** (lignes en `-` seules) : du contenu propre au projet, comme une règle de `CODING_STANDARDS.md`. C'est attendu ; résume-le en une ligne.
-- **Manque au projet** (lignes en `+` seules) : une convention du gabarit absente du projet. Cite-la et propose de l'ajouter.
-- **Divergence** (les deux) : le projet et le gabarit disent la même chose autrement. Cite les deux versions.
+- **Project addition** (lines in `-` only): content specific to the project, like a rule of `CODING_STANDARDS.md`. That is expected; summarise it in one line.
+- **Missing from the project** (lines in `+` only): a template convention absent from the project. Quote it and propose to add it.
+- **Divergence** (both): the project and the template say the same thing differently. Quote both versions.
 
-Tu fais la modification que l'utilisateur désigne, et elle seule. Pour reprendre un fichier en entier, remplace-le par `<rapport>/rendu/<chemin>`.
+When `language` is not `en`, a missing part or a divergence that only comes from the language of the prose is not a gap: the template is in English, the project in its language. Carry an addition of the template into the project translated into its language.
 
-Ce que chaque version a changé dans les gabarits, à présenter ainsi :
+You make the change the user points to, and only that one. To take a whole file, replace it with `<report>/rendu/<path>`.
 
-- **Depuis la 0.2**, pour un projet posé en 0.1 seulement. `scripts/check.sh` et `.github/workflows/ci.yml` vérifient par composant, acceptent `--host` et `--clean`, et la CI tourne en matrice de systèmes. Propose de les reprendre en entier. La 0.1 gardait les builds Rust de WSL dans `~/.cache/<projet_dossier>-target`, que `check.sh` n'utilise plus. Sous Windows, propose de supprimer ce cache, et lance sur l'accord de l'utilisateur :
+What each version changed in the templates, to present this way:
+
+- **Since 0.2**, for a project set up in 0.1 only. `scripts/check.sh` and `.github/workflows/ci.yml` check per component, accept `--host` and `--clean`, and the CI runs in a matrix of systems. Propose to take them whole. 0.1 kept WSL's Rust builds in `~/.cache/<projet_dossier>-target`, which `check.sh` no longer uses. On Windows, propose to delete this cache, and run with the user's agreement:
 
   ```bash
   wsl.exe --exec bash -c 'rm -rf "$HOME/.cache/<projet_dossier>-target"'
   ```
 
-- **Depuis la 0.3.** `CLAUDE.md` dit que les skills `izanagi:*` priment sur tout autre skill de même rôle. `docs/agents/domain.md` nomme `izanagi:domain-modeling`. Si le projet a un vault, `docs/agents/vault.md` nomme les lignes `Décision :` du journal.
-- **Depuis la 0.4.** `CLAUDE.md` renvoie à `.izanagi/config.env`. `AGENTS.md` est nouveau. Dans `docs/CODING_STANDARDS.md`, la liste des chemins hors revue cite `.izanagi/` : ajoute ce chemin à celle du projet et garde le chemin de ses plans.
+- **Since 0.3.** `CLAUDE.md` says the `izanagi:*` skills take precedence over any other skill with the same role. `docs/agents/domain.md` names `izanagi:domain-modeling`. If the project has a vault, `docs/agents/vault.md` names the journal's `Decision:` lines.
+- **Since 0.4.** `CLAUDE.md` points to `.izanagi/config.env`. `AGENTS.md` is new. In `docs/CODING_STANDARDS.md`, the list of paths outside the review cites `.izanagi/`: add this path to the project's and keep the path of its plans.
 
-- **Depuis la 0.5.** `.izanagi/config.env` porte la clé `sensitive_paths`, que la migration ajoute vide. Demande à l'utilisateur où sont les données, la sécurité, les migrations et l'API publique du projet, et écris les motifs qu'il donne, séparés par des virgules (`db/migrations/*, src/auth/*`). Un diff qui touche un de ces chemins passe la revue du niveau de risque élevé (`${CLAUDE_PLUGIN_ROOT}/references/risk.md`). La clé peut rester vide.
-- **Depuis la 0.6.** La migration ajoute `hook_destructive=ask` à `.izanagi/config.env` et `refusals.log` à `.izanagi/.gitignore`, et pose `.claude/settings.json`. Si elle affiche `à fusionner .claude/settings.json`, le projet a déjà ce fichier : ajoute à sa liste `permissions.deny` les règles qui lui manquent, avec l'outil Edit, dans l'ordre de `${CLAUDE_PLUGIN_ROOT}/templates/core/.claude/settings.json`, sans toucher aux autres clés. La pose crée `.gitleaks.toml`, `.github/dependabot.yml`, `.github/workflows/securite.yml` et un `docs/standards/<langage>.md` par pile. `scripts/check.sh` gagne la recherche de secrets, et `.github/workflows/ci.yml` les actions épinglées par SHA, l'installation de `gitleaks` et le job `audit` : propose de les reprendre en entier, en gardant les commandes qu'une pile sans gabarit a écrites. Rappelle d'installer `gitleaks` (`/izanagi:doctor` donne la commande). Liste ensuite les lignes de `docs/CODING_STANDARDS.md` qui nomment une construction propre à un langage (un mot-clé, un type de la bibliothèque standard, un outil de la pile), et propose de déplacer chacune dans `docs/standards/<langage>.md`, une par une, sur l'accord de l'utilisateur.
+- **Since 0.5.** `.izanagi/config.env` carries the `sensitive_paths` key, which the migration adds empty. Ask the user where the project's data, security, migrations and public API are, and write the patterns they give, separated by commas (`db/migrations/*, src/auth/*`). A diff that touches one of these paths goes through the review of the high risk level (`${CLAUDE_PLUGIN_ROOT}/references/risk.md`). The key can stay empty.
+- **Since 0.6.** The migration adds `hook_destructive=ask` to `.izanagi/config.env` and `refusals.log` to `.izanagi/.gitignore`, and sets up `.claude/settings.json`. If it prints `à fusionner .claude/settings.json`, the project already has this file: add to its `permissions.deny` list the rules it lacks, with the Edit tool, in the order of `${CLAUDE_PLUGIN_ROOT}/templates/core/.claude/settings.json`, without touching the other keys. The setup creates `.gitleaks.toml`, `.github/dependabot.yml`, `.github/workflows/securite.yml` and one `docs/standards/<language>.md` per stack. `scripts/check.sh` gains the secret search, and `.github/workflows/ci.yml` the actions pinned by SHA, the install of `gitleaks` and the `audit` job: propose to take them whole, keeping the commands a stack without a template wrote. Remind to install `gitleaks` (`/izanagi:doctor` gives the command). Then list the lines of `docs/CODING_STANDARDS.md` that name a construct specific to one language (a keyword, a standard library type, a stack tool), and propose to move each into `docs/standards/<language>.md`, one by one, with the user's agreement.
 
-  Pour chaque `docs/standards/<langage>.md`, compare les règles de la section `## À proposer au plugin` à celles de `${CLAUDE_PLUGIN_ROOT}/references/langages/<langage>.md`. Une règle que le plugin porte désormais, même reformulée, se retire du projet : montre les deux versions et retire-la sur l'accord de l'utilisateur.
-- **Depuis la 0.7.** La migration écrit dans `.izanagi/config.env` la clé `mutation` (`yes` quand toutes les piles des composants ont un gabarit), `mutation_timeout=15` et `browser` (`yes` si un `playwright.config.*` existe). Dans `docs/agents/harness.md`, elle remplace la ligne « Couches de test » par la section des couches : chaque composant y reçoit la couche unitaire avec son ancienne commande de tests, et une couche intégration ou fonctionnelle quand son dossier contient déjà des tests. Elle n'écrit ni `scripts/check.sh` ni `.github/workflows/ci.yml`. Le fichier de valeurs prend donc les couches dans les lignes `- couche :` de `harness.md`, comme le dit le début de cette section.
+  For each `docs/standards/<language>.md`, compare the rules of the `## For the plugin` section (`## À proposer au plugin` in a project set up before 0.10) to those of `${CLAUDE_PLUGIN_ROOT}/references/languages/<language>.md`. A rule the plugin now carries, even reworded, is removed from the project: show both versions and remove it with the user's agreement.
+- **Since 0.7.** The migration writes in `.izanagi/config.env` the `mutation` key (`yes` when every component's stack has a template), `mutation_timeout=15` and `browser` (`yes` if a `playwright.config.*` exists). In `docs/agents/harness.md`, it replaces the "Couches de test" line with the layers section: each component gets the unit layer with its old test command, and an integration or functional layer when its folder already contains tests. It writes neither `scripts/check.sh` nor `.github/workflows/ci.yml`. The values file therefore takes the layers from the `- couche :` lines of `harness.md`, as the start of this section says.
 
-  `scripts/check.sh` et `.github/workflows/ci.yml` sortent `différent`. Montre l'écart de chacun. Le gabarit lance une étape `-- <composant> : <couche>` par couche déclarée à la place de l'étape `tests`, accepte `--full`, et la CI lance `bash scripts/check.sh --host --full` et gagne le job `couverture`. Dis à l'utilisateur qu'un `ci.yml` posé en 0.6 lance `--host` seul, et `check-contract.sh` le signale (règle 7) tant que `ci.yml` n'est pas repris du gabarit. Propose de reprendre les deux fichiers en entier, en gardant les commandes qu'une pile sans gabarit a écrites. Tant que la couche unitaire du gabarit ne peut pas tourner, l'étape unitaire reprise garde l'ancienne commande de tests du projet, et `harness.md` sort `identique`, sauf la commande unitaire d'un composant Rust. Le fichier de valeurs ne donne pas d'ancienne commande à un composant Rust, et la pose écrit la commande unitaire du gabarit à la place de celle que la migration a copiée.
+  `scripts/check.sh` and `.github/workflows/ci.yml` come out `différent`. Show the gap of each. The template runs one `-- <component> : <layer>` step per declared layer instead of the `tests` step, accepts `--full`, and the CI runs `bash scripts/check.sh --host --full` and gains the `couverture` job. Tell the user that a `ci.yml` set up in 0.6 runs `--host` alone, and `check-contract.sh` reports it (rule 7) as long as `ci.yml` is not taken from the template. Propose to take both files whole, keeping the commands a stack without a template wrote. As long as the template's unit layer cannot run, the taken unit step keeps the project's old test command, and `harness.md` comes out `identique`, except for the unit command of a Rust component. The values file gives no old command to a Rust component, and the setup writes the template's unit command instead of the one the migration copied.
 
-  Liste ensuite les lignes `à ranger` de la migration. Chacune est un fichier de test hors du dossier de toute couche, que la migration n'a pas déplacé. Ne le déplace pas non plus (décision 114). Propose à l'utilisateur une tâche du projet (`/izanagi:task`) qui range ces fichiers dans le dossier de leur couche. La migration ne déclare pas une couche que la commande du gabarit ne saurait lancer. Un dossier `tests/integration/` TypeScript sans script `test:integration`, ou un `tests/fonctionnel_*.rs` sans feature `fonctionnel`, donne des lignes `à ranger`. Après un rangement partiel suivi d'un upgrade, l'étape unitaire reprend la commande du gabarit, et les fichiers encore « à ranger » ne tournent plus dans la vérification.
+  Then list the migration's `à ranger` lines. Each is a test file outside the folder of every layer, which the migration did not move. Do not move it either (decision 114). Propose to the user a project task (`/izanagi:task`) that puts these files in their layer's folder. The migration does not declare a layer the template's command could not run. A TypeScript `tests/integration/` folder without a `test:integration` script, or a `tests/fonctionnel_*.rs` without the `fonctionnel` feature, gives `à ranger` lines. After a partial tidy-up followed by an upgrade, the unit step takes the template's command, and the files still "à ranger" no longer run in the verification.
 
-  Dans cette tâche, une fois les fichiers rangés, le projet ajoute ce que la commande du gabarit attend, et une ligne `- couche :` dans `harness.md` pour chaque couche nouvelle, puis relance `/izanagi:upgrade` pour reprendre `check.sh` et `harness.md` avec les couches rangées :
+  In that task, once the files are tidied, the project adds what the template's command expects, and a `- couche :` line in `harness.md` for each new layer, then runs `/izanagi:upgrade` again to take `check.sh` and `harness.md` with the tidied layers:
 
-  - TypeScript : dans `package.json`, les scripts `test:unitaire`, `test:integration` et `test:fonctionnel` des couches déclarées, et dans la configuration Vitest un projet `test.projects` par couche (`unitaire`, `integration`, `fonctionnel`), comme le décrit `${CLAUDE_PLUGIN_ROOT}/references/interview.md` ;
-  - Python : les dossiers `tests/unitaires/`, `tests/integration/` et `tests/fonctionnels/`, sans deux fichiers de test du même nom ;
-  - Rust : pour une couche fonctionnelle, la feature `fonctionnel = []` dans `[features]` de `Cargo.toml` et une entrée `[[test]]` avec `required-features = ["fonctionnel"]` par fichier `tests/fonctionnel_<nom>.rs`. Les couches unitaire et intégration de Rust ne demandent rien.
+  - TypeScript: in `package.json`, the `test:unitaire`, `test:integration` and `test:fonctionnel` scripts of the declared layers, and in the Vitest configuration one `test.projects` project per layer (`unitaire`, `integration`, `fonctionnel`), as `${CLAUDE_PLUGIN_ROOT}/references/interview.md` describes;
+  - Python: the `tests/unitaires/`, `tests/integration/` and `tests/fonctionnels/` folders, without two test files with the same name;
+  - Rust: for a functional layer, the `fonctionnel = []` feature in `[features]` of `Cargo.toml` and one `[[test]]` entry with `required-features = ["fonctionnel"]` per `tests/fonctionnel_<name>.rs` file. Rust's unit and integration layers need nothing.
 
-  Rappelle de lancer `/izanagi:doctor` : il contrôle l'outil de mutation de chaque pile quand `mutation=yes` (`cargo-mutants`, Stryker, `mutmut`) et les navigateurs Playwright quand une couche fonctionnelle les emploie, et donne la commande d'installation.
-- **Depuis la 0.8.** La migration ajoute `language=fr` à `.izanagi/config.env` s'il manque, et y écrit `version_component` avec le premier composant quand la clé manque ou reste vide. Elle ajoute la ligne `- **Déploiement** : à préciser.` sous « Test manuel » dans `docs/agents/harness.md`. Pour un type api ou web-frontend, elle affiche `à préciser  déploiement : …`. Demande alors à l'utilisateur la commande qui déploie une version, écris-la entre accents graves dans cette ligne (`` - **Déploiement** : `<commande>`. ``), puis relance la pose. La ligne peut rester « à préciser ». Le fichier de valeurs prend `deployment`, `language` et `version_component` comme le dit le début de cette section.
-- **Depuis la 0.9.** Les noms passent en anglais. La migration 0.10.0 refuse de tourner tant qu'une branche du projet porte `.izanagi/state.env` : elle liste ces branches, et l'utilisateur termine ou abandonne chaque flux avant de relancer `/izanagi:upgrade`. Elle renomme les clés de `.izanagi/config.env` (`branche` devient `branch`, `chemins_sensibles` devient `sensitive_paths`, `langue_publique` devient `language`…), traduit les valeurs des hooks et les `oui`/`non` (`block`, `warn`, `ask`, `yes`, `no`), et renomme `.izanagi/refus.log` en `.izanagi/refusals.log`. Dans `docs/agents/harness.md`, elle remplace `check.sh --complet` par `check.sh --full`. La pose reprend `scripts/check.sh`, dont l'option `--complet` devient `--full` (l'ancienne reste acceptée). Dis à l'utilisateur que `/izanagi:jalon` devient `/izanagi:milestone`, `/izanagi:contribuer` devient `/izanagi:contribute`, et que les branches des prochains jalons commencent par `milestone/`. Les migrations se rangent par numéro de version : `0.10.0` vient après `0.8.0`.
+  Remind to run `/izanagi:doctor`: it checks each stack's mutation tool when `mutation=yes` (`cargo-mutants`, Stryker, `mutmut`) and the Playwright browsers when a functional layer uses them, and gives the install command.
+- **Since 0.8.** The migration adds `langue_publique=fr` to `.izanagi/config.env` if it is missing (the 0.10.0 migration renames it `language`), and writes `version_composant` in it (`version_component` after 0.10.0) with the first component when the key is missing or stays empty. It adds the line `- **Déploiement** : à préciser.` under "Test manuel" in `docs/agents/harness.md`. For an api or web-frontend type, it prints `à préciser  déploiement : …`. Then ask the user for the command that deploys a version, write it between backticks in this line (`` - **Déploiement** : `<command>`. ``), then run the setup again. The line can stay "à préciser". The values file takes `deployment`, `language` and `version_component` as the start of this section says.
 
-  La pose crée `.github/workflows/release.yml`, `scripts/notes-de-version.sh` et `.github/pull_request_template.md`, plus `.github/workflows/deploiement.yml` quand la ligne « Déploiement » porte une commande. `.github/workflows/ci.yml` sort `différent`. `.github/workflows/securite.yml` et `.github/dependabot.yml` sortent `créé` sur un projet posé avant la 0.6, `différent` sinon. Montre l'écart de chaque fichier `différent`. `ci.yml` et `securite.yml` gagnent le job `analyse` (Semgrep), que `check-contract.sh` demande (règle 13). `dependabot.yml` gagne l'écosystème de chaque composant. Propose de reprendre ces fichiers en entier, en gardant les commandes qu'une pile sans gabarit a écrites.
+  The setup creates `.github/workflows/release.yml`, `scripts/notes-de-version.sh` and `.github/pull_request_template.md`, plus `.github/workflows/deploiement.yml` when the "Déploiement" line carries a command. `.github/workflows/ci.yml` comes out `différent`. `.github/workflows/securite.yml` and `.github/dependabot.yml` come out `créé` on a project set up before 0.6, `différent` otherwise. Show the gap of each `différent` file. `ci.yml` and `securite.yml` gain the `analyse` job (Semgrep), which `check-contract.sh` asks for (rule 13). `dependabot.yml` gains each component's ecosystem. Propose to take these files whole, keeping the commands a stack without a template wrote.
 
-  `CHANGELOG.md` n'est pas créé. La première release le crée, sans les versions passées. Dis à l'utilisateur que `/izanagi:milestone` écrit la section du changelog à la clôture d'un jalon, et que `release.yml` publie au tag `vX.Y.Z`. Rappelle les réglages que lui seul peut faire, selon le livrable du type : la publication de confiance sur crates.io, npm ou PyPI, et les secrets du déploiement.
+  `CHANGELOG.md` is not created. The first release creates it, without the past versions. Tell the user that `/izanagi:milestone` writes the changelog section when it closes a milestone, and that `release.yml` publishes on the `vX.Y.Z` tag. Remind them of the settings only they can make, depending on the type's deliverable: trusted publishing on crates.io, npm or PyPI, and the deployment secrets.
+- **Since 0.9.** Names move to English. The 0.10.0 migration refuses to run as long as a branch of the project carries `.izanagi/state.env`: it lists these branches, and the user finishes or abandons each flow before running `/izanagi:upgrade` again. It renames the keys of `.izanagi/config.env` (`branche` becomes `branch`, `chemins_sensibles` becomes `sensitive_paths`, `langue_publique` becomes `language`…), translates the hook values and the `oui`/`non` (`block`, `warn`, `ask`, `yes`, `no`), and renames `.izanagi/refus.log` to `.izanagi/refusals.log`. In `docs/agents/harness.md`, it replaces `check.sh --complet` with `check.sh --full`, and in `docs/standards/*.md` it replaces `references/langages/` with `references/languages/`. The setup takes `scripts/check.sh` again, whose `--complet` option becomes `--full` (the old one stays accepted). Tell the user that `/izanagi:jalon` becomes `/izanagi:milestone`, `/izanagi:contribuer` becomes `/izanagi:contribute`, that the next milestones' branches start with `milestone/`, and that Izanagi now speaks and writes in the language of the `language` key.
 
-Une pile sans gabarit rend toujours `check.sh` et `ci.yml` `différent`, car le gabarit garde `# À ÉCRIRE` là où le projet a ses commandes. Ne classe pas ces blocs : le contrôle de la section 4 les couvre.
+A stack without a template always makes `check.sh` and `ci.yml` `différent`, because the template keeps `# À ÉCRIRE` where the project has its commands. Do not classify these blocks: the check of section 4 covers them.
 
-Si `docs/agents/harness.md` vient d'être créé, chaque composant n'y a que la couche unitaire. Propose d'ajouter les couches de la fiche du type que le projet teste déjà, en écrivant le cinquième champ de chaque `component=`, puis relance `install.sh`.
+If `docs/agents/harness.md` was just created, each component only has the unit layer in it. Propose to add the layers of the type sheet the project already tests, by writing the fifth field of each `component=`, then run `install.sh` again.
 
-Commite les reprises acceptées (`chore(izanagi): cadre <version du plugin>`), en nommant à `git add` les fichiers créés ou repris.
+Commit the accepted takes (`chore(izanagi): framework <plugin version>`), naming to `git add` the created or taken files.
 
-Fin : chaque écart est repris ou laissé sur décision de l'utilisateur.
+End: each gap is taken or left by the user's decision.
 
-## 4. Contrôler
+## 4. Check
 
 ```bash
-bash "${CLAUDE_PLUGIN_ROOT}/scripts/check-contract.sh" <racine du projet>
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/check-contract.sh" <project root>
 ```
 
-Chaque ligne `contrat : <fichier> : <règle>` est un écart. Rapporte-le et propose la correction, que tu fais sur l'accord de l'utilisateur.
+Each `contrat : <file> : <rule>` line is a gap. Report it and propose the fix, which you make with the user's agreement.
 
-Lance ensuite `bash scripts/check.sh --host --full`, comme la CI. S'il échoue, rapporte l'échec tel quel, sans le masquer ni l'attribuer à la mise à jour sans preuve.
+Then run `bash scripts/check.sh --host --full`, like the CI. If it fails, report the failure as it is, without hiding it or blaming the update without evidence.
 
-Pour chaque `scripts/*.sh` et `.githooks/*` créé ou repris, lance `git add --chmod=+x <fichier>`.
+For each `scripts/*.sh` and `.githooks/*` created or taken, run `git add --chmod=+x <file>`.
 
-Fin : tu connais le résultat du contrôle du contrat et de `check.sh --host --full`.
+End: you know the result of the contract check and of `check.sh --host --full`.
 
-## 5. Ouvrir la PR
+## 5. Open the PR
 
-Pousse `task/izanagi-upgrade` et ouvre la PR vers la branche principale (`gh pr create`, corps passé par `--body-file`). Le corps liste les migrations lancées, les fichiers repris, les écarts laissés avec leur raison, et colle la sortie de `check.sh --host --full`.
+Push `task/izanagi-upgrade` and open the PR to the main branch (`gh pr create`, body passed through `--body-file`). The body lists the migrations run, the files taken, the gaps left with their reason, and pastes the output of `check.sh --host --full`.
 
-Rends compte à l'utilisateur :
+Report to the user:
 
-- la version de départ et la version atteinte ;
-- les migrations et ce que chacune a fait ;
-- les écarts repris et ceux laissés ;
-- ce qui reste à faire après la fusion : sur chaque branche de flux ouverte (`milestone/*`, `task/*`, `fix/*`), fusionner la branche principale pour y amener le nouveau cadre. `/izanagi:milestone` crée ensuite l'état d'un jalon commencé avant la 0.4 ;
-- les journaux restés non suivis dans `.izanagi/journal/`, à commiter chacun sur la branche de son jalon.
+- the starting version and the version reached;
+- the migrations and what each did;
+- the gaps taken and those left;
+- what remains to do after the merge: on each open flow branch (`milestone/*`, `task/*`, `fix/*`), merge the main branch to bring the new framework there. `/izanagi:milestone` then creates the state of a milestone started before 0.4;
+- the journals left untracked in `.izanagi/journal/`, to commit each on its milestone's branch.
 
-Fin : la PR est ouverte et l'utilisateur a le bilan.
+End: the PR is open and the user has the report.

@@ -100,7 +100,7 @@ case "$commande" in
           [[ $valeur =~ ^[0-9]+$ ]] || refuse "$cle refusé : $valeur"
           ;;
         risk)
-          [[ $valeur =~ ^(faible|normal|eleve)$ ]] || refuse "risk refusé : $valeur"
+          [[ $valeur =~ ^(low|normal|high)$ ]] || refuse "risk refusé : $valeur"
           ;;
         fix)
           # Une valeur vide retire la clé : le correctif d'un jalon est fini.

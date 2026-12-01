@@ -111,9 +111,9 @@ printf 'flow=task\nname=petit\nphase=start\n' >"$p/.izanagi/state.env"
 lancer session-start.sh "$p" '{}'
 [[ $sortie == 'Izanagi : flux task « petit », phase start. Reprends avec /izanagi:task.' ]] || echoue "démarrage d'un flux task : « $sortie »"
 
-printf 'flow=fix\nname=bouton\nphase=review\nround=1\nrisk=eleve\n' >"$p/.izanagi/state.env"
+printf 'flow=fix\nname=bouton\nphase=review\nround=1\nrisk=high\n' >"$p/.izanagi/state.env"
 lancer session-start.sh "$p" '{}'
-[[ $sortie == 'Izanagi : flux fix « bouton », phase review, tour de revue 1, risque eleve. Reprends avec /izanagi:fix.' ]] || echoue "démarrage d'un flux fix : « $sortie »"
+[[ $sortie == 'Izanagi : flux fix « bouton », phase review, tour de revue 1, risque high. Reprends avec /izanagi:fix.' ]] || echoue "démarrage d'un flux fix : « $sortie »"
 printf 'flow=milestone\nname=essai\nphase=test\nfix=bouton-mort\n' >"$p/.izanagi/state.env"
 lancer session-start.sh "$p" '{}'
 [[ $sortie == 'Izanagi : flux milestone « essai », phase test, correctif « bouton-mort ». Reprends avec /izanagi:fix.' ]] || echoue "démarrage d'un correctif de jalon : « $sortie »"
@@ -356,7 +356,7 @@ for essai in 1 2; do
   [[ $code -eq 2 ]] || echoue "vérification rouge, essai $essai : code $code"
   grep -qF 'ligne de la vérification' <<<"$erreur" || echoue "le refus ne montre pas la sortie de la vérification : $erreur"
   grep -qF 'statut bloqué' <<<"$erreur" || echoue "le refus ne nomme pas le statut de sortie : $erreur"
-  grep -qE 'Statut : (bloqu|question)' <<<"$erreur" && echoue "le refus écrit le motif que le hook cherche dans le transcript"
+  grep -qE '(Status: (blocked|question)|Statut : (bloqu|question))' <<<"$erreur" && echoue "le refus écrit le motif que le hook cherche dans le transcript"
   [[ $(tail -n 1 "$p/.izanagi/refusals.log") == *'|main|verification|vérification rouge' ]] || echoue "refusals.log : vérification rouge non notée, essai $essai"
 done
 lancer verify-implementer.sh "$p" "$(entree_arret a1)"
@@ -380,20 +380,20 @@ lancer verify-implementer.sh "$p" "$(entree_arret b2)"
 lancer verify-implementer.sh "$p" "$(entree_arret b2)"
 [[ $code -eq 2 ]] || echoue "compteur non remis à zéro par une vérification verte : code $code"
 
-# Statut « bloqué » ou « question » : pas de vérification.
-for statut in 'bloqué' 'question'; do
+# Statut blocked ou question, en anglais ou dans la forme d'avant la 0.10 : pas de vérification.
+for statut in 'Status: blocked' 'Status: question' 'Statut : bloqué' 'Statut : question'; do
   rm -f "$p/temoin"
-  lancer verify-implementer.sh "$p" "$(entree_arret c3 "Statut : $statut\\nUn test casse.")"
+  lancer verify-implementer.sh "$p" "$(entree_arret c3 "$statut\\nUn test casse.")"
   [[ $code -eq 0 && -z $sortie ]] || echoue "statut $statut : code $code"
   [[ ! -e $p/temoin ]] || echoue "statut $statut : la vérification a tourné"
 done
 # Le statut peut n'être que dans la fin du transcript du sous-agent.
-printf '%s\n' '{"type":"user","message":"Statut : fait"}' '{"type":"assistant","tool_input":{"message":"Statut : bloqué\nUn test casse."}}' >"$tmp/transcript.jsonl"
+printf '%s\n' '{"type":"user","message":"Status: done"}' '{"type":"assistant","tool_input":{"message":"Status: blocked\nUn test casse."}}' >"$tmp/transcript.jsonl"
 rm -f "$p/temoin"
 lancer verify-implementer.sh "$p" "$(entree_arret d4 'Rapport rendu.' "$tmp/transcript.jsonl")"
 [[ $code -eq 0 && ! -e $p/temoin ]] || echoue "statut lu dans le transcript : code $code"
 # Un statut « fait » avec une vérification rouge reste refusé.
-lancer verify-implementer.sh "$p" "$(entree_arret e5 'Statut : fait')"
+lancer verify-implementer.sh "$p" "$(entree_arret e5 'Status: done')"
 [[ $code -eq 2 ]] || echoue "statut fait avec vérification rouge : code $code"
 
 regler "$p" hook_verification warn

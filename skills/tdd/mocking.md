@@ -1,49 +1,49 @@
-# Quand simuler
+# When to mock
 
-Simule seulement aux **frontières du système** :
+Mock only at the **system boundaries**:
 
-- les API externes (paiement, courriel) ;
-- le temps et le hasard ;
-- la base de données, parfois. Préfère une base de test ;
-- le système de fichiers, parfois.
+- external APIs (payment, email);
+- time and randomness;
+- the database, sometimes. Prefer a test database;
+- the file system, sometimes.
 
-Ne simule pas :
+Do not mock:
 
-- tes propres classes et modules ;
-- un collaborateur interne ;
-- ce que le projet contrôle.
+- your own classes and modules;
+- an internal collaborator;
+- what the project controls.
 
-## Concevoir une frontière simple à simuler
+## Designing a boundary that is easy to mock
 
-**Injecte les dépendances.** Passe une dépendance externe en paramètre au lieu de la créer à l'intérieur :
+**Inject the dependencies.** Pass an external dependency as a parameter instead of creating it inside:
 
 ```typescript
-// Simple à simuler
+// Easy to mock
 function processPayment(order, paymentClient) {
   return paymentClient.charge(order.total);
 }
 
-// Difficile à simuler
+// Hard to mock
 function processPayment(order) {
   const client = new StripeClient(process.env.STRIPE_KEY);
   return client.charge(order.total);
 }
 ```
 
-**Préfère une fonction par opération à un appel générique.** Écris une fonction pour chaque opération externe, pas une seule fonction qui branche selon ses arguments :
+**Prefer one function per operation to a generic call.** Write one function for each external operation, not a single function that branches on its arguments:
 
 ```typescript
-// BON : chaque fonction se simule seule
+// GOOD: each function is mocked on its own
 const api = {
   getUser: (id) => fetch(`/users/${id}`),
   getOrders: (userId) => fetch(`/users/${userId}/orders`),
   createOrder: (data) => fetch("/orders", { method: "POST", body: data }),
 };
 
-// MAUVAIS : la simulation doit brancher selon l'adresse appelée
+// BAD: the mock must branch on the called address
 const api = {
   fetch: (endpoint, options) => fetch(endpoint, options),
 };
 ```
 
-Avec une fonction par opération, chaque simulation renvoie une seule forme, la mise en place du test n'a pas de branche, et le test montre quelles opérations il exerce.
+With one function per operation, each mock returns a single shape, the test setup has no branch, and the test shows which operations it exercises.

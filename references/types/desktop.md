@@ -1,37 +1,37 @@
-# Type : desktop
+# Type: desktop
 
-Application de bureau (Tauri, Electron, Qt, egui, WPF).
+A desktop application (Tauri, Electron, Qt, egui, WPF).
 
-## Couches de test
+## Test layers
 
-- Unitaire : la logique, hors interface (`cargo test`, `vitest`, `pytest`).
-- Intégration : les modules avec leurs vraies dépendances (fichiers, base locale), hors fenêtre (`cargo test` dans `tests/`, `vitest`, `pytest`).
-- Fonctionnelle : sans objet par défaut, le test manuel en tient lieu. Un projet qui veut piloter la fenêtre réelle l'ajoute plus tard (Playwright pour Electron, `tauri-driver` pour Tauri). Ces tests demandent un affichage, et sous Linux la CI emploie `xvfb-run`.
+- Unit: the logic, outside the interface (`cargo test`, `vitest`, `pytest`).
+- Integration: the modules with their real dependencies (files, local database), outside the window (`cargo test` in `tests/`, `vitest`, `pytest`).
+- Functional: not applicable by default, the manual test stands in for it. A project that wants to drive the real window adds it later (Playwright for Electron, `tauri-driver` for Tauri). These tests need a display, and on Linux the CI uses `xvfb-run`.
 
-## Test manuel par défaut
+## Default manual test
 
-Lancer l'application en mode développement (`npm run tauri dev`, `npm start`, `cargo run`) sur chaque système cible, à la main.
+Run the application in development mode (`npm run tauri dev`, `npm start`, `cargo run`) on each target system, by hand.
 
-## Sections de CODING_STANDARDS.md
+## CODING_STANDARDS.md sections
 
-- **Perte de données à la fermeture.** La fermeture de la fenêtre ou un plantage perd un travail non enregistré.
-- **Écart entre systèmes.** Un chemin, un séparateur de ligne ou une police se comporte autrement sous Windows, Linux et macOS.
-- **Appel bloquant sur le fil d'interface.** Une opération longue fige la fenêtre.
+- **Data lost on close.** Closing the window or a crash loses unsaved work.
+- **Gap between systems.** A path, a line separator or a font behaves differently on Windows, Linux and macOS.
+- **Blocking call on the UI thread.** A long operation freezes the window.
 
-## Sécurité
+## Security
 
-Classes de failles que le relecteur sécurité cherche dans le diff, au niveau de risque élevé.
+Vulnerability classes the security reviewer looks for in the diff, at the high risk level.
 
-- **Pont trop large.** La couche web d'une application Tauri ou Electron gagne un accès au système de fichiers ou aux commandes qu'aucune fonction n'utilise, ou `nodeIntegration` est activé.
-- **Contenu distant dans la fenêtre.** Une page chargée depuis le réseau reçoit les droits de l'application.
-- **Stockage local en clair.** Un jeton ou une donnée personnelle est écrit dans un fichier de réglages plutôt que dans le trousseau du système.
-- **Commande construite à partir d'une entrée.** Un nom de fichier ou un texte saisi entre dans une commande système sans échappement.
-- **Mise à jour non vérifiée.** L'application télécharge et lance une mise à jour sans vérifier sa signature.
+- **Bridge too wide.** The web layer of a Tauri or Electron application gains access to the file system or to commands that no feature uses, or `nodeIntegration` is enabled.
+- **Remote content in the window.** A page loaded from the network gets the application's rights.
+- **Plain local storage.** A token or personal data is written to a settings file rather than to the system keychain.
+- **Command built from input.** A file name or typed text enters a system command without escaping.
+- **Unverified update.** The application downloads and runs an update without checking its signature.
 
-## Livrable
+## Deliverable
 
-Ce type n'a pas de livrable par défaut. Le projet écrit dans `release.yml` le job `livrable`, qui construit l'application installable qu'il distribue. Tant que le projet ne l'a pas écrit, ce job échoue et la release ne se crée pas.
+This type has no default deliverable. The project writes the `livrable` job in `release.yml`, which builds the installable application it distributes. As long as the project has not written it, this job fails and the release is not created.
 
-## Prérequis
+## Prerequisites
 
-La toolchain de la pile, plus les bibliothèques système du cadre graphique (WebView2 et outils C++ sous Windows, `libwebkit2gtk` sous Linux pour Tauri).
+The stack's toolchain, plus the system libraries of the GUI framework (WebView2 and C++ tools on Windows, `libwebkit2gtk` on Linux for Tauri).

@@ -1,37 +1,37 @@
-# Type : game
+# Type: game
 
-Jeu vidéo (moteur maison, Bevy, Godot, Unity, Phaser).
+A video game (home-made engine, Bevy, Godot, Unity, Phaser).
 
-## Couches de test
+## Test layers
 
-- Unitaire : les règles, le score et les déplacements, sans rendu (`cargo test`, `vitest`, `pytest`).
-- Intégration : la boucle de jeu sans fenêtre pendant N images, avec une graine aléatoire fixe. Le test vérifie l'état final, avec les mêmes outils.
-- Fonctionnelle : le binaire du jeu lancé par le test, par ses entrées hors partie : `--version`, `--help`, un niveau, une chanson ou une sauvegarde passés en argument, valides ou non. Le test vérifie le code de sortie, stdout, stderr et les fichiers écrits, sans ouvrir de fenêtre (`assert_cmd` en Rust, `execa` avec vitest, `subprocess` avec pytest). En Rust, ces tests vont dans `tests/fonctionnel_*.rs`, avec la feature `fonctionnel` : un test de `tests/` qui lance le binaire relève de cette couche, pas de l'intégration. Un jeu qui a un mode sans rendu piloté par un fichier d'entrées (`--sans-rendu --entrees partie.txt`, qui écrit l'état final) y écrit aussi ses scénarios d'acceptation.
-- Ce que la couche fonctionnelle ne traverse pas, la partie jouée, le rendu et la sensation de jeu, reste au test manuel. Une tranche dont le comportement visible ne se voit qu'en jouant n'a pas de ligne `**Acceptation :**`, et le plan dit pourquoi.
+- Unit: the rules, the score and the movements, without rendering (`cargo test`, `vitest`, `pytest`).
+- Integration: the game loop without a window for N frames, with a fixed random seed. The test checks the final state, with the same tools.
+- Functional: the game binary run by the test, through its inputs outside play: `--version`, `--help`, a level, a song or a save passed as an argument, valid or not. The test checks the exit code, stdout, stderr and the written files, without opening a window (`assert_cmd` in Rust, `execa` with vitest, `subprocess` with pytest). In Rust, these tests go in `tests/fonctionnel_*.rs`, with the `fonctionnel` feature: a test in `tests/` that runs the binary belongs to this layer, not to integration. A game with a headless mode driven by an input file (`--headless --inputs game.txt`, which writes the final state) also writes its acceptance scenarios there.
+- What the functional layer does not cross, actual play, rendering and game feel, stays with the manual test. A slice whose visible behaviour can only be seen by playing has no `**Acceptance:**` line, and the plan says why.
 
-## Test manuel par défaut
+## Default manual test
 
-Lancer le jeu (`cargo run`, `npm run dev`) et jouer une partie complète, à la main. Le rendu et la sensation de jeu ne se testent pas par script.
+Start the game (`cargo run`, `npm run dev`) and play a full game, by hand. Rendering and game feel are not tested by script.
 
-## Sections de CODING_STANDARDS.md
+## CODING_STANDARDS.md sections
 
-- **Dépendance au taux d'images.** Une vitesse ou une durée varie avec les images par seconde au lieu du temps écoulé.
-- **Aléa non reproductible.** Un bug dépend d'un tirage qu'on ne peut pas rejouer, faute de graine.
-- **Sauvegarde corrompue.** Un plantage pendant l'écriture ou un changement de format rend la sauvegarde illisible.
+- **Frame-rate dependency.** A speed or a duration varies with frames per second instead of elapsed time.
+- **Non-reproducible randomness.** A bug depends on a draw that cannot be replayed, for lack of a seed.
+- **Corrupted save.** A crash during writing or a format change makes the save unreadable.
 
-## Sécurité
+## Security
 
-Classes de failles que le relecteur sécurité cherche dans le diff, au niveau de risque élevé.
+Vulnerability classes the security reviewer looks for in the diff, at the high risk level.
 
-- **Confiance au client.** En multijoueur, le serveur accepte une position, un score ou un inventaire envoyé par le client sans le recalculer.
-- **Fichier du joueur chargé sans contrôle.** Une sauvegarde ou un mod fourni par le joueur est désérialisé par un format qui exécute du code, ou écrit hors du dossier du jeu.
-- **Script de mod sans bac à sable.** Un script tiers accède au système de fichiers ou au réseau.
-- **Secret dans le build.** Une clé de service en ligne est livrée dans les fichiers du jeu.
+- **Trusting the client.** In multiplayer, the server accepts a position, a score or an inventory sent by the client without recomputing it.
+- **Player file loaded without checks.** A save or a mod provided by the player is deserialized through a format that runs code, or writes outside the game folder.
+- **Mod script without a sandbox.** A third-party script reaches the file system or the network.
+- **Secret in the build.** An online service key is shipped in the game files.
 
-## Livrable
+## Deliverable
 
-Ce type n'a pas de livrable par défaut. Le projet écrit dans `release.yml` le job `livrable`, qui construit le jeu qu'il distribue. Tant que le projet ne l'a pas écrit, ce job échoue et la release ne se crée pas.
+This type has no default deliverable. The project writes the `livrable` job in `release.yml`, which builds the game it distributes. As long as the project has not written it, this job fails and the release is not created.
 
-## Prérequis
+## Prerequisites
 
-La toolchain de la pile, un GPU ou un pilote logiciel pour le rendu, et l'éditeur du moteur s'il y en a un (Godot, Unity).
+The stack's toolchain, a GPU or a software driver for rendering, and the engine's editor if there is one (Godot, Unity).

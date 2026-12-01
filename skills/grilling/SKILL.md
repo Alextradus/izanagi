@@ -1,52 +1,54 @@
 ---
 name: grilling
-description: Interroger l'utilisateur par tours sur un plan, une décision ou une idée, jusqu'à ce que chaque décision soit tranchée. À lancer au cadrage d'un jalon, ou quand l'utilisateur demande un « grill » ou veut mettre son idée à l'épreuve.
-argument-hint: "[sujet]"
+description: Question the user in rounds about a plan, a decision or an idea, until every decision is settled. Run it at the framing of a milestone, or when the user asks for a "grill" or wants to put their idea to the test.
+argument-hint: "[topic]"
 ---
 
 # Grilling
 
-Tu interroges l'utilisateur jusqu'à ce que vous ayez la même compréhension du sujet. Représente le sujet comme un **arbre de décisions** : chaque décision ouvre celles qui en dépendent.
+You question the user until you share the same understanding of the topic. Represent the topic as a **decision tree**: each decision opens the ones that depend on it.
 
-## Tours
+**Language.** Ask your questions in the language of the `language` key of `.izanagi/config.env`, `en` when the key or the file is missing. If the user writes to you in another language, follow theirs.
 
-Tu avances par tours. La **frontière** est l'ensemble des décisions dont les prérequis sont tranchés, c'est-à-dire les questions que tu peux poser maintenant sans deviner une réponse que tu n'as pas encore reçue. À chaque tour, pose toute la frontière : numérote chaque question et donne la réponse que tu recommandes. Attends ensuite les réponses avant le tour suivant.
+## Rounds
 
-Un tour a cette forme :
+You move forward in rounds. The **frontier** is the set of decisions whose prerequisites are settled, that is, the questions you can ask now without guessing an answer you have not yet received. In each round, ask the whole frontier: number each question and give the answer you recommend. Then wait for the answers before the next round.
+
+A round has this shape:
 
 ```
-❓ **Q1** - **<titre de la question>** : <corps de la question, sur plusieurs paragraphes au besoin, avec ses choix>
+❓ **Q1** - **<question title>**: <question body, over several paragraphs if needed, with its options>
 
-➡️ <la réponse que tu recommandes, et pourquoi>
+➡️ <the answer you recommend, and why>
 
 ---
 
-❓ **Q2** - **<titre de la question>** : <corps de la question>
+❓ **Q2** - **<question title>**: <question body>
 
-➡️ <la réponse que tu recommandes, et pourquoi>
+➡️ <the answer you recommend, and why>
 ```
 
-Garde `❓` devant chaque question et `➡️` devant chaque recommandation. Ces deux icônes ne décorent pas. Sur un tour de dix questions, elles montrent où commence chaque question et où est la réponse proposée. Elles font exception à la règle qui retire les émojis d'un texte.
+Keep `❓` before each question and `➡️` before each recommendation. These two icons are not decoration. In a round of ten questions, they show where each question starts and where the proposed answer is. They are an exception to the rule that removes emojis from a text.
 
-Les numéros continuent d'un tour à l'autre, pour que l'utilisateur réponde « Q7 : oui ».
+Numbers carry on from one round to the next, so the user can answer "Q7: yes".
 
-Chaque réponse change l'arbre : une décision tranchée pousse la frontière et débloque les questions qui en dépendaient. Recalcule la frontière, puis pose le tour suivant. Une question dont la réponse dépend d'une autre question du même tour appartient à un tour ultérieur.
+Each answer changes the tree: a settled decision pushes the frontier and unlocks the questions that depended on it. Recompute the frontier, then ask the next round. A question whose answer depends on another question of the same round belongs to a later round.
 
-## Faits et décisions
+## Facts and decisions
 
-Les faits sont ton travail, jamais celui de l'utilisateur. Quand une question de la frontière demande un fait (un fichier, le comportement d'un outil, une licence, l'API d'une bibliothèque), cherche-le toi-même et ne le demande pas à l'utilisateur. Une recherche en cours est un prérequis non tranché : seules les questions qui en dépendent attendent son résultat. Pose le reste de la frontière sans attendre.
+Facts are your job, never the user's. When a question of the frontier asks for a fact (a file, a tool's behaviour, a licence, a library's API), look it up yourself and do not ask the user. A search in progress is an unsettled prerequisite: only the questions that depend on it wait for its result. Ask the rest of the frontier without waiting.
 
-Deux détours servent à établir un fait :
+Two detours establish a fact:
 
-- Une question qui demande une réponse exécutable (un état à manipuler, un rendu à voir) passe par `mattpocock-skills:prototype` s'il est installé. Sinon, écris l'essai le plus court dans un dossier temporaire, lance-le et rapporte ce que tu as vu.
-- Une question de faits sur un outil ou une bibliothèque passe par `mattpocock-skills:research` s'il est installé. Sinon, cherche dans le dépôt et dans la documentation officielle, et cite ta source.
+- A question that needs an executable answer (a state to manipulate, a rendering to see) goes through `mattpocock-skills:prototype` if it is installed. Otherwise, write the shortest trial in a temporary folder, run it and report what you saw.
+- A factual question about a tool or a library goes through `mattpocock-skills:research` if it is installed. Otherwise, search the repository and the official documentation, and cite your source.
 
-Le résultat d'un détour revient dans l'entretien comme un fait acquis.
+The result of a detour comes back into the interview as an established fact.
 
-Les décisions sont à l'utilisateur. Soumets-lui chacune et attends sa réponse. Une recommandation acceptée est une décision. Une recommandation sans réponse n'en est pas une.
+Decisions belong to the user. Put each one to them and wait for their answer. An accepted recommendation is a decision. A recommendation without an answer is not one.
 
-## Fin
+## End
 
-L'entretien est fini quand la frontière est vide : chaque branche de l'arbre a été visitée et rien n'est supposé en silence. Rends alors la liste des décisions prises, et demande à l'utilisateur de confirmer que vous êtes d'accord. N'agis sur aucune décision avant cette confirmation.
+The interview is over when the frontier is empty: every branch of the tree has been visited and nothing is silently assumed. Then return the list of decisions taken, and ask the user to confirm that you agree. Act on no decision before that confirmation.
 
-Appelé par `/izanagi:milestone`, ce skill rend ensuite la main au flux, qui dit où écrire les décisions.
+Called by `/izanagi:milestone`, this skill then hands back to the flow, which says where to write the decisions.

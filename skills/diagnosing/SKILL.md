@@ -1,124 +1,126 @@
 ---
 name: diagnosing
-description: Diagnostic d'un bug difficile ou d'une régression de performance dans un projet Izanagi, d'une boucle de reproduction qui passe au rouge jusqu'au test de régression. Chargé quand un test casse sans cause évidente, qu'un comportement est faux ou qu'une lenteur apparaît.
+description: Diagnosis of a hard bug or a performance regression in an Izanagi project, from a reproduction loop that goes red to the regression test. Loaded when a test breaks with no obvious cause, a behaviour is wrong or a slowdown appears.
 user-invocable: false
 ---
 
 # Diagnosing
 
-Une méthode en six phases pour un bug difficile. Tu ne sautes une phase qu'en disant pourquoi.
+A six-phase method for a hard bug. You only skip a phase by saying why.
 
-Avant de lire le code, lis `CONTEXT.md` s'il existe, pour te représenter les modules concernés, et les décisions de la spec qui touchent la zone.
+Before reading the code, read `CONTEXT.md` if it exists, to picture the modules involved, and the spec decisions that touch the area.
 
-## Masquer les secrets
+**Language.** Speak to the user and write the commit messages in the language of the `language` key of `.izanagi/config.env`, `en` when the key is missing.
 
-Ce skill te fait montrer des commandes, des sorties et des captures. Masque d'abord chaque secret : écris `<MASQUÉ>` à sa place. Construis tes boucles avec des variables d'environnement, pour que l'identifiant reste dans l'environnement et pas dans ce que tu montres. Une capture contient des en-têtes d'authentification : ne cite que les lignes qui portent le signal.
+## Masking secrets
 
-Si la sortie masquée ne suffit pas à diagnostiquer, dis-le et demande à l'utilisateur.
+This skill makes you show commands, outputs and captures. First mask every secret: write `<MASKED>` in its place. Build your loops with environment variables, so the credential stays in the environment and not in what you show. A capture contains authentication headers: only quote the lines that carry the signal.
 
-## Phase 1 : construire une boucle de retour
+If the masked output is not enough to diagnose, say so and ask the user.
 
-Tout le reste en dépend. Si tu as un signal réussite ou échec qui passe au rouge sur ce bug précis, tu trouveras la cause : la bissection, les hypothèses et l'instrumentation ne font que consommer ce signal. Sans lui, lire le code ne te sauvera pas. Mets ici la plus grande part de ton effort.
+## Phase 1: build a feedback loop
 
-Les façons d'en construire une, à essayer dans cet ordre :
+Everything else depends on it. If you have a pass or fail signal that goes red on this exact bug, you will find the cause: bisection, hypotheses and instrumentation only consume that signal. Without it, reading the code will not save you. Put the largest share of your effort here.
 
-1. Un test qui échoue, à la couture qui atteint le bug.
-2. Un script `curl` contre un serveur de développement lancé.
-3. Un appel de la CLI avec une entrée fixe, dont tu compares la sortie à une sortie connue comme bonne.
-4. Un script de navigateur sans interface (Playwright) qui pilote l'écran et vérifie le DOM, la console ou le réseau.
-5. Le rejeu d'une trace capturée : une vraie requête ou un vrai journal d'événements, enregistré sur disque et rejoué dans le chemin de code isolé.
-6. Un montage jetable : un sous-ensemble minimal du système qui exerce le chemin du bug par un seul appel de fonction.
-7. Une boucle d'entrées aléatoires, si le bug est « la sortie est parfois fausse » : lance mille entrées et cherche le mode d'échec.
-8. Une bissection : si le bug est apparu entre deux états connus (commit, jeu de données, version), automatise le contrôle pour `git bisect run`.
-9. Une boucle différentielle : la même entrée dans l'ancienne et la nouvelle version, ou dans deux configurations, puis la comparaison des sorties.
-10. En dernier recours, l'utilisateur dans la boucle. Si un geste humain est nécessaire, écris-lui les étapes numérotées, demande-lui de les rejouer et de coller ce qu'il voit, et garde les mêmes étapes d'un essai à l'autre.
+The ways to build one, to try in this order:
 
-### Resserrer la boucle
+1. A failing test, at the seam that reaches the bug.
+2. A `curl` script against a running development server.
+3. A CLI call with a fixed input, whose output you compare to a known good output.
+4. A headless browser script (Playwright) that drives the screen and checks the DOM, the console or the network.
+5. Replaying a captured trace: a real request or a real event log, saved to disk and replayed into the isolated code path.
+6. Throwaway scaffolding: a minimal subset of the system that exercises the bug's path through a single function call.
+7. A random-input loop, if the bug is "the output is sometimes wrong": run a thousand inputs and look for the failure mode.
+8. A bisection: if the bug appeared between two known states (commit, dataset, version), automate the check for `git bisect run`.
+9. A differential loop: the same input into the old and the new version, or into two configurations, then compare the outputs.
+10. As a last resort, the user in the loop. If a human action is needed, write numbered steps for them, ask them to replay them and paste what they see, and keep the same steps from one try to the next.
 
-Une fois la boucle obtenue, resserre-la :
+### Tightening the loop
 
-- **Plus rapide** : mets la préparation en cache, saute l'initialisation sans rapport, réduis la portée du test.
-- **Plus nette** : vérifie le symptôme précis, pas « ça n'a pas planté ».
-- **Plus déterministe** : fige l'heure, fixe la graine du hasard, isole le système de fichiers, coupe le réseau.
+Once you have the loop, tighten it:
 
-Une boucle instable de trente secondes vaut à peine mieux que pas de boucle. Une boucle déterministe de deux secondes suffit.
+- **Faster**: cache the setup, skip the unrelated initialisation, reduce the scope of the test.
+- **Sharper**: check the precise symptom, not "it did not crash".
+- **More deterministic**: freeze the time, fix the random seed, isolate the file system, cut the network.
 
-### Bug non déterministe
+A flaky thirty-second loop is barely better than no loop. A deterministic two-second loop is enough.
 
-Le but n'est pas une reproduction propre, mais un taux de reproduction plus haut. Répète le déclencheur cent fois, lance en parallèle, ajoute de la charge, resserre les fenêtres de temps, injecte des attentes. Un bug qui apparaît une fois sur deux se diagnostique. Un bug qui apparaît une fois sur cent ne se diagnostique pas : monte le taux.
+### Non-deterministic bug
 
-### Quand aucune boucle n'est possible
+The goal is not a clean reproduction, but a higher reproduction rate. Repeat the trigger a hundred times, run in parallel, add load, narrow the timing windows, inject waits. A bug that shows one time in two can be diagnosed. A bug that shows one time in a hundred cannot: raise the rate.
 
-Arrête-toi et dis-le. Liste ce que tu as essayé. Demande à l'utilisateur l'accès à l'environnement qui reproduit le bug, une capture masquée (fichier HAR, extrait de journal, enregistrement d'écran horodaté), ou la permission d'ajouter une instrumentation temporaire. Ne passe pas aux hypothèses sans boucle.
+### When no loop is possible
 
-### Critère de fin
+Stop and say so. List what you tried. Ask the user for access to the environment that reproduces the bug, a masked capture (HAR file, log excerpt, timestamped screen recording), or permission to add temporary instrumentation. Do not move on to hypotheses without a loop.
 
-La phase 1 est finie quand tu peux nommer une seule commande, que tu as déjà lancée au moins une fois et dont tu montres l'appel et la sortie, et qui est :
+### End criterion
 
-- **capable de passer au rouge** : elle exerce le vrai chemin du bug et vérifie le symptôme exact de l'utilisateur, donc elle est rouge sur ce bug et verte une fois le bug corrigé ;
-- **déterministe** : le même verdict à chaque lancement, ou un taux de reproduction haut et fixé pour un bug instable ;
-- **rapide** : des secondes, pas des minutes ;
-- **lançable sans personne**, sauf dans le cas 10.
+Phase 1 is done when you can name a single command, which you have already run at least once and whose call and output you show, and which is:
 
-Si tu te surprends à lire le code pour bâtir une théorie avant que cette commande existe, arrête-toi. Sauter à une hypothèse est l'erreur que ce skill empêche.
+- **able to go red**: it exercises the bug's real path and checks the user's exact symptom, so it is red on this bug and green once the bug is fixed;
+- **deterministic**: the same verdict on every run, or a high and fixed reproduction rate for a flaky bug;
+- **fast**: seconds, not minutes;
+- **runnable without anyone**, except in case 10.
 
-## Phase 2 : reproduire et réduire
+If you catch yourself reading the code to build a theory before this command exists, stop. Jumping to a hypothesis is the mistake this skill prevents.
 
-Lance la boucle et regarde-la passer au rouge. Contrôle trois points :
+## Phase 2: reproduce and reduce
 
-- La boucle produit l'échec que l'utilisateur a décrit, pas un autre échec voisin. Un mauvais bug donne un mauvais correctif.
-- L'échec se reproduit sur plusieurs lancements.
-- Tu as noté le symptôme exact (message d'erreur, sortie fausse, durée), pour vérifier plus tard que le correctif le traite.
+Run the loop and watch it go red. Check three points:
 
-Réduis ensuite la reproduction au plus petit scénario qui reste rouge. Retire les entrées, les appelants, la configuration, les données et les étapes un par un, en relançant la boucle après chaque retrait. La réduction est finie quand retirer n'importe quel élément restant fait passer la boucle au vert.
+- The loop produces the failure the user described, not another nearby failure. A wrong bug gives a wrong fix.
+- The failure reproduces over several runs.
+- You noted the exact symptom (error message, wrong output, duration), to check later that the fix handles it.
 
-Une reproduction réduite laisse moins de suspects à la phase 3 et devient le test de régression de la phase 5. Ne continue pas avant d'avoir reproduit et réduit.
+Then reduce the reproduction to the smallest scenario that stays red. Remove inputs, callers, configuration, data and steps one by one, running the loop again after each removal. The reduction is done when removing any remaining element makes the loop go green.
 
-## Phase 3 : hypothèses
+A reduced reproduction leaves fewer suspects for phase 3 and becomes the regression test of phase 5. Do not continue before reproducing and reducing.
 
-Écris trois à cinq hypothèses classées avant d'en tester une. Une hypothèse unique t'ancre sur la première idée plausible.
+## Phase 3: hypotheses
 
-Chaque hypothèse dit ce qu'elle prédit : « Si <X> est la cause, alors <changer Y> fait disparaître le bug, ou <changer Z> l'aggrave. » Une hypothèse sans prédiction se précise ou s'écarte.
+Write three to five ranked hypotheses before testing one. A single hypothesis anchors you to the first plausible idea.
 
-Montre la liste classée à l'utilisateur avant de tester. Il sait souvent quelque chose qui la reclasse (« on vient de déployer un changement sur la troisième ») ou ce qu'il a déjà écarté. N'attends pas sa réponse pour avancer : suis ton classement s'il est absent.
+Each hypothesis says what it predicts: "If <X> is the cause, then <changing Y> makes the bug disappear, or <changing Z> makes it worse." A hypothesis without a prediction gets sharpened or dropped.
 
-## Phase 4 : instrumenter
+Show the ranked list to the user before testing. They often know something that re-ranks it ("we just deployed a change to the third one") or what they already ruled out. Do not wait for their answer to move on: follow your ranking if they are absent.
 
-Chaque sonde correspond à une prédiction de la phase 3. Change une seule variable à la fois.
+## Phase 4: instrument
 
-Préfère, dans cet ordre :
+Each probe matches a prediction of phase 3. Change a single variable at a time.
 
-1. un débogueur ou une console interactive, si l'environnement le permet. Un point d'arrêt vaut dix journaux ;
-2. des journaux ciblés aux frontières qui départagent les hypothèses.
+Prefer, in this order:
 
-Ne journalise jamais tout pour chercher ensuite.
+1. a debugger or an interactive console, if the environment allows it. A breakpoint is worth ten logs;
+2. targeted logs at the boundaries that tell the hypotheses apart.
 
-Marque chaque journal de diagnostic d'un préfixe unique, par exemple `[DEBUG-a4f2]`. Le nettoyage final se fait alors par une seule recherche.
+Never log everything to search afterwards.
 
-**Performance.** Pour une régression de performance, les journaux aident rarement. Établis d'abord une mesure de référence (banc de mesure, profileur, plan de requête), puis fais une bissection. Mesure avant de corriger.
+Mark each diagnostic log with a unique prefix, for example `[DEBUG-a4f2]`. The final cleanup is then a single search.
 
-## Phase 5 : test de régression et correctif
+**Performance.** For a performance regression, logs rarely help. First establish a reference measurement (benchmark, profiler, query plan), then bisect. Measure before fixing.
 
-Écris le test de régression avant le correctif, à condition qu'une couture correcte existe.
+## Phase 5: regression test and fix
 
-Une couture correcte est une couture où le test exerce le vrai motif du bug, tel qu'il se produit au point d'appel. Si la seule couture disponible est trop étroite, par exemple un test à un seul appelant quand le bug demande plusieurs appelants, un test de régression à cet endroit donne une fausse assurance.
+Write the regression test before the fix, provided a correct seam exists.
 
-Si aucune couture correcte n'existe, c'est un résultat du diagnostic. Note-le : l'architecture empêche de fixer ce bug par un test, et l'utilisateur doit le savoir.
+A correct seam is a seam where the test exercises the bug's real pattern, as it happens at the call site. If the only available seam is too narrow, for example a single-caller test when the bug needs several callers, a regression test there gives false confidence.
 
-Si une couture correcte existe :
+If no correct seam exists, that is a result of the diagnosis. Note it: the architecture prevents pinning this bug with a test, and the user must know.
 
-1. Transforme la reproduction réduite en test qui échoue à cette couture (`izanagi:tdd`).
-2. Constate son échec.
-3. Applique le correctif.
-4. Constate son succès.
-5. Relance la boucle de la phase 1 sur le scénario d'origine, non réduit.
+If a correct seam exists:
 
-## Phase 6 : nettoyage
+1. Turn the reduced reproduction into a failing test at that seam (`izanagi:tdd`).
+2. See it fail.
+3. Apply the fix.
+4. See it pass.
+5. Run the phase 1 loop again on the original, unreduced scenario.
 
-Avant de dire que c'est fini, contrôle que :
+## Phase 6: cleanup
 
-- la reproduction d'origine ne se reproduit plus, boucle de la phase 1 relancée ;
-- le test de régression passe, ou l'absence de couture est notée ;
-- toute l'instrumentation `[DEBUG-...]` est retirée, recherche du préfixe à l'appui ;
-- les montages jetables sont supprimés ;
-- le message de commit ou la PR dit quelle hypothèse était la bonne.
+Before saying it is done, check that:
+
+- the original reproduction no longer reproduces, phase 1 loop run again;
+- the regression test passes, or the lack of a seam is noted;
+- all the `[DEBUG-...]` instrumentation is removed, with a search of the prefix as proof;
+- the throwaway scaffolding is deleted;
+- the commit message or the PR says which hypothesis was the right one.
