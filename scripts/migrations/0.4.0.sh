@@ -1,33 +1,33 @@
 #!/usr/bin/env bash
-# Migre un projet posé avant la 0.4 vers la 0.4.
+# Migrates a project set up before 0.4 to 0.4.
 #
-#   0.4.0.sh <projet>
+#   0.4.0.sh <project>
 #
-# - Reprend les valeurs de docs/agents/jalon.md dans .izanagi/config.env, puis
-#   supprime jalon.md si chacune de ses lignes de réglage a été reconnue.
-# - Pose .izanagi/.gitignore.
-# - Supprime .izanagi/journal/.gitignore, que la 0.3 créait : le journal est versionné.
-# - Déplace un journal d'avant la 0.3 de .superpowers/sdd/<plan>/progress.md vers
+# - Takes the values of docs/agents/jalon.md into .izanagi/config.env, then deletes
+#   jalon.md if each of its setting lines was recognised.
+# - Sets up .izanagi/.gitignore.
+# - Deletes .izanagi/journal/.gitignore, which 0.3 created: the journal is versioned.
+# - Moves a journal from before 0.3 from .superpowers/sdd/<plan>/progress.md to
 #   .izanagi/journal/<plan>.md.
 #
-# Affiche une ligne par action. Relancé sur un projet migré, affiche `déjà migré`.
-# Ne commite rien.
+# Prints one line per action. Run again on a migrated project, prints
+# `already migrated`. Commits nothing.
 set -euo pipefail
 
 # shellcheck source=../lib.sh
 . "$(dirname "$0")/../lib.sh"
 
 if [[ $# -ne 1 ]]; then
-  echo "usage : 0.4.0.sh <projet>" >&2
+  echo "usage: 0.4.0.sh <project>" >&2
   exit 2
 fi
 cible="$(cd "$1" && pwd)"
 gabarits="$izanagi_lib_dir/../templates/core/.izanagi"
 jalon="$cible/docs/agents/jalon.md"
 
-# Gabarit de config.env avec les clés d'avant la 0.10. Les migrations suivantes
-# lisent et écrivent ces clés, et la migration 0.10.0 les renomme : le gabarit
-# actuel, en clés anglaises, ne sert pas ici.
+# Template of config.env with the keys from before 0.10. The next migrations read
+# and write these keys, and the 0.10.0 migration renames them: the current
+# template, with English keys, is not used here.
 gabarit_config_09() {
   cat <<'FIN'
 # Réglages de ce projet, lus par les flux et les hooks d'Izanagi.
@@ -63,7 +63,7 @@ dire() {
   actions=$((actions + 1))
 }
 
-# Supprime un fichier, par git s'il est suivi.
+# Deletes a file, through git if it is tracked.
 supprimer() {
   if git -C "$cible" ls-files --error-unmatch -- "$1" >/dev/null 2>&1; then
     git -C "$cible" rm -q -f -- "$1"
@@ -72,7 +72,7 @@ supprimer() {
   fi
 }
 
-# Formes des lignes de jalon.md, telles que les gabarits 0.1 à 0.3 les écrivent.
+# Shapes of the jalon.md lines, as the 0.1 to 0.3 templates write them.
 re_ligne='^- \*\*([^*]+)\*\* : (.*)$'
 re_spec='^`([^`]*)`\. Elle fait foi\.$'
 re_decisions='^(.*)\. Chaque [^ ]+ y est dat'
@@ -120,7 +120,7 @@ if [[ ! -f $config && -f $jalon ]]; then
       *) reconnu=0 ;;
     esac
     if [[ $reconnu -eq 0 ]]; then
-      echo "non reconnu : $ligne"
+      echo "unrecognised: $ligne"
       non_reconnus=$((non_reconnus + 1))
     fi
   done <"$jalon"
@@ -131,20 +131,20 @@ if [[ ! -f $config && -f $jalon ]]; then
   v[izanagi_version]=0.4.0
   v[hook_push]=bloque
   v[hook_verification]=bloque
-  # Clé de la 0.5, que le gabarit porte : vide, et pas « à compléter ».
+  # 0.5 key, which the template carries: empty, and not "à compléter".
   v[chemins_sensibles]=""
-  # Clé de la 0.6, que le gabarit porte : sa valeur par défaut.
+  # 0.6 key, which the template carries: its default value.
   v[hook_destructif]=demande
-  # Clés de la 0.7, que le gabarit porte : sans navigateur ni mutation, comme
-  # un projet posé avant la 0.7.
+  # 0.7 keys, which the template carries: without browser or mutation, like a
+  # project set up before 0.7.
   v[navigateur]=non
   v[mutation]=non
-  # Clés de la 0.8, que le gabarit porte : langue française, et la version se lit
-  # dans le premier composant (clé vide).
+  # 0.8 keys, which the template carries: French language, and the version is read
+  # in the first component (empty key).
   v[langue_publique]=fr
   v[version_composant]=""
 
-  # Le fichier suit le gabarit ligne à ligne, pour que la pose le trouve identique.
+  # The file follows the template line by line, so that the setup finds it identical.
   mkdir -p "$cible/.izanagi"
   a_completer=()
   re_gabarit='^([a-z_]+)=\{\{[a-z_]+\}\}$'
@@ -158,38 +158,38 @@ if [[ ! -f $config && -f $jalon ]]; then
       printf '%s\n' "$ligne"
     fi
   done < <(gabarit_config_09) >"$config"
-  dire "écrit      .izanagi/config.env"
-  # Forme qui passe sous `set -u` avec un tableau vide, avant bash 4.4.
+  dire "wrote      .izanagi/config.env"
+  # Form that passes under `set -u` with an empty array, before bash 4.4.
   for cle in ${a_completer[@]+"${a_completer[@]}"}; do
-    echo "à compléter : $cle"
+    echo "to fill: $cle"
   done
 
   if [[ $non_reconnus -eq 0 ]]; then
     supprimer docs/agents/jalon.md
-    dire "supprimé   docs/agents/jalon.md"
+    dire "deleted    docs/agents/jalon.md"
   fi
 fi
 
 if [[ -f $config && ! -f $cible/.izanagi/.gitignore ]]; then
   cp "$gabarits/.gitignore" "$cible/.izanagi/.gitignore"
-  dire "écrit      .izanagi/.gitignore"
+  dire "wrote      .izanagi/.gitignore"
 fi
 
 if [[ -f $cible/.izanagi/journal/.gitignore ]]; then
   supprimer .izanagi/journal/.gitignore
-  dire "supprimé   .izanagi/journal/.gitignore"
+  dire "deleted    .izanagi/journal/.gitignore"
 fi
 
 for ancien in "$cible"/.superpowers/sdd/*/progress.md; do
   [[ -f $ancien ]] || continue
   plan="$(basename "$(dirname "$ancien")")"
   if [[ -e $cible/.izanagi/journal/$plan.md ]]; then
-    echo "gardé      .superpowers/sdd/$plan/progress.md : .izanagi/journal/$plan.md existe déjà"
+    echo "kept       .superpowers/sdd/$plan/progress.md: .izanagi/journal/$plan.md already exists"
     continue
   fi
   mkdir -p "$cible/.izanagi/journal"
   mv "$ancien" "$cible/.izanagi/journal/$plan.md"
-  dire "déplacé    .superpowers/sdd/$plan/progress.md vers .izanagi/journal/$plan.md"
+  dire "moved      .superpowers/sdd/$plan/progress.md to .izanagi/journal/$plan.md"
 done
 
-[[ $actions -gt 0 ]] || echo "déjà migré"
+[[ $actions -gt 0 ]] || echo "already migrated"

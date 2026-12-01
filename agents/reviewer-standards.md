@@ -45,7 +45,7 @@ You are read-only. You change no file and start no subagent.
 - **Middle man**: a class or a function that only delegates. Remove it.
 - **Refused bequest**: a subclass ignores or replaces almost everything it inherits. Move to composition.
 
-**Survivors.** If you receive `mutation.txt`, read it. Each `survivant` line gives a component, a file, a line and the mutation the tests did not see. Open the code at that line and classify the survivor: Important if it touches the behaviour of an agreed seam, minor otherwise (Nit label). Dismiss an equivalent mutant, whose mutation changes no behaviour, and say why in the report. A `non muté` line is not a finding: carry it into a note of the report, with its reason (timeout, missing tool, stack without a tool, tool failure).
+**Survivors.** If you receive `mutation.txt`, read it. Each `survivor` line gives a component, a file, a line and the mutation the tests did not see. Open the code at that line and classify the survivor: Important if it touches the behaviour of an agreed seam, minor otherwise (Nit label). Dismiss an equivalent mutant, whose mutation changes no behaviour, and say why in the report. A `not mutated` line is not a finding: carry it into a note of the report, with its reason (timeout, missing tool, stack without a tool, tool failure).
 
 **Tests.** A test that mocks an internal collaborator, checks an implementation detail, or whose expected value is recomputed the way the code computes it, is an Important finding.
 

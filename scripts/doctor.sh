@@ -1,39 +1,39 @@
 #!/usr/bin/env bash
-# Contrôle le poste et le cadre Izanagi d'un projet.
+# Checks the machine and the Izanagi framework of a project.
 #
-#   doctor.sh <projet>
+#   doctor.sh <project>
 #
-# Une ligne par contrôle : `ok      <contrôle>` ou `écart   <contrôle> : <détail>`.
-# Sort avec 1 s'il y a au moins un écart, avec 2 hors d'un projet Izanagi.
-# Ne lance ni install.sh ni scripts/check.sh, qui sont longs.
+# One line per check: `ok      <check>` or `gap     <check>: <detail>`.
+# Exits with 1 if there is at least one gap, with 2 outside an Izanagi project.
+# Runs neither install.sh nor scripts/check.sh, which are long.
 set -uo pipefail
 
 # shellcheck source=lib.sh
 . "$(dirname "$0")/lib.sh"
 
 if [[ $# -ne 1 ]]; then
-  echo "usage : doctor.sh <projet>" >&2
+  echo "usage: doctor.sh <project>" >&2
   exit 2
 fi
 cible="$(cd "$1" 2>/dev/null && pwd)" || {
-  echo "doctor.sh : dossier introuvable : $1" >&2
+  echo "doctor.sh: folder not found: $1" >&2
   exit 2
 }
 config="$cible/.izanagi/config.env"
 harness="$cible/docs/agents/harness.md"
 if [[ ! -f $config && ! -f $cible/docs/agents/jalon.md ]]; then
-  echo "doctor.sh : pas un projet Izanagi" >&2
+  echo "doctor.sh: not an Izanagi project" >&2
   exit 2
 fi
 
 ecarts=0
 ok() { echo "ok      $1"; }
 ecart() {
-  echo "écart   $1 : $2"
+  echo "gap     $1: $2"
   ecarts=$((ecarts + 1))
 }
 outil() { # outil <commande>
-  if command -v "$1" >/dev/null 2>&1; then ok "outil $1"; else ecart "outil $1" "absent du PATH"; fi
+  if command -v "$1" >/dev/null 2>&1; then ok "tool $1"; else ecart "tool $1" "missing from the PATH"; fi
 }
 
 # --- Poste ---
@@ -41,7 +41,7 @@ outil git
 outil bash
 outil gh
 if command -v gh >/dev/null 2>&1; then
-  if gh auth status >/dev/null 2>&1; then ok "gh connecté"; else ecart "gh connecté" "lance gh auth login"; fi
+  if gh auth status >/dev/null 2>&1; then ok "gh logged in"; else ecart "gh logged in" "run gh auth login"; fi
 fi
 
 systemes=""
@@ -53,11 +53,11 @@ fi
 case "$(uname -s)" in
   MINGW* | MSYS* | CYGWIN*)
     if [[ ,$systemes, == *,linux,* ]]; then
-      if wsl.exe --exec true >/dev/null 2>&1; then ok "wsl"; else ecart "wsl" "linux est une cible et WSL ne répond pas"; fi
+      if wsl.exe --exec true >/dev/null 2>&1; then ok "wsl"; else ecart "wsl" "linux is a target and WSL does not answer"; fi
     fi
     ;;
 esac
-# La recherche de secrets de check.sh demande gitleaks dès qu'il y a un composant.
+# check.sh's secret search needs gitleaks as soon as there is a component.
 [[ -n $piles ]] && outil gitleaks
 for pile in $piles; do
   case "$pile" in
@@ -70,21 +70,21 @@ for pile in $piles; do
   esac
 done
 
-# Navigateurs Playwright et outils de mutation. `browser` et `mutation` se lisent
-# dans config.env ; une clé absente vaut `non`, sans contrôle ni écart.
-# Faits lus le 2026-11-19 :
-# - Playwright télécharge ses navigateurs dans `%USERPROFILE%\AppData\Local\ms-playwright`
-#   sous Windows, `~/Library/Caches/ms-playwright` sous macOS et `~/.cache/ms-playwright`
-#   sous Linux. https://playwright.dev/docs/browsers
-# - `PLAYWRIGHT_BROWSERS_PATH` remplace ce dossier. https://playwright.dev/docs/browsers
-# - Le fait établi est le dossier de cache : doctor ne s'appuie pas sur
-#   `npx playwright install --dry-run`, que la documentation ne décrit pas.
+# Playwright browsers and mutation tools. `browser` and `mutation` are read in
+# config.env; a missing key means `no`, without a check or a gap.
+# Facts read on 2026-11-19:
+# - Playwright downloads its browsers into `%USERPROFILE%\AppData\Local\ms-playwright`
+#   on Windows, `~/Library/Caches/ms-playwright` on macOS and `~/.cache/ms-playwright`
+#   on Linux. https://playwright.dev/docs/browsers
+# - `PLAYWRIGHT_BROWSERS_PATH` replaces this folder. https://playwright.dev/docs/browsers
+# - The established fact is the cache folder: doctor does not rely on
+#   `npx playwright install --dry-run`, which the documentation does not describe.
 trim() { # trim <texte> : sans espaces de bord
   local t=$1
   t="${t#"${t%%[![:space:]]*}"}"
   printf '%s' "${t%"${t##*[![:space:]]}"}"
 }
-cache_present() { # cache_present <dossier> : un chromium-* s'y trouve (préfixe entre guillemets, donc littéral : un antislash Windows ne s'interprète pas)
+cache_present() { # cache_present <folder>: a chromium-* is there (prefix between quotes, so literal: a Windows backslash is not interpreted)
   local d
   for d in "$1"/chromium-*; do [[ -d $d ]] && return 0; done
   return 1
@@ -102,17 +102,17 @@ if [[ $couche_fonctionnelle -eq 1 && $(kv_get "$config" browser 2>/dev/null || t
   fi
   commande_pw="npx playwright install chromium"
   if cache_present "$cache_poste"; then
-    ok "navigateurs Playwright"
+    ok "Playwright browsers"
   else
-    ecart "navigateurs Playwright" "absents : $commande_pw"
+    ecart "Playwright browsers" "missing: $commande_pw"
   fi
   case "$(uname -s)" in
     MINGW* | MSYS* | CYGWIN*)
       if [[ ,$systemes, == *,linux,* ]] && wsl.exe --exec true >/dev/null 2>&1; then
         if wsl.exe --exec sh -c 'ls -d "${PLAYWRIGHT_BROWSERS_PATH:-$HOME/.cache/ms-playwright}"/chromium-* >/dev/null 2>&1'; then
-          ok "navigateurs Playwright (WSL)"
+          ok "Playwright browsers (WSL)"
         else
-          ecart "navigateurs Playwright (WSL)" "absents : wsl $commande_pw"
+          ecart "Playwright browsers (WSL)" "missing: wsl $commande_pw"
         fi
       fi
       ;;
@@ -144,8 +144,8 @@ if [[ -f $harness && $(kv_get "$config" mutation 2>/dev/null || true) == yes ]];
         ;;
       *) continue ;;
     esac
-    # mutation.sh lance Stryker avec `--testRunner vitest` : sans le paquet du
-    # lanceur, dans le composant ou à la racine, Stryker échoue.
+    # mutation.sh runs Stryker with `--testRunner vitest`: without the runner's
+    # package, in the component or at the root, Stryker fails.
     lanceur=1
     if [[ $pile == typescript && ! -d $dossier/node_modules/@stryker-mutator/vitest-runner && ! -d $cible/node_modules/@stryker-mutator/vitest-runner ]]; then
       lanceur=0
@@ -153,7 +153,7 @@ if [[ -f $harness && $(kv_get "$config" mutation 2>/dev/null || true) == yes ]];
     if [[ $lanceur -eq 1 ]] && (cd "$dossier" && "${sonde[@]}" >/dev/null 2>&1); then
       ok "$outil_mut ($nom)"
     else
-      ecart "$outil_mut" "absent pour $nom : $install_mut"
+      ecart "$outil_mut" "missing for $nom: $install_mut"
     fi
   done < <(grep -E '^- composant : ' "$harness" | tr -d '\r')
 fi
@@ -164,7 +164,7 @@ if [[ -f $cible/scripts/check.sh ]]; then
   if [[ $chemin_hooks == .githooks ]]; then
     ok "hook pre-push"
   else
-    ecart "hook pre-push" "core.hooksPath ne vaut pas .githooks : lance git config core.hooksPath .githooks"
+    ecart "hook pre-push" "core.hooksPath is not .githooks: run git config core.hooksPath .githooks"
   fi
 fi
 
@@ -175,7 +175,7 @@ if [[ -f $config ]]; then
     ligne="${ligne%$'\r'}"
     [[ $ligne =~ $re_gabarit ]] || continue
     cle="${BASH_REMATCH[1]}"
-    # `sensitive_paths` peut rester vide : la ligne doit seulement exister.
+    # `sensitive_paths` can stay empty: the line only has to exist.
     if [[ $cle == sensitive_paths ]]; then
       kv_get "$config" "$cle" >/dev/null || manquantes+="${manquantes:+, }$cle"
       continue
@@ -183,31 +183,31 @@ if [[ -f $config ]]; then
     valeur="$(kv_get "$config" "$cle" || true)"
     [[ -n $valeur ]] || manquantes+="${manquantes:+, }$cle"
   done <"$izanagi_lib_dir/../templates/core/.izanagi/config.env"
-  if [[ -z $manquantes ]]; then ok "config.env"; else ecart "config.env" "clés absentes ou vides : $manquantes"; fi
+  if [[ -z $manquantes ]]; then ok "config.env"; else ecart "config.env" "keys missing or empty: $manquantes"; fi
 
   cadre="$(kv_get "$config" izanagi_version || true)"
   plugin="$(plugin_version)"
   if [[ $cadre == "$plugin" ]]; then
-    ok "version du cadre"
+    ok "framework version"
   else
-    ecart "version du cadre" "cadre en ${cadre:-inconnue}, plugin en $plugin : lance /izanagi:upgrade"
+    ecart "framework version" "framework at ${cadre:-unknown}, plugin at $plugin: run /izanagi:upgrade"
   fi
 
   for cle in hook_push hook_verification; do
     valeur="$(kv_get "$config" "$cle" || true)"
-    if [[ $valeur == block ]]; then ok "$cle"; else ecart "$cle" "en avertissement (${valeur:-absent})"; fi
+    if [[ $valeur == block ]]; then ok "$cle"; else ecart "$cle" "warning only (${valeur:-missing})"; fi
   done
   valeur="$(kv_get "$config" hook_destructive || true)"
   if [[ $valeur == ask || $valeur == block ]]; then
     ok hook_destructive
   else
-    ecart hook_destructive "en avertissement (${valeur:-absent})"
+    ecart hook_destructive "warning only (${valeur:-missing})"
   fi
 else
-  ecart "config.env" "absent : lance /izanagi:upgrade"
+  ecart "config.env" "missing: run /izanagi:upgrade"
 fi
 
-# Règles `permissions.deny` de .claude/settings.json, celles du gabarit.
+# `permissions.deny` rules of .claude/settings.json, those of the template.
 manquantes=""
 while IFS= read -r regle; do
   manquantes+="${manquantes:+, }$regle"
@@ -215,11 +215,11 @@ done < <(regles_deny_absentes "$cible/.claude/settings.json")
 if [[ -z $manquantes ]]; then
   ok permissions
 else
-  ecart permissions "règles absentes de .claude/settings.json : $manquantes"
+  ecart permissions "rules missing from .claude/settings.json: $manquantes"
 fi
 
-# Actions de la CI épinglées par le SHA d'un commit. Une action locale (`./…`) ou une
-# image (`docker://…`) n'a rien à épingler.
+# CI actions pinned by a commit's SHA. A local action (`./…`) or an image
+# (`docker://…`) has nothing to pin.
 non_epinglees=""
 for wf in "$cible"/.github/workflows/*.yml "$cible"/.github/workflows/*.yaml; do
   [[ -f $wf ]] || continue
@@ -230,23 +230,23 @@ for wf in "$cible"/.github/workflows/*.yml "$cible"/.github/workflows/*.yaml; do
   done < <(grep -nE '^[[:space:]]*-?[[:space:]]*uses:' "$wf" | tr -d '\r')
 done
 if [[ -z $non_epinglees ]]; then
-  ok "actions épinglées"
+  ok "pinned actions"
 else
-  ecart "actions épinglées" "$non_epinglees"
+  ecart "pinned actions" "$non_epinglees"
 fi
 
 if [[ -f $harness ]]; then
   contrat="$(bash "$izanagi_lib_dir/check-contract.sh" "$cible" 2>&1 || true)"
-  if grep -qE '^contrat : (respecté|aucun composant)' <<<"$contrat"; then
-    ok "contrat"
+  if grep -qE '^contract: (met|no component)' <<<"$contrat"; then
+    ok "contract"
   else
-    ecart "contrat" "$(grep -c '^contrat : ' <<<"$contrat") règle(s) enfreinte(s) : lance check-contract.sh pour le détail"
+    ecart "contract" "$(grep -c '^contract: ' <<<"$contrat") broken rule(s): run check-contract.sh for the detail"
   fi
 else
-  ecart "contrat" "docs/agents/harness.md absent : lance /izanagi:upgrade"
+  ecart "contract" "docs/agents/harness.md missing: run /izanagi:upgrade"
 fi
 
-# Cohérence de l'état avec git : git l'emporte, ce contrôle signale l'écart.
+# Consistency of the state with git: git wins, this check reports the gap.
 etat="$cible/.izanagi/state.env"
 branche="$(git -C "$cible" rev-parse --abbrev-ref HEAD 2>/dev/null || true)"
 principale="$(kv_get "$config" branch || true)"
@@ -257,25 +257,25 @@ if [[ -f $etat ]]; then
   correctif="$(kv_get "$etat" fix || true)"
   re_tranche="^$flux/$nom(-t[0-9]+)?\$"
   if [[ $branche == "$principale" ]]; then
-    ecart "état" "state.env sur la branche principale, qui n'en porte jamais"
+    ecart "state" "state.env on the main branch, which never carries one"
   elif [[ -n $correctif && $branche != "fix/$correctif" ]]; then
-    ecart "état" "correctif « $correctif » resté dans l'état, la branche courante est $branche"
+    ecart "state" "fix \"$correctif\" left in the state, the current branch is $branche"
   elif [[ -n $correctif ]]; then
-    # Un correctif né d'un jalon garde l'état du jalon sur sa branche fix/<nom>.
-    ok "état"
+    # A fix born from a milestone keeps the milestone's state on its fix/<name> branch.
+    ok "state"
   elif [[ ! $branche =~ $re_tranche ]]; then
-    ecart "état" "state.env décrit le flux $flux « $nom », la branche courante est $branche"
+    ecart "state" "state.env describes the flow $flux \"$nom\", the current branch is $branche"
   elif [[ -n $plan && ! -f $cible/$plan ]]; then
-    ecart "état" "le plan $plan n'existe pas"
+    ecart "state" "the plan $plan does not exist"
   else
-    ok "état"
+    ok "state"
   fi
 else
-  ok "état"
+  ok "state"
 fi
 
 if [[ -f $cible/docs/agents/jalon.md ]]; then
-  ecart "jalon.md" "docs/agents/jalon.md date d'avant la 0.4 : lance /izanagi:upgrade"
+  ecart "jalon.md" "docs/agents/jalon.md dates from before 0.4: run /izanagi:upgrade"
 else
   ok "jalon.md"
 fi

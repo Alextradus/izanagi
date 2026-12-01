@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Affiche le niveau de risque retenu pour le diff entre un point fixe et HEAD.
+# Prints the risk level retained for the diff between a base and HEAD.
 #
-#   risk.sh <point fixe> [low|normal|high]     niveau déclaré, normal par défaut
+#   risk.sh <base> [low|normal|high]     declared level, normal by default
 #
-# Le niveau retenu est le niveau déclaré, sauf si le diff touche un chemin sensible :
-# il vaut alors `high`. Les chemins sensibles sont la clé `sensitive_paths` de
-# .izanagi/config.env, une liste de motifs séparés par des virgules. Un motif se
-# compare au chemin entier, et `*` couvre aussi `/`.
+# The retained level is the declared level, unless the diff touches a sensitive path:
+# it is then `high`. The sensitive paths are the `sensitive_paths` key of
+# .izanagi/config.env, a list of patterns separated by commas. A pattern is matched
+# against the whole path, and `*` also covers `/`.
 #
-# Sortie standard : le niveau retenu. Sortie d'erreur : une ligne par fichier sensible.
-# Codes : 0 réussi, 2 appel refusé.
+# Standard output: the retained level. Error output: one line per sensitive file.
+# Codes: 0 success, 2 call refused.
 set -euo pipefail
 
 # shellcheck source=lib.sh
@@ -20,16 +20,16 @@ refuse() {
   exit 2
 }
 
-[[ $# -ge 1 && $# -le 2 ]] || refuse "usage : risk.sh <point fixe> [low|normal|high]"
+[[ $# -ge 1 && $# -le 2 ]] || refuse "usage: risk.sh <base> [low|normal|high]"
 point=$1
 niveau="${2:-normal}"
-[[ $niveau == low || $niveau == normal || $niveau == high ]] || refuse "risk.sh : niveau refusé : $niveau"
+[[ $niveau == low || $niveau == normal || $niveau == high ]] || refuse "risk.sh: level refused: $niveau"
 
-racine="$(izanagi_root)" || refuse "risk.sh : pas un projet Izanagi"
+racine="$(izanagi_root)" || refuse "risk.sh: not an Izanagi project"
 git -C "$racine" rev-parse --verify --quiet "$point^{commit}" >/dev/null ||
-  refuse "risk.sh : point fixe introuvable : $point"
+  refuse "risk.sh: base not found: $point"
 
-# Découpe la clé aux virgules et retire les espaces autour de chaque motif.
+# Splits the key at the commas and removes the spaces around each pattern.
 motifs=()
 valeur="$(kv_get "$racine/.izanagi/config.env" sensitive_paths || true)"
 while [[ -n $valeur ]]; do
@@ -41,23 +41,23 @@ while [[ -n $valeur ]]; do
 done
 
 git -C "$racine" merge-base "$point" HEAD >/dev/null 2>&1 ||
-  refuse "risk.sh : pas d'ancêtre commun entre $point et HEAD"
-# Le diff va dans un fichier : un échec de git doit arrêter le script, et une
-# substitution de processus le cacherait. `--no-renames` liste l'ancien chemin d'un
-# fichier déplacé, pour qu'un fichier sorti d'un dossier sensible compte encore.
-liste="$(mktemp)" || refuse "risk.sh : fichier temporaire impossible"
+  refuse "risk.sh: no common ancestor between $point and HEAD"
+# The diff goes into a file: a git failure must stop the script, and a process
+# substitution would hide it. `--no-renames` lists the old path of a moved file, so
+# that a file moved out of a sensitive folder still counts.
+liste="$(mktemp)" || refuse "risk.sh: cannot create a temporary file"
 trap 'rm -f "$liste"' EXIT
-# L'erreur de git reste sur la sortie d'erreur : elle dit pourquoi le diff échoue.
+# git's error stays on the error output: it says why the diff fails.
 git -C "$racine" diff --name-only -z --no-renames "$point...HEAD" >"$liste" ||
-  refuse "risk.sh : git diff a échoué entre $point et HEAD"
+  refuse "risk.sh: git diff failed between $point and HEAD"
 
 if [[ ${#motifs[@]} -gt 0 ]]; then
   while IFS= read -r -d '' chemin; do
     for motif in "${motifs[@]}"; do
-      # Sans guillemets autour de $motif : il se lit comme un motif, pas comme un texte.
+      # No quotes around $motif: it is read as a pattern, not as text.
       # shellcheck disable=SC2053
       if [[ $chemin == $motif ]]; then
-        echo "risk.sh : chemin sensible : $chemin" >&2
+        echo "risk.sh: sensitive path: $chemin" >&2
         niveau=high
         break
       fi

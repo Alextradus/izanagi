@@ -72,7 +72,7 @@ The project has no separate "lessons" file. A code rule only covers a judgment n
 
 The user accepts, changes or dismisses each line. Write the accepted lines, as they approved them. A `sensitive_paths` pattern is only written with their explicit agreement, since it changes the risk level of the next flows.
 
-Commit the additions on the flow's branch, before the merge: `docs(izanagi): lessons from <flow> <name>`. Then clear the handled refusals: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/refusals.sh" <branch> --vider`.
+Commit the additions on the flow's branch, before the merge: `docs(izanagi): lessons from <flow> <name>`. Then clear the handled refusals: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/refusals.sh" <branch> --clear`.
 
 End: each project lesson is written, changed or dismissed, and the commit is on the flow's branch.
 

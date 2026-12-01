@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Hook PreToolUse sur Bash : refuse un `git push` qui vise la branche principale
-# du projet (clé `branch` de .izanagi/config.env).
+# PreToolUse hook on Bash: refuses a `git push` aimed at the project's main branch
+# (the `branch` key of .izanagi/config.env).
 #
-# Avec `hook_push=block` (défaut), sort avec 2 et la raison sur la sortie d'erreur.
-# Avec `hook_push=warn`, sort avec 0 et un message pour l'utilisateur.
-# Un push de tags seuls, une suppression de branche et tout autre push passent.
+# With `hook_push=block` (default), exits with 2 and the reason on the error output.
+# With `hook_push=warn`, exits with 0 and a message for the user.
+# A push of tags only, a branch deletion and any other push go through.
 #
-# Le script lit la commande dans l'entrée JSON et la découpe en mots, guillemets
-# compris. C'est un garde-fou contre un push fait par habitude, pas une barrière :
-# une commande construite pour le tromper (variable, alias, eval) passe, et une
-# commande de plus de 20 000 caractères aussi, avec un avertissement.
+# The script reads the command in the JSON input and splits it into words, quotes
+# included. It is a guardrail against a push made out of habit, not a barrier: a
+# command built to fool it (variable, alias, eval) gets through, and so does a
+# command longer than 20,000 characters, with a warning.
 
 # shellcheck source=../scripts/lib.sh
 . "$(dirname "$0")/../scripts/lib.sh"
@@ -20,12 +20,12 @@ racine="$(izanagi_root)" || exit 0
 commande="$(json_string "$entree" command $'\n')" || exit 0
 [[ $commande == *git*push* ]] || exit 0
 
-# Le temps de la découpe croît avec le carré de la longueur : environ deux secondes
-# pour 20 Ko sous Git Bash, mesurées le 2026-11-13. Au-delà de cette limite, le hook
-# ne découpe pas : il laisse passer et le dit.
+# The split's time grows with the square of the length: about two seconds for
+# 20 KB under Git Bash, measured on 2026-11-13. Beyond this limit, the hook does not
+# split: it lets the command through and says so.
 limite=20000
 if ((${#commande} > limite)); then
-  printf '{"systemMessage": "Izanagi : commande de plus de %s caractères, push non contrôlé."}\n' "$limite"
+  printf '{"systemMessage": "Izanagi: command longer than %s characters, push not checked."}\n' "$limite"
   exit 0
 fi
 
@@ -33,7 +33,7 @@ principale="$(kv_get "$racine/.izanagi/config.env" branch || true)"
 [[ -n $principale ]] || exit 0
 courante="$(git -C "$racine" rev-parse --abbrev-ref HEAD 2>/dev/null || true)"
 
-# vise_principale <mots après `push`> : rend 0 si ce push vise la branche principale.
+# vise_principale <words after `push`>: returns 0 if this push is aimed at the main branch.
 vise_principale() {
   local mot dest tags=0 saute=0 refs=() positionnels=()
   for mot in "$@"; do
@@ -43,20 +43,20 @@ vise_principale() {
     fi
     case "$mot" in
       --delete | -d) return 1 ;;
-      # Toutes les branches partent, la principale avec.
+      # Every branch goes, the main one with them.
       --all | --mirror | --branches) return 0 ;;
       --tags) tags=1 ;;
-      # Le dépôt distant est donné par l'option : tout mot sans tiret est une référence.
+      # The remote is given by the option: every word without a dash is a reference.
       --repo=*) positionnels=(depot "${positionnels[@]}") ;;
       -o | --push-option | --receive-pack | --exec) saute=1 ;;
       -*) ;;
       *) positionnels+=("$mot") ;;
     esac
   done
-  # Le premier mot sans tiret est le dépôt distant, les suivants des références.
+  # The first word without a dash is the remote, the next ones references.
   refs=("${positionnels[@]:1}")
   if [[ ${#refs[@]} -eq 0 ]]; then
-    # `--tags` sans référence ne pousse que des tags.
+    # `--tags` without a reference only pushes tags.
     ((tags)) && return 1
     [[ $courante == "$principale" ]]
     return
@@ -72,9 +72,9 @@ vise_principale() {
   return 1
 }
 
-# examine_push <mots> : rend 0 si la commande simple est un `git … push` qui vise la
-# branche principale. `push` est le premier mot sans tiret après `git`, une fois
-# sautées les options de git et la valeur de celles qui en prennent une.
+# examine_push <words>: returns 0 if the simple command is a `git … push` aimed at the
+# main branch. `push` is the first word without a dash after `git`, once git's
+# options and the value of those that take one are skipped.
 examine_push() {
   local -a mots=("$@")
   local i=0 n=${#mots[@]}
@@ -91,11 +91,11 @@ examine_push() {
 }
 
 commandes_simples "$commande" examine_push || exit 0
-refus_noter "$racine" push "push direct sur $principale"
+refus_noter "$racine" push "direct push to $principale"
 
 if [[ $(kv_get "$racine/.izanagi/config.env" hook_push || true) == warn ]]; then
-  printf '{"systemMessage": "Izanagi : push direct sur %s."}\n' "$principale"
+  printf '{"systemMessage": "Izanagi: direct push to %s."}\n' "$principale"
   exit 0
 fi
-echo "Izanagi : push direct sur $principale refusé. Passe par une PR. Pour l'autoriser, mets hook_push=warn dans .izanagi/config.env." >&2
+echo "Izanagi: direct push to $principale refused. Go through a PR. To allow it, set hook_push=warn in .izanagi/config.env." >&2
 exit 2

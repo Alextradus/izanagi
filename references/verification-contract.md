@@ -2,7 +2,7 @@
 
 Read by `init` when it sets up or fills `scripts/check.sh` and the CI. The plugin's `check-contract.sh <project>` script checks this contract on a set-up project. A missing `docs/agents/harness.md` is a gap (rule 8). The script has nothing to check when `harness.md` exists and declares no component.
 
-The step labels, messages and markers quoted below (`-- <name> : unitaire`, `# À ÉCRIRE`, `contrat : …`) are the ones the templates and scripts print today. They are quoted as they are.
+The step labels, messages and markers quoted below (`-- <name> : unitaire`, `# À ÉCRIRE`, `contract: …`) are the ones the templates and scripts print today. They are quoted as they are.
 
 ## What `scripts/check.sh` does
 
@@ -65,7 +65,7 @@ The check looks for the marker `# --- composant <nom> (`. The `( ... )` subshell
 
 ## Rules of the check
 
-`check-contract.sh` applies these thirteen rules and prints `contrat : <file> : <broken rule>` per gap.
+`check-contract.sh` applies these thirteen rules and prints `contract: <file>: <broken rule>` per gap.
 
 1. `scripts/check.sh` exists, is executable and passes `bash -n`.
 2. `check.sh --inconnu` exits with code 2 without running anything. This rule only runs if `check.sh` has a `--host` case. It runs under `timeout`, with a 20 s delay (variable `IZANAGI_CONTRAT_DELAI`).

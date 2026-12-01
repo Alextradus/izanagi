@@ -43,7 +43,7 @@ The reviewers have no tool to run git. Write the diff to a file for them:
 
 The three dots compare to the common ancestor. For a milestone, the file goes in the plan's folder, `.izanagi/journal/<plan name without extension>/`. Outside a milestone, it goes in `.izanagi/journal/outside-milestone/`. Git ignores both folders (`.izanagi/.gitignore`). In a repository without `.izanagi/`, write the file in `.git/izanagi-review/`, which git never tracks. The reviewers thus read the diff inside the repository.
 
-**Mutation report.** If the phase provides one, write it next to the diff, in the same folder, as `mutation.txt`. The report lists the `survivant` lines, the `non muté` lines and a final count. On TypeScript, Stryker runs the whole Vitest configuration. The functional layer can also kill mutants, so the number of survivors can be lower than the unit and integration layers alone would give.
+**Mutation report.** If the phase provides one, write it next to the diff, in the same folder, as `mutation.txt`. The report lists the `survivor` lines, the `not mutated` lines and a final count. On TypeScript, Stryker runs the whole Vitest configuration. The functional layer can also kill mutants, so the number of survivors can be lower than the unit and integration layers alone would give.
 
 ## 2. Risk level
 

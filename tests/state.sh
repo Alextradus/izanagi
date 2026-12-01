@@ -37,7 +37,7 @@ FIN
 sortie="$(kv_get "$tmp/kv" absente || echo "code $?")"
 [[ $sortie == "code 1" ]] || echoue "kv_get : clé absente : $sortie"
 sortie="$(kv_get "$tmp/nulle-part" branch || echo "code $?")"
-[[ $sortie == "code 1" ]] || echoue "kv_get : fichier absent : $sortie"
+[[ $sortie == "code 1" ]] || echoue "kv_get : missing file : $sortie"
 printf 'spec=docs/spec.md\r\n' >"$tmp/crlf"
 [[ $(kv_get "$tmp/crlf" spec) == docs/spec.md ]] || echoue "kv_get : retour chariot gardé"
 
@@ -62,14 +62,14 @@ cd "$projet"
 # Hors projet Izanagi : pas de config.env.
 code 2 bash "$state" get
 message="$(bash "$state" get 2>&1 || true)"
-[[ $message == 'state.sh : pas un projet Izanagi' ]] || echoue "message hors projet : $message"
+[[ $message == 'state.sh: not an Izanagi project' ]] || echoue "message hors projet : $message"
 
 echo 'branch=main' >.izanagi/config.env
 git add -A && git commit -q -m "cadre"
 
 # Sans état.
 code 1 bash "$state" get
-[[ -z $(bash "$state" get 2>/dev/null || true) ]] || echoue "get sans état affiche quelque chose"
+[[ -z $(bash "$state" get 2>/dev/null || true) ]] || echoue "get no state affiche quelque chose"
 code 0 bash "$state" clear
 
 # Refus de start.

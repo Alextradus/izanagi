@@ -15,7 +15,7 @@ You check the machine and the framework of the current project, then you propose
 bash "${CLAUDE_PLUGIN_ROOT}/scripts/doctor.sh" <project root>
 ```
 
-The script returns one line per check, `ok      <check>` or `écart   <check> : <detail>`, and exits with 1 if there is a gap. If it exits with 2 and `pas un projet Izanagi`, point to `/izanagi:init` and stop.
+The script returns one line per check, `ok      <check>` or `gap     <check>: <detail>`, and exits with 1 if there is a gap. If it exits with 2 and `not an Izanagi project`, point to `/izanagi:init` and stop.
 
 ## 2. Add what the script does not see
 
@@ -31,21 +31,21 @@ Return the script's output in a code block, then the list of gaps. For each, giv
 
 | Gap | Fix |
 |---|---|
-| `outil <name>` | the tool's official install command |
-| `gh connecté` | `gh auth login`, which the user runs themselves |
+| `tool <name>` | the tool's official install command |
+| `gh logged in` | `gh auth login`, which the user runs themselves |
 | `wsl` | `wsl --install`, or remove `linux` from the target systems of `docs/agents/harness.md` |
 | `hook pre-push` | `git config core.hooksPath .githooks` |
 | `config.env` | fill the cited keys in `.izanagi/config.env` |
-| `version du cadre`, `jalon.md` | `/izanagi:upgrade` |
+| `framework version`, `jalon.md` | `/izanagi:upgrade` |
 | `hook_push`, `hook_verification` | set `block` again in `.izanagi/config.env`. It is the user's choice: remind them without insisting |
 | `hook_destructive` | set `ask` again in `.izanagi/config.env`. Same remark |
 | `permissions` | add the cited rules to the `permissions.deny` list of `.claude/settings.json`, with the Edit tool, without touching the other keys |
-| `actions épinglées` | replace the tag of each cited action with its commit's SHA, the tag as a comment (`uses: <action>@<SHA> # v1.2.3`). The SHA is read with `gh api repos/<owner>/<action>/commits/<tag> --jq .sha` |
-| `outil gitleaks` | `winget install Gitleaks.Gitleaks` on Windows, `brew install gitleaks` on macOS, the binary from https://github.com/gitleaks/gitleaks/releases on Linux |
-| `navigateurs Playwright`, `navigateurs Playwright (WSL)` | `npx playwright install chromium`, run in the TypeScript component's folder, or in WSL for the second line. The script reads `browser` in `.izanagi/config.env` and checks nothing as long as the key is missing or is `no` |
+| `pinned actions` | replace the tag of each cited action with its commit's SHA, the tag as a comment (`uses: <action>@<SHA> # v1.2.3`). The SHA is read with `gh api repos/<owner>/<action>/commits/<tag> --jq .sha` |
+| `tool gitleaks` | `winget install Gitleaks.Gitleaks` on Windows, `brew install gitleaks` on macOS, the binary from https://github.com/gitleaks/gitleaks/releases on Linux |
+| `Playwright browsers`, `Playwright browsers (WSL)` | `npx playwright install chromium`, run in the TypeScript component's folder, or in WSL for the second line. The script reads `browser` in `.izanagi/config.env` and checks nothing as long as the key is missing or is `no` |
 | `cargo-mutants`, `stryker`, `mutmut` | the command the line gives: `cargo install cargo-mutants`, `npm install --save-dev @stryker-mutator/core @stryker-mutator/vitest-runner` in the component's folder, `uv add --dev mutmut` in the component's folder. The script reads `mutation` in `.izanagi/config.env` and checks nothing as long as the key is missing or is `no` |
-| `contrat` | `bash "${CLAUDE_PLUGIN_ROOT}/scripts/check-contract.sh" <root>` for the detail, then the fix of each rule |
-| `état` | git wins. On a flow branch, `/izanagi:milestone` fixes the state. On the main branch, delete `.izanagi/state.env` through a PR |
+| `contract` | `bash "${CLAUDE_PLUGIN_ROOT}/scripts/check-contract.sh" <root>` for the detail, then the fix of each rule |
+| `state` | git wins. On a flow branch, `/izanagi:milestone` fixes the state. On the main branch, delete `.izanagi/state.env` through a PR |
 
 Wait for the user's agreement before running a fix.
 

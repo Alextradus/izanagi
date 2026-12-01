@@ -1,22 +1,22 @@
 #!/usr/bin/env bash
-# Contrôle le contrat de vérification d'un projet posé par install.sh.
+# Checks the verification contract of a project set up by install.sh.
 #
-#   check-contract.sh <projet>
+#   check-contract.sh <project>
 #
-# Sort 0 et affiche `contrat : respecté` quand tout est conforme. Sinon
-# affiche une ligne `contrat : <fichier> : <règle enfreinte>` par écart et
-# sort 1. N'écrit rien dans le projet.
+# Exits 0 and prints `contract: met` when everything conforms. Otherwise prints
+# one line `contract: <file>: <broken rule>` per gap and exits 1. Writes nothing in
+# the project.
 set -euo pipefail
 
 if [[ $# -ne 1 || ! -d $1 ]]; then
-  echo "usage : check-contract.sh <projet>" >&2
+  echo "usage: check-contract.sh <project>" >&2
   exit 2
 fi
 projet="$(cd "$1" && pwd)"
 
 ecarts=0
 ecart() {
-  echo "contrat : $1 : $2"
+  echo "contract: $1: $2"
   ecarts=$((ecarts + 1))
 }
 
@@ -26,13 +26,13 @@ ci=.github/workflows/ci.yml
 dev=scripts/dev.sh
 secu=.github/workflows/securite.yml
 
-# Règle 8 : harness.md existe.
+# Rule 8: harness.md exists.
 if [[ ! -f $projet/$harness ]]; then
-  ecart "$harness" "fichier absent"
+  ecart "$harness" "missing file"
   exit 1
 fi
 
-# Composants et systèmes déclarés dans harness.md.
+# Components and systems declared in harness.md.
 noms=()
 while IFS= read -r ligne; do
   ligne="${ligne%$'\r'}"
@@ -43,39 +43,39 @@ done < <(grep -E '^- composant : ' "$projet/$harness" || true)
 systemes="$(sed -n 's/^- \*\*Systèmes cibles\*\* : \(.*\)\.\r\{0,1\}$/\1/p' "$projet/$harness" | head -1)"
 
 if [[ ${#noms[@]} -eq 0 ]]; then
-  echo "contrat : aucun composant, rien à vérifier"
+  echo "contract: no component, nothing to check"
   exit 0
 fi
 
-# Lignes d'un fichier hors commentaires (les lignes qui commencent par `#`).
+# Lines of a file apart from comments (the lines that start with `#`).
 sans_commentaires() { tr -d '\r' <"$1" | grep -vE '^[[:space:]]*#' || true; }
 
-# Règle 1 : check.sh existe, est exécutable, est du shell valide.
+# Rule 1: check.sh exists, is executable, is valid shell.
 syntaxe_ok=false
 if [[ ! -f $projet/$check ]]; then
-  ecart "$check" "fichier absent"
+  ecart "$check" "missing file"
 elif [[ ! -x $projet/$check ]]; then
-  ecart "$check" "pas exécutable"
+  ecart "$check" "not executable"
 elif ! bash -n "$projet/$check" 2>/dev/null; then
-  ecart "$check" "erreur de syntaxe (bash -n)"
+  ecart "$check" "syntax error (bash -n)"
 else
   syntaxe_ok=true
 fi
 
 if [[ -f $projet/$check ]]; then
-  # Règle 3 : --host et --clean, seuls ou en alternative (`--host|-h)`), avec
-  # ou sans guillemets (`"--host")`, `'--host')`).
+  # Rule 3: --host and --clean, alone or as an alternative (`--host|-h)`), with or
+  # without quotes (`"--host")`, `'--host')`).
   gere_host=false
   for option in --host --clean; do
     if grep -qE -- "(^|[|[:space:]])[\"']?$option[\"']?[|)]" "$projet/$check"; then
       [[ $option == --host ]] && gere_host=true
     else
-      ecart "$check" "ne gère pas $option"
+      ecart "$check" "does not handle $option"
     fi
   done
-  # Règle 2 : une option inconnue sort avec 2, sans rien vérifier. Elle ne
-  # s'exécute que si check.sh lit ses arguments (un cas `--host)`) : sinon le
-  # script lancerait toute la vérification. Délai d'attente : 20 s.
+  # Rule 2: an unknown option exits with 2, checking nothing. It only runs if
+  # check.sh reads its arguments (a `--host)` case): otherwise the script would
+  # run the whole verification. Timeout: 20 s.
   if $syntaxe_ok && $gere_host; then
     code=0
     delai="${IZANAGI_CONTRAT_DELAI:-20}"
@@ -84,38 +84,38 @@ if [[ -f $projet/$check ]]; then
     else
       (cd "$projet" && bash "$check" --inconnu >/dev/null 2>&1) || code=$?
     fi
-    [[ $code -eq 2 ]] || ecart "$check" "une option inconnue doit sortir avec le code 2 sans rien lancer"
+    [[ $code -eq 2 ]] || ecart "$check" "an unknown option must exit with code 2 without running anything"
   fi
-  # Règle 9 : la recherche de secrets.
-  grep -qF 'gitleaks git' "$projet/$check" || ecart "$check" "ne lance pas la recherche de secrets (gitleaks git)"
-  # Règle 11 : --full, avec la même recherche que la règle 3.
-  grep -qE -- "(^|[|[:space:]])[\"']?--full[\"']?[|)]" "$projet/$check" || ecart "$check" "ne gère pas --full"
-  # Règle 10 : une étape par couche déclarée dans harness.md. Seuls les deux
-  # premiers champs comptent, la commande peut contenir n'importe quel texte.
+  # Rule 9: the secret search.
+  grep -qF 'gitleaks git' "$projet/$check" || ecart "$check" "does not run the secret search (gitleaks git)"
+  # Rule 11: --full, with the same search as rule 3.
+  grep -qE -- "(^|[|[:space:]])[\"']?--full[\"']?[|)]" "$projet/$check" || ecart "$check" "does not handle --full"
+  # Rule 10: one step per layer declared in harness.md. Only the first two fields
+  # count, the command can contain any text.
   while IFS= read -r ligne; do
     ligne="${ligne%$'\r'}"
     IFS='|' read -r c_nom c_couche _ <<<"${ligne#- couche : }"
     c_nom="${c_nom#"${c_nom%%[![:space:]]*}"}"; c_nom="${c_nom%"${c_nom##*[![:space:]]}"}"
     c_couche="${c_couche#"${c_couche%%[![:space:]]*}"}"; c_couche="${c_couche%"${c_couche##*[![:space:]]}"}"
-    grep -qF -- "-- $c_nom : $c_couche" "$projet/$check" || ecart "$check" "pas d'étape $c_couche pour le composant $c_nom"
+    grep -qF -- "-- $c_nom : $c_couche" "$projet/$check" || ecart "$check" "no $c_couche step for component $c_nom"
   done < <(grep -E '^- couche : ' "$projet/$harness" || true)
-  # Règle 5 : une section par composant.
+  # Rule 5: one section per component.
   for nom in "${noms[@]}"; do
-    grep -qF -- "# --- composant $nom (" "$projet/$check" || ecart "$check" "pas de section pour le composant $nom"
+    grep -qF -- "# --- composant $nom (" "$projet/$check" || ecart "$check" "no section for component $nom"
   done
 fi
 
-# Règle 10, suite : des composants sans aucune couche déclarée.
-grep -qE '^- couche : ' "$projet/$harness" || ecart "$harness" "aucune couche de test déclarée"
+# Rule 10, continued: components without any declared layer.
+grep -qE '^- couche : ' "$projet/$harness" || ecart "$harness" "no declared test layer"
 
-# Règle 4 : aucun À ÉCRIRE.
+# Rule 4: no À ÉCRIRE.
 for f in "$check" "$ci" "$secu" "$dev"; do
   if [[ -f $projet/$f ]] && grep -qF 'À ÉCRIRE' "$projet/$f"; then
-    ecart "$f" "contient À ÉCRIRE, à remplir"
+    ecart "$f" "contains À ÉCRIRE, to fill"
   fi
 done
 
-# Règle 6 : installations sans verrou.
+# Rule 6: installs without a lock file.
 for f in "$check" "$ci" "$dev"; do
   [[ -f $projet/$f ]] || continue
   texte="$(sans_commentaires "$projet/$f")"
@@ -125,29 +125,29 @@ for f in "$check" "$ci" "$dev"; do
   )
   for motif in "${motifs[@]}"; do
     if grep -qE "$motif" <<<"$texte"; then
-      ecart "$f" "installation sans verrou : $(grep -oE "$motif" <<<"$texte" | head -1 | sed 's/^[^[:alnum:]]//') (utilise npm ci, uv sync --locked ou un fichier de verrou)"
+      ecart "$f" "install without a lock file: $(grep -oE "$motif" <<<"$texte" | head -1 | sed 's/^[^[:alnum:]]//') (use npm ci, uv sync --locked or a lock file)"
     fi
   done
   if grep -E '(^|[^[:alnum:]_-])uv sync' <<<"$texte" | grep -v -- '--locked' >/dev/null; then
-    ecart "$f" "uv sync sans verrou : ajoute --locked"
+    ecart "$f" "uv sync without a lock file: add --locked"
   fi
   if grep -E '(^|[^[:alnum:]_-])cargo (build|test|clippy)' <<<"$texte" | grep -v -- '--locked' >/dev/null; then
-    ecart "$f" "cargo sans verrou : ajoute --locked"
+    ecart "$f" "cargo without a lock file: add --locked"
   fi
 done
 
-# Règle 7 : la CI lance check.sh --host --full, sur les systèmes de
-# harness.md. La commande occupe seule sa ligne, après `run:` ou dans un bloc
-# `run: |` : la ligne du job couverture, préfixée par IZANAGI_COUVERTURE=1,
-# ne compte pas.
+# Rule 7: the CI runs check.sh --host --full, on the systems of harness.md. The
+# command stands alone on its line, after `run:` or in a `run: |` block: the line
+# of the couverture job, prefixed by IZANAGI_COUVERTURE=1, does not count.
+#
 if [[ -f $projet/$ci ]]; then
   sans_commentaires "$projet/$ci" |
     grep -qE '^[[:space:]]*(-[[:space:]]*)?(run:[[:space:]]*)?bash scripts/check\.sh --host --full[[:space:]]*$' ||
-    ecart "$ci" "ne lance pas bash scripts/check.sh --host --full"
+    ecart "$ci" "does not run bash scripts/check.sh --host --full"
   attendu=""
   IFS=',' read -r -a liste <<<"$systemes"
   for s in "${liste[@]}"; do
-    # « linux, windows » : les espaces autour des virgules ne comptent pas.
+    # "linux, windows": the spaces around the commas do not count.
     s="${s//[[:space:]]/}"
     case "$s" in
       linux) attendu+="ubuntu-latest"$'\n' ;;
@@ -157,21 +157,21 @@ if [[ -f $projet/$ci ]]; then
   done
   ligne_os="$(grep -E '^[[:space:]]*os:[[:space:]]*\[' "$projet/$ci" | head -1 || true)"
   if [[ -z $ligne_os ]]; then
-    ecart "$ci" "pas de ligne os: [..]"
+    ecart "$ci" "no os: [..] line"
   else
     trouve="$(sed 's/^[^[]*\[\(.*\)\].*$/\1/' <<<"$ligne_os" | tr -d ' \r' | tr ',' '\n' | sort -u)"
     voulu="$(printf '%s' "$attendu" | sort -u)"
-    [[ $trouve == "$voulu" ]] || ecart "$ci" "os: ne correspond pas aux systèmes de $harness ($systemes)"
+    [[ $trouve == "$voulu" ]] || ecart "$ci" "os: does not match the systems of $harness ($systemes)"
   fi
 fi
 
-# Règle 12 : release.yml existe pour tout projet qui a des composants, et
-# deploiement.yml quand la ligne Déploiement de harness.md porte une commande
-# (« à préciser. » n'en est pas une). Dans les deux : chaque `uses:` est épinglé
-# par un SHA de 40 caractères et chaque job déclare ses permissions. Les actions
-# locales (`./…`) n'ont pas de SHA ; une image `docker://` doit l'être par un
-# condensat `@sha256:`. Un job est une clé à deux espaces d'indentation, suivie ou
-# non d'un commentaire, sous `jobs:` ; `steps:` ou `with:` plus profonds ne comptent pas.
+# Rule 12: release.yml exists for every project that has components, and
+# deploiement.yml when the Déploiement line of harness.md carries a command
+# ("à préciser." is not one). In both: each `uses:` is pinned by a 40-character SHA
+# and each job declares its permissions. Local actions (`./…`) have no SHA; a
+# `docker://` image must be pinned by an `@sha256:` digest. A job is a key with
+# two spaces of indentation, followed or not by a comment, under `jobs:`; deeper
+# `steps:` or `with:` do not count.
 deploiement="$(sed -n 's/^- \*\*Déploiement\*\* : \(.*\)\r\{0,1\}$/\1/p' "$projet/$harness" | head -1)"
 deploiement="${deploiement%$'\r'}"
 fichiers_livraison=(.github/workflows/release.yml)
@@ -180,7 +180,7 @@ if [[ -n $deploiement && $deploiement != "à préciser." ]]; then
 fi
 for f in "${fichiers_livraison[@]}"; do
   if [[ ! -f $projet/$f ]]; then
-    ecart "$f" "fichier absent"
+    ecart "$f" "missing file"
     continue
   fi
   while IFS= read -r action; do
@@ -190,11 +190,11 @@ for f in "${fichiers_livraison[@]}"; do
       docker://*) [[ $action == *@sha256:* ]] && continue ;;
       *) [[ $action =~ @[0-9a-f]{40}$ ]] && continue ;;
     esac
-    ecart "$f" "action non épinglée : $action"
+    ecart "$f" "unpinned action: $action"
   done < <(sans_commentaires "$projet/$f" |
     sed -n 's/^[[:space:]]*\(-[[:space:]]*\)\{0,1\}uses:[[:space:]]*\([^[:space:]]*\).*$/\2/p' | tr -d "\"'")
   while IFS= read -r job; do
-    [[ -n $job ]] && ecart "$f" "le job $job ne déclare pas ses permissions"
+    [[ -n $job ]] && ecart "$f" "job $job does not declare its permissions"
   done < <(sans_commentaires "$projet/$f" | awk '
     function fin() { if (job != "" && !perm) print job }
     /^jobs:[[:space:]]*(#.*)?$/ { dans = 1; next }
@@ -204,17 +204,17 @@ for f in "${fichiers_livraison[@]}"; do
     END { if (dans) fin() }')
 done
 
-# Règle 13 : ci.yml a un job `analyse` qui lance semgrep scan.
+# Rule 13: ci.yml has an `analyse` job that runs semgrep scan.
 if [[ -f $projet/$ci ]]; then
   sans_commentaires "$projet/$ci" | awk '
     /^  [A-Za-z_][A-Za-z0-9_-]*:[[:space:]]*(#.*)?$/ { dans = ($1 == "analyse:"); next }
     /^[^[:space:]]/ { dans = 0 }
     dans && /semgrep scan/ { trouve = 1 }
-    END { exit !trouve }' || ecart "$ci" "pas de job analyse"
+    END { exit !trouve }' || ecart "$ci" "no analyse job"
 fi
 
 if [[ $ecarts -eq 0 ]]; then
-  echo "contrat : respecté"
+  echo "contract: met"
 else
   exit 1
 fi

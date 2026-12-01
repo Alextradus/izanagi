@@ -282,8 +282,8 @@ grep -qF 'Stryker' skills/review/SKILL.md || echoue "review ne dit pas que Stryk
 for s in milestone task fix; do
   grep -qF 'mutation.sh' "skills/$s/SKILL.md" || echoue "skills/$s ne lance pas mutation.sh"
 done
-grep -qF 'survivant' agents/reviewer-standards.md || echoue "reviewer-standards ne nomme pas les survivants"
-grep -qF 'non muté' agents/reviewer-standards.md || echoue "reviewer-standards ne traite pas les lignes « non muté »"
+grep -qF 'survivor' agents/reviewer-standards.md || echoue "reviewer-standards ne nomme pas les survivants"
+grep -qF 'not mutated' agents/reviewer-standards.md || echoue "reviewer-standards ne traite pas les lignes « non muté »"
 grep -qF 'mutation' references/risk.md || echoue "risk.md ne place pas la mutation au niveau élevé"
 for s in task fix; do
   awk '/scripts\/risk\.sh/ { if (!r) r = NR } /scripts\/mutation\.sh/ { if (!m) m = NR } END { exit !(r && m && r < m) }' "skills/$s/SKILL.md" ||

@@ -20,11 +20,11 @@ decisions=le §14 de la spec
 FIN
 
 sortie="$("$install" "$tmp/p" "$tmp/v")"
-[[ $(grep -c '^créé' <<<"$sortie") -eq 21 ]] || echoue "première pose : $sortie"
+[[ $(grep -c '^created' <<<"$sortie") -eq 21 ]] || echoue "première pose : $sortie"
 grep -qxF 'useDefault = true' "$tmp/p/.gitleaks.toml" || echoue ".gitleaks.toml n'étend pas la configuration par défaut"
 grep -qF 'gitleaks git' "$tmp/p/scripts/check.sh" || echoue "check.sh ne lance pas gitleaks"
 for f in .izanagi/config.env .izanagi/.gitignore .claude/settings.json AGENTS.md .github/pull_request_template.md; do
-  grep -qxF "créé       $f" <<<"$sortie" || echoue "$f non posé : $sortie"
+  grep -qxF "created    $f" <<<"$sortie" || echoue "$f non posé : $sortie"
 done
 [[ ! -e $tmp/p/docs/agents/jalon.md ]] || echoue "docs/agents/jalon.md encore posé"
 # shellcheck source=../scripts/lib.sh
@@ -72,17 +72,17 @@ grep -q 'github.workflow' "$tmp/p/.github/workflows/ci.yml" || echoue "ci.yml a 
 echo "règle du projet" >>"$tmp/p/docs/CODING_STANDARDS.md"
 avant="$(cat "$tmp/p/docs/CODING_STANDARDS.md")"
 sortie="$("$install" "$tmp/p" "$tmp/v")"
-grep -q '^différent  docs/CODING_STANDARDS.md' <<<"$sortie" || echoue "écart non signalé : $sortie"
-[[ $(grep -c '^identique' <<<"$sortie") -eq 20 ]] || echoue "relance : $sortie"
+grep -q '^different  docs/CODING_STANDARDS.md' <<<"$sortie" || echoue "écart non signalé : $sortie"
+[[ $(grep -c '^identical' <<<"$sortie") -eq 20 ]] || echoue "relance : $sortie"
 [[ $(cat "$tmp/p/docs/CODING_STANDARDS.md") == "$avant" ]] || echoue "fichier écrasé"
-rapport="$(sed -n 's/^rapport : //p' <<<"$sortie")"
+rapport="$(sed -n 's/^report: //p' <<<"$sortie")"
 grep -q '^-règle du projet' "$rapport/diff/docs/CODING_STANDARDS.md.diff" || echoue "diff sans l'ajout du projet"
 
 echo "vault=C:/Vault/essai" >>"$tmp/v"
 sortie="$("$install" "$tmp/p" "$tmp/v")"
-grep -q '^créé       docs/agents/vault.md' <<<"$sortie" || echoue "vault.md non posé : $sortie"
-rapport="$(sed -n 's/^rapport : //p' <<<"$sortie")"
-[[ $(kv_get "$rapport/rendu/.izanagi/config.env" vault) == C:/Vault/essai ]] || echoue "config.env : chemin du vault"
+grep -q '^created    docs/agents/vault.md' <<<"$sortie" || echoue "vault.md non posé : $sortie"
+rapport="$(sed -n 's/^report: //p' <<<"$sortie")"
+[[ $(kv_get "$rapport/rendered/.izanagi/config.env" vault) == C:/Vault/essai ]] || echoue "config.env : chemin du vault"
 
 # Une version passée dans les valeurs remplace celle du plugin : la relance compare à valeurs égales.
 mkdir "$tmp/iv"
@@ -100,14 +100,14 @@ mkdir "$tmp/hk"
 for cle in hook_push hook_verification hook_destructive; do
   printf 'pile=rust\nproject=Essai\nspec=s.md\ntest_location=ici\n%s=parfois\n' "$cle" >"$tmp/hkv"
   if sortie="$("$install" "$tmp/hk" "$tmp/hkv" 2>&1)"; then echoue "$cle=parfois accepté"; fi
-  grep -q 'refusé' <<<"$sortie" || echoue "$cle=parfois : message : $sortie"
+  grep -q 'refused' <<<"$sortie" || echoue "$cle=parfois : message : $sortie"
   [[ -z $(ls -A "$tmp/hk") ]] || echoue "$cle=parfois : écriture avant le refus"
 done
 printf 'pile=rust\nproject=Essai\nspec=s.md\ntest_location=ici\nhook_push=warn\n' >"$tmp/hkv"
 "$install" "$tmp/hk" "$tmp/hkv" >/dev/null
 [[ $(kv_get "$tmp/hk/.izanagi/config.env" hook_push) == warn ]] || echoue "hook_push=warn non posé"
 
-# CI : actions épinglées par SHA, jeton non gardé, gitleaks vérifié, audit des dépendances.
+# CI : pinned actions par SHA, jeton non gardé, gitleaks vérifié, audit des dépendances.
 for f in .github/dependabot.yml .github/workflows/securite.yml; do
   [[ -f $tmp/p/$f ]] || echoue "$f non posé"
 done
@@ -221,9 +221,9 @@ mkdir "$tmp/m1"
 printf '%s
 ' 'component=cli|.|rust|cargo run' systems=linux,windows "${base[@]}" >"$tmp/m1v"
 sortie="$("$install" "$tmp/m1" "$tmp/m1v")"
-grep -q '^composants : cli(rust)$' <<<"$sortie" || echoue "ligne composants : $sortie"
+grep -q '^components: cli(rust)$' <<<"$sortie" || echoue "ligne components: $sortie"
 grep -q '^pile :' <<<"$sortie" && echoue "ligne pile : conservée"
-grep -q '^à écrire' <<<"$sortie" && echoue "à écrire pour une pile connue"
+grep -q '^to write' <<<"$sortie" && echoue "à écrire pour une pile connue"
 grep -qxF '# --- composant cli (rust) ---' "$tmp/m1/scripts/check.sh" || echoue "marqueur de composant"
 grep -qx '  verifier_cli' "$tmp/m1/scripts/check.sh" || echoue "appel verifier_cli"
 bash -n "$tmp/m1/scripts/check.sh" || echoue "check.sh invalide"
@@ -250,7 +250,7 @@ grep -qF 'rust-toolchain' "$tmp/m1/.github/workflows/ci.yml" || echoue "ci.yml :
 mkdir "$tmp/m2"
 printf '%s\n' pile=rust "${base[@]}" >"$tmp/m2v"
 sortie="$("$install" "$tmp/m2" "$tmp/m2v")"
-grep -q '^composants : rust(rust)$' <<<"$sortie" || echoue "compat pile : $sortie"
+grep -q '^components: rust(rust)$' <<<"$sortie" || echoue "compat pile : $sortie"
 diff <(sed -e 's/\bcli\b/rust/g' -e 's/verifier_cli/verifier_rust/' "$tmp/m1/scripts/check.sh") "$tmp/m2/scripts/check.sh" >/dev/null || echoue "compat pile : check.sh diffère"
 
 # Vérification dans WSL par copie, et --clean.
@@ -504,7 +504,7 @@ mkdir "$tmp/nvx"
 printf '%s\n' 'component=web|web|typescript|' browser=peut-etre "${base[@]}" >"$tmp/nvxv"
 set +e; "$install" "$tmp/nvx" "$tmp/nvxv" >/dev/null 2>"$tmp/err"; code=$?; set -e
 [[ $code -eq 2 ]] || echoue "browser=peut-etre : code $code au lieu de 2"
-grep -qF 'browser « peut-etre » refusé : yes ou no' "$tmp/err" || echoue "navigateur faux : message : $(cat "$tmp/err")"
+grep -qF 'browser "peut-etre" refused: yes or no' "$tmp/err" || echoue "navigateur faux : message : $(cat "$tmp/err")"
 [[ -z $(ls -A "$tmp/nvx") ]] || echoue "navigateur faux : écriture avant le refus"
 
 # --- piles TypeScript et Python, dev.sh ---
@@ -569,7 +569,7 @@ bash -n "$tmp/t3/scripts/check.sh" || echoue "check.sh python invalide"
 mkdir "$tmp/m3"
 printf '%s\n' 'component=outil|.|zig|' "${base[@]}" >"$tmp/m3v"
 sortie="$("$install" "$tmp/m3" "$tmp/m3v")"
-grep -qxF 'à écrire   outil (zig)' <<<"$sortie" || echoue "à écrire : $sortie"
+grep -qxF 'to write   outil (zig)' <<<"$sortie" || echoue "à écrire : $sortie"
 grep -qxF '    # À ÉCRIRE : outil (zig), format, lint' "$tmp/m3/scripts/check.sh" || echoue "section à écrire"
 grep -qxF '    # À ÉCRIRE : outil (zig), couche unitaire' "$tmp/m3/scripts/check.sh" || echoue "couche unitaire à écrire"
 [[ $(kv_get "$tmp/m3/.izanagi/config.env" mutation) == no ]] || echoue "config.env : mutation pour une pile sans gabarit"
@@ -598,7 +598,7 @@ for ligne in 'component=Web|.|rust|' 'systems=linux,bsd' 'component=a|a"b|rust|'
   printf '%s\n' "$ligne" "${base[@]}" >"$tmp/m5v"
   [[ $ligne == systems=* ]] && printf '%s\n' 'component=cli|.|rust|' "$ligne" "${base[@]}" >"$tmp/m5v"
   if "$install" "$tmp/m5" "$tmp/m5v" 2>"$tmp/err"; then echoue "$ligne accepté"; fi
-  grep -q 'refusé' "$tmp/err" || echoue "$ligne : message sans refus"
+  grep -q 'refused' "$tmp/err" || echoue "$ligne : message sans refus"
   [[ -z $(ls -A "$tmp/m5") ]] || echoue "$ligne : écriture malgré le refus"
   rm -rf "$tmp/m5"
 done
@@ -607,7 +607,7 @@ done
 mkdir "$tmp/m6"
 printf '%s\n' "${base[@]}" >"$tmp/m6v"
 sortie="$("$install" "$tmp/m6" "$tmp/m6v")"
-grep -qxF 'composants : aucun' <<<"$sortie" || echoue "sans composant : $sortie"
+grep -qxF 'components: none' <<<"$sortie" || echoue "sans composant : $sortie"
 [[ -e $tmp/m6/scripts/check.sh || -e $tmp/m6/.github/workflows/ci.yml ]] && echoue "check.sh ou ci.yml posé sans composant"
 
 # Branche avec `,` et `#`, permis par git : la CI la garde en une seule entrée.
@@ -621,7 +621,7 @@ for branche in 'a"b' 'a\b'; do
   mkdir "$tmp/c"
   printf 'pile=rust\nproject=essai\nbranch=%s\nspec=s.md\ntest_location=ici\n' "$branche" >"$tmp/z"
   if "$install" "$tmp/c" "$tmp/z" 2>"$tmp/err"; then echoue "branche $branche acceptée"; fi
-  grep -q 'refusée' "$tmp/err" || echoue "branche $branche : message sans refus"
+  grep -q 'refused' "$tmp/err" || echoue "branche $branche : message sans refus"
   [[ -z $(ls -A "$tmp/c") ]] || echoue "branche $branche : écriture malgré le refus"
   rm -rf "$tmp/c"
 done
@@ -745,7 +745,7 @@ mkdir "$tmp/ci"
 printf '%s\n' 'component=cli|.|rust||unitaire,e2e' "${base[@]}" >"$tmp/civ"
 set +e; "$install" "$tmp/ci" "$tmp/civ" >/dev/null 2>"$tmp/err"; code=$?; set -e
 [[ $code -eq 1 ]] || echoue "couche inconnue : code $code au lieu de 1"
-grep -qxF 'install.sh : couche « e2e » du composant cli refusée' "$tmp/err" || echoue "couche inconnue : message : $(cat "$tmp/err")"
+grep -qxF 'install.sh: layer "e2e" of component cli refused' "$tmp/err" || echoue "couche inconnue : message : $(cat "$tmp/err")"
 [[ -z $(ls -A "$tmp/ci") ]] || echoue "couche inconnue : écriture malgré le refus"
 
 # Pile réservée, même avec une ligne `component=` : refus avant toute écriture.
@@ -754,7 +754,7 @@ for p in core code vault multi ../rust; do
   printf '%s\n' "pile=$p" 'component=app|.|rust|' "${base[@]}" >"$tmp/prv"
   set +e; "$install" "$tmp/pr" "$tmp/prv" >/dev/null 2>"$tmp/err"; code=$?; set -e
   [[ $code -eq 2 ]] || echoue "pile $p : code $code au lieu de 2"
-  grep -qxF "install.sh : pile « $p » refusée" "$tmp/err" || echoue "pile $p : message : $(cat "$tmp/err")"
+  grep -qxF "install.sh: stack \"$p\" refused" "$tmp/err" || echoue "pile $p : message : $(cat "$tmp/err")"
   [[ -z $(ls -A "$tmp/pr") ]] || echoue "pile $p : écriture malgré le refus"
 done
 
@@ -1001,7 +1001,7 @@ mkdir "$tmp/rl8"
 printf '%s\n' 'component=cli|.|rust|' version_component=absent "${base[@]}" >"$tmp/rl8v"
 set +e; "$install" "$tmp/rl8" "$tmp/rl8v" >/dev/null 2>"$tmp/err"; code=$?; set -e
 [[ $code -eq 1 ]] || echoue "version_component inconnu : code $code au lieu de 1"
-[[ $(cat "$tmp/err") == 'install.sh : version_component « absent » n'"'"'est pas un composant' ]] || echoue "version_component inconnu : message : $(cat "$tmp/err")"
+[[ $(cat "$tmp/err") == 'install.sh: version_component "absent" is not a component' ]] || echoue "version_component inconnu : message : $(cat "$tmp/err")"
 [[ -z $(ls -A "$tmp/rl8") ]] || echoue "version_component inconnu : écriture malgré le refus"
 
 # --- deploiement.yml : la commande de déploiement d'un tag ---
@@ -1009,7 +1009,7 @@ set +e; "$install" "$tmp/rl8" "$tmp/rl8v" >/dev/null 2>"$tmp/err"; code=$?; set 
 mkdir "$tmp/dp1"
 printf '%s\n' 'component=srv|.|typescript|' type=api "${base[@]}" 'deployment=./deploy.sh "prod" $HOME {{x}}' >"$tmp/dp1v"
 "$install" "$tmp/dp1" "$tmp/dp1v" >"$tmp/dp1out"
-grep -qxF 'créé       .github/workflows/deploiement.yml' "$tmp/dp1out" || echoue "deploiement : fichier non posé"
+grep -qxF 'created    .github/workflows/deploiement.yml' "$tmp/dp1out" || echoue "deploiement : fichier non posé"
 dy="$tmp/dp1/.github/workflows/deploiement.yml"
 controle_release "$dy"
 grep -qxF '          ./deploy.sh "prod" $HOME {{x}}' "$dy" || echoue "deploiement : commande non recopiée telle quelle"
@@ -1040,7 +1040,7 @@ set +e; sortie_tag="$(TAG='main; rm -rf /' bash "$tmp/dp1ctl")"; code_tag=$?; se
 [[ $sortie_tag == '::error::deploiement.yml : tag « main; rm -rf / » refusé : vX.Y.Z attendu' ]] || echoue "deploiement : tag faux : message : $sortie_tag"
 # Une relance ne change rien.
 "$install" "$tmp/dp1" "$tmp/dp1v" >"$tmp/dp1bis"
-grep -qxF 'identique  .github/workflows/deploiement.yml' "$tmp/dp1bis" || echoue "deploiement : relance non identique"
+grep -qxF 'identical  .github/workflows/deploiement.yml' "$tmp/dp1bis" || echoue "deploiement : relance non identique"
 
 # Commande simple : indentée sous le bloc `run: |`.
 mkdir "$tmp/dp3"
