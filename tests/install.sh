@@ -164,9 +164,9 @@ for l in rust typescript python zig; do
   grep -qF 'Écarte : R<n>, parce que <raison>' "$tmp/au/docs/standards/$l.md" || echoue "docs/standards/$l.md : forme d'une exception"
 done
 for l in rust typescript python; do
-  grep -qF "references/langages/$l.md" "$tmp/au/docs/standards/$l.md" || echoue "docs/standards/$l.md ne renvoie pas aux règles du plugin"
+  grep -qF "references/languages/$l.md" "$tmp/au/docs/standards/$l.md" || echoue "docs/standards/$l.md ne renvoie pas aux règles du plugin"
 done
-grep -qF 'references/langages/' "$tmp/au/docs/standards/zig.md" && echoue "docs/standards/zig.md renvoie à des règles du plugin qui n'existent pas"
+grep -qF 'references/languages/' "$tmp/au/docs/standards/zig.md" && echoue "docs/standards/zig.md renvoie à des règles du plugin qui n'existent pas"
 grep -qF 'docs/standards/' "$tmp/au/docs/CODING_STANDARDS.md" || echoue "CODING_STANDARDS.md ne renvoie pas à docs/standards/"
 for f in AGENTS.md CLAUDE.md; do
   grep -qF 'docs/standards/' "$tmp/au/$f" || echoue "$f ne nomme pas docs/standards/"

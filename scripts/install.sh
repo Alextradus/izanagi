@@ -642,8 +642,8 @@ for entree in "${composants[@]}"; do
   IFS='|' read -r c_nom c_chemin c_pile c_lancement c_couches c_ancienne <<<"$entree"
   [[ -n ${langages_vus[$c_pile]:-} ]] && continue
   langages_vus[$c_pile]=1
-  if [[ -f $racine/references/langages/$c_pile.md ]]; then
-    ligne_plugin="Le relecteur et l'implémenteur lisent aussi les règles générales du plugin pour ce langage, \`references/langages/$c_pile.md\` d'Izanagi. Ce fichier porte les ajouts et les exceptions de ce projet."
+  if [[ -f $racine/references/languages/$c_pile.md ]]; then
+    ligne_plugin="Le relecteur et l'implémenteur lisent aussi les règles générales du plugin pour ce langage, \`references/languages/$c_pile.md\` d'Izanagi. Ce fichier porte les ajouts et les exceptions de ce projet."
   else
     ligne_plugin="Le plugin n'a pas de règles générales pour $c_pile : ce fichier porte toutes les règles de ce projet pour ce langage."
   fi

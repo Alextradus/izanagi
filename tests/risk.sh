@@ -49,40 +49,40 @@ git add -A && git commit -q -m changement
 
 # Sans clé sensitive_paths : le niveau déclaré, normal par défaut.
 attend normal main
-attend faible main faible
-attend eleve main eleve
+attend low main low
+attend high main high
 [[ -z $erreur ]] || echoue "sans chemin sensible, la sortie d'erreur n'est pas vide : $erreur"
 
 # Clé vide.
 regler ''
-attend faible main faible
+attend low main low
 
 # Un chemin sensible monte le niveau et se nomme.
 regler 'db/migrations/*'
-attend eleve main faible
+attend high main low
 [[ $erreur == 'risk.sh : chemin sensible : db/migrations/001.sql' ]] || echoue "chemin sensible mal nommé : $erreur"
-attend eleve main
+attend high main
 
 # L'étoile couvre aussi les sous-dossiers.
 regler 'src/auth/*'
-attend eleve main faible
+attend high main low
 grep -qxF 'risk.sh : chemin sensible : src/auth/jetons/lire.txt' <<<"$erreur" || echoue "étoile et sous-dossier : $erreur"
 
 # Deux motifs, des espaces autour de la virgule, un motif avec une espace.
 regler 'secrets/* , mes docs/*,db/migrations/*'
-attend eleve main normal
+attend high main normal
 [[ $(grep -c '^risk.sh : chemin sensible : ' <<<"$erreur") -eq 2 ]] || echoue "deux chemins sensibles attendus : $erreur"
 grep -qxF 'risk.sh : chemin sensible : mes docs/guide.md' <<<"$erreur" || echoue "motif avec une espace : $erreur"
 
 # Un motif qui ne touche aucun fichier du diff.
 regler 'secrets/*'
-attend faible main faible
+attend low main low
 
 # Un fichier sensible hors du diff ne compte pas.
 regler 'README.md'
-attend eleve main faible
+attend high main low
 git switch -q main
-attend faible main faible
+attend low main low
 git switch -q task/x
 
 # Un fichier déplacé hors d'un dossier sensible compte par son ancien chemin.
@@ -94,12 +94,12 @@ git tag avant-deplacement
 git mv db/migrations/000.sql docs/000.sql
 git commit -q -m "déplacement"
 regler 'db/migrations/*'
-attend eleve avant-deplacement faible
+attend high avant-deplacement low
 grep -qxF 'risk.sh : chemin sensible : db/migrations/000.sql' <<<"$erreur" || echoue "fichier déplacé hors d'un dossier sensible : $erreur"
 
 # Sans ancêtre commun, le script refuse au lieu de rendre le niveau déclaré.
 orphelin="$(git commit-tree "$(git hash-object -t tree /dev/null)" -m racine)"
-lancer "$orphelin" faible
+lancer "$orphelin" low
 [[ $code -eq 2 && -z $sortie && $erreur == "risk.sh : pas d'ancêtre commun entre $orphelin et HEAD" ]] || echoue "sans ancêtre commun : code $code, sortie « $sortie », $erreur"
 git switch -q task/x
 
@@ -109,7 +109,7 @@ lancer main moyen
 lancer nulle-part
 [[ $code -eq 2 && $erreur == 'risk.sh : point fixe introuvable : nulle-part' ]] || echoue "point fixe faux : code $code, $erreur"
 lancer
-[[ $code -eq 2 && $erreur == 'usage : risk.sh <point fixe> [faible|normal|eleve]' ]] || echoue "sans argument : code $code, $erreur"
+[[ $code -eq 2 && $erreur == 'usage : risk.sh <point fixe> [low|normal|high]' ]] || echoue "sans argument : code $code, $erreur"
 cd "$tmp" && lancer main
 [[ $code -eq 2 && $erreur == 'risk.sh : pas un projet Izanagi' ]] || echoue "hors projet : code $code, $erreur"
 

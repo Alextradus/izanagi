@@ -1,170 +1,172 @@
 ---
 name: planning
-description: Écrire le plan d'un jalon à partir de sa spec, en tranches et en tâches, avec les coutures de test validées par l'utilisateur. Lancé par la phase plan d'un jalon.
+description: Write the plan of a milestone from its spec, in slices and tasks, with the test seams the user approved. Started by the plan phase of a milestone.
 user-invocable: false
 ---
 
 # Planning
 
-Tu écris un plan pour un implémenteur qui n'a vu ni ce dépôt ni la spec. Il écrit du code idiomatique dès qu'il connaît l'interface exacte et le test exact, et il fait un choix raisonnable partout où le plan en laisse un. Il ne peut pas deviner ce que tu as décidé : quels fichiers, quels noms et signatures, quelles valeurs de la spec, quels tests prouvent chaque tâche. Le plan écrit ces décisions.
+You write a plan for an implementer who has seen neither this repository nor the spec. They write idiomatic code as soon as they know the exact interface and the exact test, and they make a reasonable choice wherever the plan leaves one. They cannot guess what you decided: which files, which names and signatures, which values from the spec, which tests prove each task. The plan writes these decisions.
 
-Le plan va dans le dossier de la clé `plans` de `.izanagi/config.env`, sous le nom `AAAA-MM-JJ-<jalon>.md`.
+The plan goes in the folder of the `plans` key of `.izanagi/config.env`, named `YYYY-MM-DD-<milestone>.md`.
 
-## Périmètre
+**Language.** Write the plan, and speak to the user, in the language of the `language` key of `.izanagi/config.env`, `en` when the key is missing. The bold line labels of the template below (`**Try it:**`, `**Risk:**`, `**Acceptance:**`) and the `## Slice N` and `### Task N` headings keep their English form, because the other skills look for them.
 
-Si la spec couvre plusieurs sous-systèmes indépendants, propose un plan par sous-système. Chaque plan livre seul un logiciel qui marche et qui se teste.
+## Scope
 
-## Fichiers
+If the spec covers several independent subsystems, propose one plan per subsystem. Each plan delivers on its own software that works and can be tested.
 
-Avant les tâches, liste les fichiers à créer ou à modifier et le rôle de chacun. Le découpage se décide ici.
+## Files
 
-- Un fichier a une responsabilité et une interface nette.
-- Préfère plusieurs fichiers courts à un fichier qui fait trop : tes modifications sont plus sûres sur un fichier que tu tiens en entier dans ton contexte.
-- Ce qui change ensemble vit ensemble. Découpe par responsabilité, pas par couche technique.
-- Dans un code existant, suis ses habitudes. Si un fichier que tu modifies est devenu trop gros, le plan peut prévoir de le couper.
+Before the tasks, list the files to create or change and the role of each. The split is decided here.
 
-## Coutures
+- A file has one responsibility and a clean interface.
+- Prefer several short files to a file that does too much: your edits are safer on a file you hold entirely in your context.
+- What changes together lives together. Split by responsibility, not by technical layer.
+- In existing code, follow its habits. If a file you change has grown too big, the plan can plan to split it.
 
-Une couture est une interface publique où un test observe le comportement sans regarder à l'intérieur. Avant d'écrire les tâches, liste les coutures du jalon et fais-les valider par l'utilisateur. L'implémenteur n'écrit de test qu'à une couture convenue.
+## Seams
 
-Chaque couture porte sa couche : `unitaire`, `integration` ou `fonctionnelle`. Tu la prends parmi les lignes `- couche : <composant> | <couche> | <dossier> | <commande>` du `harness.md` du projet, celle du composant que la couture traverse. Une couture sans couche est incomplète, et le plan ne la garde pas. Une couche que `harness.md` ne déclare pas pour ce composant ne se choisit pas, il faut d'abord la déclarer.
+A seam is a public interface where a test observes the behaviour without looking inside. Before writing the tasks, list the milestone's seams and have the user approve them. The implementer only writes tests at an agreed seam.
 
-Si la forme d'une couture est en question (profondeur du module, place de l'interface, ce qu'elle expose), consulte `mattpocock-skills:codebase-design` s'il est installé. Sinon, présente les deux formes possibles à l'utilisateur avec ce que chacune coûte.
+Each seam carries its layer: `unitaire`, `integration` or `fonctionnelle`. You take it among the lines `- couche : <component> | <layer> | <folder> | <command>` of the project's `harness.md`, the one of the component the seam crosses. A seam without a layer is incomplete, and the plan does not keep it. A layer that `harness.md` does not declare for this component cannot be chosen, it must be declared first.
 
-## Tranches
+If the shape of a seam is in question (depth of the module, place of the interface, what it exposes), consult `mattpocock-skills:codebase-design` if it is installed. Otherwise, present both possible shapes to the user with what each costs.
 
-Regroupe les tâches en tranches. Une tranche livre un comportement que l'utilisateur peut essayer avec le test manuel (clé `manual_test`), et son diff reste sous la taille d'une tranche (clé `slice_size`). Chaque tranche dit en une phrase ce que l'utilisateur pourra essayer à la fin.
+## Slices
 
-Une tranche qui change un comportement visible de l'utilisateur porte une ligne `**Acceptation :** <scénario>`. Le scénario décrit ce que l'utilisateur fait et voit, et il s'écrit à la couche fonctionnelle. Si le projet n'a aucune couche fonctionnelle dans `harness.md`, la tranche n'a pas cette ligne et le plan le dit. Si le comportement ne se voit que par une voie que la couche fonctionnelle ne traverse pas, d'après la section « Couches de test » de la fiche du type (la partie jouée d'un jeu), la tranche n'a pas non plus cette ligne, et le plan dit pourquoi.
+Group the tasks into slices. A slice delivers a behaviour the user can try with the manual test (`manual_test` key), and its diff stays under the size of a slice (`slice_size` key). Each slice says in one sentence what the user will be able to try at the end.
 
-Donne à chaque tranche un niveau de risque, d'après `${CLAUDE_PLUGIN_ROOT}/references/risk.md` : faible, normal ou élevé. Propose le niveau élevé pour une tranche qui touchera sans doute un chemin de la clé `sensitive_paths` : à la revue, `risk.sh` le vérifie sur le diff et monte le niveau de lui-même. Dans le doute entre deux niveaux, prends le plus haut.
+A slice that changes a behaviour visible to the user carries a line `**Acceptance:** <scenario>`. The scenario describes what the user does and sees, and it is written at the functional layer. If the project has no functional layer in `harness.md`, the slice has no such line and the plan says so. If the behaviour can only be seen through a path the functional layer does not cross, according to the "Test layers" section of the type sheet (actual play in a game), the slice has no such line either, and the plan says why.
 
-Fais valider le découpage en tranches et les niveaux de risque en même temps que les coutures.
+Give each slice a risk level, according to `${CLAUDE_PLUGIN_ROOT}/references/risk.md`: low, normal or high. Propose the high level for a slice that will likely touch a path of the `sensitive_paths` key: at review time, `risk.sh` checks it on the diff and raises the level by itself. When in doubt between two levels, take the higher one.
 
-## Taille d'une tâche
+Have the slicing and the risk levels approved together with the seams.
 
-Une tâche est la plus petite unité qui a son propre cycle de test et qui mérite une relecture à part. La mise en place, la configuration et la documentation entrent dans la tâche dont le livrable en a besoin. Coupe seulement là où un relecteur pourrait refuser une tâche et accepter sa voisine. Chaque tâche finit sur un livrable qui se teste seul.
+## Size of a task
 
-## Grain d'une étape
+A task is the smallest unit that has its own test cycle and deserves a separate review. Setup, configuration and documentation go into the task whose deliverable needs them. Only split where a reviewer could refuse one task and accept its neighbour. Each task ends on a deliverable that can be tested alone.
 
-Une étape est une action dont le résultat se contrôle :
+## Grain of a step
 
-- écrire le test qui échoue ;
-- le lancer et constater l'échec ;
-- écrire le code minimal qui le fait passer ;
-- lancer les tests et constater qu'ils passent ;
-- commiter.
+A step is an action whose result can be checked:
 
-## En-tête du plan
+- write the failing test;
+- run it and see the failure;
+- write the minimal code that makes it pass;
+- run the tests and see them pass;
+- commit.
 
-Tout plan commence ainsi :
+## Plan header
+
+Every plan starts like this:
 
 ```markdown
-# <Jalon> : plan d'implémentation
+# <Milestone>: implementation plan
 
-> **Exécution :** `izanagi:task-loop` exécute ce plan tranche par tranche. Les étapes sont des cases à cocher (`- [ ]`).
+> **Execution:** `izanagi:task-loop` runs this plan slice by slice. The steps are checkboxes (`- [ ]`).
 
-**But :** <une phrase sur ce que le jalon construit>
+**Goal:** <one sentence on what the milestone builds>
 
-**Architecture :** <deux ou trois phrases sur l'approche>
+**Architecture:** <two or three sentences on the approach>
 
-**Pile :** <technologies et bibliothèques principales>
+**Stack:** <main technologies and libraries>
 
-**Spec :** <chemin de la spec, et les sections que ce jalon applique>
+**Spec:** <path of the spec, and the sections this milestone applies>
 
-## Coutures
+## Seams
 
-<une ligne par couture validée, de la forme `<interface> (<couche>) : <ce que les tests y observent>`>
+<one line per approved seam, shaped `<interface> (<layer>): <what the tests observe there>`>
 
-## Contraintes globales
+## Global constraints
 
-<les exigences de la spec qui valent pour tout le jalon (versions minimales, dépendances permises, règles de nommage, systèmes cibles), une par ligne, avec les valeurs exactes recopiées de la spec. Elles s'ajoutent aux exigences de chaque tâche.>
+<the spec requirements that apply to the whole milestone (minimum versions, allowed dependencies, naming rules, target systems), one per line, with the exact values copied from the spec. They add to each task's requirements.>
 
-## Points de revue
+## Review points
 
-<les cinq classes d'entrées ou modes d'échec que la spec implique, qu'aucun test du plan n'exerce encore et qui ont le plus de chances de gêner un utilisateur. Une ligne chacun : l'entrée ou la condition, puis le comportement qu'on attend. Le plus probable d'abord.>
+<the five input classes or failure modes the spec implies, that no test of the plan exercises yet and that are most likely to bother a user. One line each: the input or the condition, then the expected behaviour. The most likely first.>
 
 ---
 ```
 
-Écris les points de revue une fois, avec la spec sous les yeux. Le silence de la spec sur une entrée ne permet pas que cette entrée casse le programme. Pour chaque ligne, ajoute ensuite le test qui la couvre à la tâche qui possède le code.
+Write the review points once, with the spec in front of you. The spec's silence on an input does not allow that input to break the program. For each line, then add the test that covers it to the task that owns the code.
 
-## Tranches et tâches
+## Slices and tasks
 
-Les titres ont cette forme, et les tâches se numérotent en continu sur tout le plan :
+The headings have this shape, and the tasks are numbered continuously across the whole plan:
 
 ````markdown
-## Tranche 1 : <comportement livré>
+## Slice 1: <behaviour delivered>
 
-**À essayer :** <ce que l'utilisateur pourra faire à la fin de la tranche>
+**Try it:** <what the user will be able to do at the end of the slice>
 
-**Risque :** <faible, normal ou élevé>.
+**Risk:** <low, normal or high>.
 
-**Acceptation :** <scénario, si la tranche change un comportement visible>
+**Acceptance:** <scenario, if the slice changes a visible behaviour>
 
-### Tâche 1 : <composant>
+### Task 1: <component>
 
-**Coutures :** <celles de l'en-tête que cette tâche teste>
+**Seams:** <those of the header this task tests>
 
-**Fichiers :**
-- Créer : `chemin/exact/fichier.py`
-- Modifier : `chemin/exact/existant.py:123-145`
-- Test : `tests/chemin/exact/test.py`
+**Files:**
+- Create: `exact/path/file.py`
+- Change: `exact/path/existing.py:123-145`
+- Test: `tests/exact/path/test.py`
 
-**Interfaces :**
-- Consomme : <ce que la tâche prend aux tâches précédentes, signatures exactes>
-- Produit : <ce dont les tâches suivantes dépendent : noms de fonctions, types des paramètres et du retour>
+**Interfaces:**
+- Consumes: <what the task takes from earlier tasks, exact signatures>
+- Produces: <what later tasks depend on: function names, parameter and return types>
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [ ] **Step 1: write the failing test**
 
 ```python
-def test_comportement_precis():
-    resultat = fonction(entree)
-    assert resultat == attendu
+def test_precise_behaviour():
+    result = function(input)
+    assert result == expected
 ```
 
-- [ ] **Étape 2 : lancer le test et constater l'échec**
+- [ ] **Step 2: run the test and see the failure**
 
-Commande : `pytest tests/chemin/test.py::test_comportement_precis -v`
-Attendu : échec, « fonction non définie »
+Command: `pytest tests/path/test.py::test_precise_behaviour -v`
+Expected: failure, "function not defined"
 
-- [ ] **Étape 3 : écrire `fonction(entree: TypeEntree) -> TypeResultat` dans `chemin/exact/fichier.py`**
+- [ ] **Step 3: write `function(input: InputType) -> ResultType` in `exact/path/file.py`**
 
-- [ ] **Étape 4 : lancer le test et constater qu'il passe**
+- [ ] **Step 4: run the test and see it pass**
 
-- [ ] **Étape 5 : commiter**
+- [ ] **Step 5: commit**
 ````
 
-L'implémenteur d'une tâche ne voit que sa tâche. Le bloc Interfaces est le seul endroit où il apprend les noms et les types que les tâches voisines emploient.
+The implementer of a task only sees their task. The Interfaces block is the only place where they learn the names and types the neighbouring tasks use.
 
-## Ce que contient une étape
+## What a step contains
 
-Une étape est finie quand l'implémenteur ne peut en tirer qu'une seule chose raisonnable. Elle doit être sans ambiguïté, pas complète :
+A step is done when the implementer can only draw one reasonable thing from it. It must be unambiguous, not complete:
 
-- **Une étape de test** donne le nom du test et ses assertions, en code, avec les valeurs exactes de la spec.
-- **Une étape de code** donne la signature exacte, le fichier, et les valeurs que la spec fixe. L'implémenteur écrit le corps. Un corps n'apparaît que pour un algorithme que la signature et les tests ne déterminent pas, ou pour un texte que la spec fixe mot pour mot.
-- **Une étape de vérification** donne la commande et la sortie qui prouve le succès.
-- **Un renvoi à une autre tâche** s'appuie sur le bloc Interfaces de cette tâche. Le plan ne recopie pas son code.
+- **A test step** gives the test's name and its assertions, in code, with the exact values from the spec.
+- **A code step** gives the exact signature, the file, and the values the spec fixes. The implementer writes the body. A body only appears for an algorithm the signature and the tests do not determine, or for a text the spec fixes word for word.
+- **A verification step** gives the command and the output that proves success.
+- **A reference to another task** relies on that task's Interfaces block. The plan does not copy its code.
 
-Un plan plus long que le code qu'il décrit a écrit le code à la place de l'implémenteur. À l'inverse, une ligne qui ne décide rien (« à préciser », « gérer les cas limites », « ajouter la validation adéquate », un type qu'aucune tâche ne définit) est un trou.
+A plan longer than the code it describes has written the code in the implementer's place. Conversely, a line that decides nothing ("to be defined", "handle the edge cases", "add proper validation", a type no task defines) is a hole.
 
 ## Versions
 
-Le plan n'écrit aucun numéro de version et ne prévoit aucune tâche qui change la version. La clôture du jalon monte la version mineure (`${CLAUDE_PLUGIN_ROOT}/references/versions.md`).
+The plan writes no version number and plans no task that changes the version. The milestone's closing bumps the minor version (`${CLAUDE_PLUGIN_ROOT}/references/versions.md`).
 
-## Relecture du plan
+## Plan review
 
-Une fois le plan écrit, relis la spec et contrôle le plan contre elle. Tu fais cette relecture toi-même, sans sous-agent.
+Once the plan is written, read the spec again and check the plan against it. You do this review yourself, without a subagent.
 
-1. **Couverture.** Pour chaque exigence de la spec, montre la tâche qui l'applique. Ajoute la tâche qui manque.
-2. **Étapes.** Chaque étape permet d'écrire une seule chose raisonnable, et rien de plus. Corrige les trous et les corps de fonction superflus.
-3. **Cohérence des noms.** Les types, signatures et noms employés dans les tâches tardives sont ceux que les tâches précédentes ont définis. Une fonction `vider_couches()` à la tâche 3 et `vider_toutes_couches()` à la tâche 7 est un bug.
-4. **Points de revue.** Chaque ligne de la section a son test dans la tâche qui possède le code. Une section vide veut dire que tu as cherché et rien trouvé.
-5. **Coutures et tranches.** Chaque tâche nomme ses coutures, toutes validées, et la couche de chaque couture vient de `harness.md`. Une tranche qui change un comportement visible porte sa ligne `**Acceptation :**`. Chaque tranche se teste à la main, tient sous la taille d'une tranche et porte sa ligne `**Risque :**`.
-6. **Proportion.** Si le plan fait plusieurs fois la longueur de la spec, ou si les blocs de code en forment la plus grande part, remplace les corps par des signatures, des noms de tests et des assertions.
+1. **Coverage.** For each requirement of the spec, show the task that applies it. Add the missing task.
+2. **Steps.** Each step allows writing only one reasonable thing, and nothing more. Fix the holes and the needless function bodies.
+3. **Name consistency.** The types, signatures and names used in late tasks are those earlier tasks defined. A function `clear_layers()` in task 3 and `clear_all_layers()` in task 7 is a bug.
+4. **Review points.** Each line of the section has its test in the task that owns the code. An empty section means you looked and found nothing.
+5. **Seams and slices.** Each task names its seams, all approved, and the layer of each seam comes from `harness.md`. A slice that changes a visible behaviour carries its `**Acceptance:**` line. Each slice can be tested by hand, stays under the slice size and carries its `**Risk:**` line.
+6. **Proportion.** If the plan is several times the length of the spec, or if code blocks make up most of it, replace the bodies with signatures, test names and assertions.
 
-Corrige sur place, sans seconde relecture.
+Fix in place, without a second review.
 
-## Fin
+## End
 
-Donne à l'utilisateur le chemin du plan. Le skill est fini quand il a validé les coutures et les tranches. Rends la main à `/izanagi:milestone`, qui commite le plan et crée la branche du jalon.
+Give the user the path of the plan. The skill is over when they have approved the seams and the slices. Hand back to `/izanagi:milestone`, which commits the plan and creates the milestone branch.

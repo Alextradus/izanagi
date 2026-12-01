@@ -1,39 +1,39 @@
-# Type : library
+# Type: library
 
-Bibliothèque publiée pour d'autres développeurs (crate, paquet npm, paquet PyPI).
+A library published for other developers (crate, npm package, PyPI package).
 
-## Couches de test
+## Test layers
 
-- Unitaire : chaque fonction publique (`cargo test`, `vitest`, `pytest`).
-- Intégration : l'API publique depuis l'extérieur du paquet, comme un client, sans accès aux éléments privés (`tests/` en Rust, doctests, un projet d'exemple).
-- Fonctionnelle : sans objet. Une bibliothèque ne se lance pas, et la couche d'intégration teste déjà ce que le client touche.
+- Unit: each public function (`cargo test`, `vitest`, `pytest`).
+- Integration: the public API from outside the package, like a client, without access to private items (`tests/` in Rust, doctests, an example project).
+- Functional: not applicable. A library is not run, and the integration layer already tests what the client touches.
 
-## Test manuel par défaut
+## Default manual test
 
-Écrire un court programme d'essai qui importe la bibliothèque, depuis un dossier voisin du projet, et l'exécuter.
+Write a short trial program that imports the library, from a folder next to the project, and run it.
 
-## Sections de CODING_STANDARDS.md
+## CODING_STANDARDS.md sections
 
-- **Rupture d'API publique.** Un renommage ou une signature modifiée casse les clients sans changement de version majeure.
-- **Panique ou exception non documentée.** Une fonction publique plante sur une entrée valide ou n'annonce pas ses erreurs.
-- **Dépendance superflue.** Le paquet impose à ses clients une dépendance lourde pour un usage marginal.
+- **Public API break.** A rename or a changed signature breaks clients without a major version change.
+- **Undocumented panic or exception.** A public function crashes on valid input or does not announce its errors.
+- **Needless dependency.** The package forces a heavy dependency on its clients for a marginal use.
 
-## Sécurité
+## Security
 
-Classes de failles que le relecteur sécurité cherche dans le diff, au niveau de risque élevé.
+Vulnerability classes the security reviewer looks for in the diff, at the high risk level.
 
-- **Défaut non sûr.** Une fonction publique désactive par défaut une vérification (certificat TLS, échappement, limite de taille).
-- **Entrée non bornée.** Une fonction publique accepte une entrée sans limite de taille ou de profondeur, et un appelant peut épuiser la mémoire ou le processeur.
-- **Désérialisation non sûre.** La bibliothèque charge des données par un format qui exécute du code.
-- **Dépendance ajoutée sans besoin.** Le diff ajoute une dépendance que tous les clients hériteront, pour un usage marginal.
-- **Script d'installation.** Le paquet gagne un script lancé à l'installation (`postinstall`, `build.rs` qui télécharge).
+- **Unsafe default.** A public function disables a check by default (TLS certificate, escaping, size limit).
+- **Unbounded input.** A public function accepts input without a size or depth limit, and a caller can exhaust memory or CPU.
+- **Unsafe deserialization.** The library loads data through a format that runs code.
+- **Dependency added without need.** The diff adds a dependency that every client will inherit, for a marginal use.
+- **Install script.** The package gains a script run at install time (`postinstall`, a `build.rs` that downloads).
 
-## Livrable
+## Deliverable
 
-La release publie le paquet de la bibliothèque sur son registre : crates.io pour Rust, npm pour TypeScript, PyPI pour Python. Pour une autre pile, `release.yml` reçoit un job `publier-<composant>` à écrire, qui échoue tant que le projet ne l'a pas écrit.
+The release publishes the library's package on its registry: crates.io for Rust, npm for TypeScript, PyPI for Python. For another stack, `release.yml` gets a `publier-<component>` job to write, which fails as long as the project has not written it.
 
-La publication sur un registre passe par la publication de confiance, sans jeton stocké en secret. Seul l'utilisateur peut la configurer, sur le registre. Le skill `wizard` guide cette configuration, à faire avant le premier tag.
+Publishing on a registry goes through trusted publishing, without a token stored as a secret. Only the user can configure it, on the registry. The `wizard` skill guides this setup, to be done before the first tag.
 
-## Prérequis
+## Prerequisites
 
-La toolchain de la pile. Pour publier : un compte sur le registre (crates.io, npm, PyPI). `init` ne publie rien.
+The stack's toolchain. To publish: an account on the registry (crates.io, npm, PyPI). `init` publishes nothing.

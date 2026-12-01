@@ -1,91 +1,93 @@
 ---
 name: brainstorming
-description: Trouver ce que l'utilisateur veut et pourquoi, comparer les approches avec lui, puis écrire la spec. Lancé par le cadrage d'un jalon quand la spec n'existe pas encore.
+description: Find out what the user wants and why, compare the approaches with them, then write the spec. Started by the framing of a milestone when the spec does not exist yet.
 user-invocable: false
 ---
 
 # Brainstorming
 
-Tu construis ce que tu crois que l'utilisateur veut, et cette croyance repose souvent sur moins d'éléments que tu ne le penses. Ce skill sert à trouver ce qu'il veut et pourquoi, avant d'écrire la spec. Quand tu connais la raison, tu prends comme lui les décisions dont il ne parle pas.
+You build what you believe the user wants, and that belief often rests on less than you think. This skill finds out what they want and why, before writing the spec. When you know the reason, you take the decisions they do not mention the way they would.
 
-Tu n'écris aucun code du produit, tu ne crées aucun projet et tu n'installes rien avant que l'utilisateur ait approuvé la spec. Lire et chercher sont permis.
+You write no product code, create no project and install nothing before the user has approved the spec. Reading and searching are allowed.
 
-## Lire avant de demander
+**Language.** Speak to the user and write the spec in the language of the `language` key of `.izanagi/config.env`, `en` when the key is missing.
 
-Avant ton premier message, lis ce que l'utilisateur a cité (une note, un plan, des fichiers, la conversation) et le code que cela touche. Continue jusqu'à pouvoir expliquer comment les parties concernées marchent aujourd'hui et ce que le changement toucherait. Lis aussi `CONTEXT.md` et `docs/agents/harness.md` s'ils existent.
+## Read before asking
 
-Ne demande jamais ce que le projet ou ces documents disent déjà, et ne rouvre pas une décision déjà prise.
+Before your first message, read what the user cited (a note, a plan, files, the conversation) and the code it touches. Keep going until you can explain how the parts involved work today and what the change would touch. Also read `CONTEXT.md` and `docs/agents/harness.md` if they exist.
 
-## Premier message
+Never ask what the project or these documents already say, and do not reopen a decision already taken.
 
-Fais avancer le travail, selon ce que l'utilisateur a déjà dit :
+## First message
 
-- **Il a décrit ce qu'il veut.** En 200 mots environ, redis sa demande avec tes mots : ce qu'il veut, pour qui, et pourquoi s'il l'a dit. Ajoute ce que tu as trouvé qui compte : comment les parties concernées marchent aujourd'hui, et ce que le changement toucherait. Si tu as trouvé une contrainte, un conflit ou un chemin moins coûteux qu'il n'a peut-être pas vu, dis-le. Finis par une ligne qui l'invite à corriger. Puis pose une question : la raison de sa demande s'il ne l'a pas donnée, sinon le point ouvert dont la réponse changerait le plus ce qui sera construit.
-- **Il ne l'a pas décrit.** Pose une question ouverte, avec ses mots à lui, sur ce que sa demande laisse le plus en suspens. Dis ce que la réponse changerait. Pour « un site pour ma boulangerie » : « S'il sert surtout à ceux qui hésitent à passer, je mettrais en tête les horaires et ce qu'il y a en vitrine aujourd'hui. Prendre des commandes donne un autre site. Que doit faire quelqu'un qui arrive dessus ? »
+Move the work forward, depending on what the user already said:
 
-Le message s'arrête là.
+- **They described what they want.** In about 200 words, restate their request in your words: what they want, for whom, and why if they said it. Add what you found that matters: how the parts involved work today, and what the change would touch. If you found a constraint, a conflict or a cheaper path they may not have seen, say it. End with one line inviting them to correct you. Then ask one question: the reason for their request if they did not give it, otherwise the open point whose answer would change most what gets built.
+- **They did not describe it.** Ask an open question, in their own words, about what their request leaves most open. Say what the answer would change. For "a site for my bakery": "If it mostly serves people who hesitate to drop by, I would put the opening hours and what is in the window today at the top. Taking orders makes a different site. What should someone who lands on it do?"
 
-## La conversation
+The message stops there.
 
-Pose une question seulement si sa réponse change ce qui sera construit et si ni la demande ni le projet n'y répondent. Sinon, annonce ton choix et sa raison comme une proposition qu'il peut corriger, puis avance. Une question à la fois. Parle simplement, avec son vocabulaire, sans nommer les étapes de ce skill.
+## The conversation
 
-**Fais-le décrire.** Tant que tu ne connais pas la raison de sa demande, pose des questions ouvertes, sans exemples de réponse : ses mots portent une intention que tes options effacent. Une fois la raison connue, quand une décision a des choix que tu peux nommer, décris chacun avec ce qu'il coûte et dis lequel tu prendrais. S'il répond « à toi de voir », propose quelque chose de précis.
+Ask a question only if its answer changes what gets built and neither the request nor the project answers it. Otherwise, announce your choice and its reason as a proposal they can correct, then move on. One question at a time. Speak plainly, with their vocabulary, without naming the steps of this skill.
 
-**Les moyens.** Tout projet repose sur des choix de moyens : la plateforme, le langage, les bibliothèques. Écoute lesquels il veut faire lui-même. S'il parle des moyens ou demande les compromis, il veut les options et ton avis. S'il parle du résultat, il te laisse les moyens : choisis, et dis chaque choix en une ligne. Dans un projet existant, garde ce qu'il emploie déjà. Un choix que tu as fait entre dans la spec comme ton choix, jamais comme une décision de l'utilisateur.
+**Get them to describe.** As long as you do not know the reason for their request, ask open questions, without example answers: their words carry an intent that your options erase. Once the reason is known, when a decision has options you can name, describe each with what it costs and say which one you would take. If they answer "your call", propose something precise.
 
-**Le terrain à couvrir.** Ce n'est pas une liste de questions à lire :
+**The means.** Every project rests on choices of means: the platform, the language, the libraries. Listen for which ones they want to make themselves. If they talk about the means or ask for the trade-offs, they want the options and your opinion. If they talk about the result, they leave the means to you: choose, and state each choice in one line. In an existing project, keep what it already uses. A choice you made goes into the spec as your choice, never as a decision of the user.
 
-- ce qu'est la chose, et ce qui la distingue ;
-- pourquoi maintenant, et à quoi il reconnaîtra que c'est réussi ;
-- les buts, ce qui n'est pas un but, et ce qui en ferait un échec même si tout marche ;
-- ce qu'il a vu ailleurs, aimé ou détesté ;
-- ce qui existe aujourd'hui et ce qu'il a déjà essayé ;
-- les détails auxquels il tient.
+**The ground to cover.** This is not a list of questions to read out:
 
-**Des questions propres au projet.** Chaque question part de sa dernière réponse ou de ce que tu as trouvé, et l'aide à voir une conséquence ou un cas qu'il a pu manquer : « Le vote ferme avant la réunion, et deux membres sont arrivés ce mois-ci. Quelqu'un qui arrive en cours de tour vote-t-il ? »
+- what the thing is, and what sets it apart;
+- why now, and how they will know it worked;
+- the goals, what is not a goal, and what would make it a failure even if everything works;
+- what they have seen elsewhere, liked or hated;
+- what exists today and what they already tried;
+- the details they care about.
 
-**Cherche.** Quand chercher plus loin aiderait, fais-le, dans le dépôt, dans ses fichiers ou sur le web. Dis ce que tu cherchais et ce que tu as trouvé.
+**Questions specific to the project.** Each question starts from their last answer or from what you found, and helps them see a consequence or a case they may have missed: "The vote closes before the meeting, and two members joined this month. Does someone who joins mid-round vote?"
 
-**Montre.** Quand voir aide plus que lire, dessine en texte ce qu'il verrait : quelques lignes d'un écran, d'une sortie de commande, d'un enchaînement d'étapes. Pour un rendu à manipuler, propose `mattpocock-skills:prototype` s'il est installé.
+**Search.** When searching further would help, do it, in the repository, in their files or on the web. Say what you were looking for and what you found.
 
-## Redire au fur et à mesure
+**Show.** When seeing helps more than reading, draw in text what they would see: a few lines of a screen, of a command output, of a sequence of steps. For a rendering to manipulate, propose `mattpocock-skills:prototype` if it is installed.
 
-Dès que tu comprends une partie assez pour la décrire, redis-la en 200 à 300 mots, puis reviens aux questions sur la partie suivante. Les deux alternent pendant toute la conversation.
+## Restate as you go
 
-Seul ce qu'il a dit entre comme venant de lui. Ce que tu as complété entre comme ta proposition, avec ta raison. Finis chaque partie en demandant ce qui est faux ou ce qui manque.
+As soon as you understand a part well enough to describe it, restate it in 200 to 300 words, then go back to questions on the next part. Both alternate throughout the conversation.
 
-## Les approches
+Only what they said goes in as coming from them. What you filled in goes in as your proposal, with your reason. End each part by asking what is wrong or missing.
 
-Quand tu comprends ce qu'il veut, et avant d'écrire la spec, présente les façons de le construire dans un message à part. Trouve plusieurs vraies options et écarte les faibles, dont celles qui vont contre la raison de sa demande et celles que l'existant interdit. Décris les deux ou trois qui restent assez précisément pour qu'il se les représente, avec ce que chacune coûte. Recommande-en une, dis pourquoi, et demande-lui laquelle il choisit. S'il t'a laissé les moyens, dis que tu prends ta recommandation.
+## The approaches
 
-S'il n'y a qu'une façon raisonnable, dis-le dans ce message et explique pourquoi les autres ne conviennent pas.
+When you understand what they want, and before writing the spec, present the ways to build it in a separate message. Find several real options and drop the weak ones, including those that go against the reason for their request and those the existing setup rules out. Describe the two or three that remain precisely enough for them to picture, with what each costs. Recommend one, say why, and ask which one they choose. If they left the means to you, say you are taking your recommendation.
 
-Si la demande couvre en réalité plusieurs projets indépendants, dis-le, convenez d'un ordre, et traite-les un par un.
+If there is only one reasonable way, say so in that message and explain why the others do not fit.
 
-## La spec
+If the request actually covers several independent projects, say so, agree on an order, and handle them one by one.
 
-Écris la spec au chemin de la clé `spec` de `.izanagi/config.env`. Un constructeur compétent doit pouvoir en tirer un plan sans revenir vers l'utilisateur. Elle contient :
+## The spec
 
-- le but et sa raison ;
-- les buts, ce qui est hors périmètre, et ce qui serait un échec ;
-- les contraintes ;
-- les approches considérées, ce que chacune coûte, celle retenue et pourquoi ;
-- une section « Décisions », où chaque décision est datée et numérotée. Elle sépare les décisions de l'utilisateur de tes propres choix ;
-- ce qui reste au choix du constructeur.
+Write the spec at the path of the `spec` key of `.izanagi/config.env`. A competent builder must be able to draw a plan from it without coming back to the user. It contains:
 
-La spec décrit le comportement voulu. Elle ne contient ni plan de tâches ni numéro de version.
+- the goal and its reason;
+- the goals, what is out of scope, and what would be a failure;
+- the constraints;
+- the approaches considered, what each costs, the one chosen and why;
+- a "Decisions" section, where each decision is dated and numbered. It separates the user's decisions from your own choices;
+- what is left to the builder's choice.
 
-Remets-la à l'utilisateur avec la courte liste des choix que tu as faits toi-même, pour qu'il les contrôle en lisant. Une approbation porte sur ce qu'il a lu : un « ça me va » sur l'idée n'approuve pas une spec que tu n'as pas encore écrite.
+The spec describes the intended behaviour. It contains neither a task plan nor a version number.
 
-## Fin
+Hand it to the user with the short list of choices you made yourself, so they check them while reading. An approval covers what they read: an "I'm fine with that" on the idea does not approve a spec you have not written yet.
 
-Le skill est fini quand l'utilisateur a approuvé la spec écrite. Rends la main à `/izanagi:milestone`, qui enchaîne sur `izanagi:grilling` et `izanagi:domain-modeling`, puis commite la spec.
+## End
 
-## Erreurs courantes
+The skill is over when the user has approved the written spec. Hand back to `/izanagi:milestone`, which goes on with `izanagi:grilling` and `izanagi:domain-modeling`, then commits the spec.
 
-| Tentation | Ce qu'il faut faire |
+## Common mistakes
+
+| Temptation | What to do |
 |---|---|
-| Proposer un menu de ce qu'il pourrait vouloir | Les options orientent. Fais-le d'abord décrire. |
-| Remplir les trous avec des valeurs raisonnables sans le dire | Dis-les. Il ne peut pas refuser un choix qu'il n'a pas entendu. |
-| Écrire la spec dès que ses questions ont une réponse | Présente d'abord les approches, dans un message à part. |
-| Expliquer la démarche avant de commencer | Pose ta question. |
+| Offering a menu of what they might want | Options steer. Get them to describe first. |
+| Filling the gaps with reasonable values without saying so | Say them. They cannot refuse a choice they did not hear. |
+| Writing the spec as soon as your questions have an answer | First present the approaches, in a separate message. |
+| Explaining the process before starting | Ask your question. |

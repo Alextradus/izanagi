@@ -1,9 +1,10 @@
-# Forme d'un constat
+# Shape of a finding
 
-Lue par chaque relecteur de la revue convergente, avec les règles du projet (`docs/CODING_STANDARDS.md`). Elle fixe la forme de ce que le relecteur rend ; le fond vient des règles du projet.
+Read by every reviewer of the convergent review, together with the project's rules (`docs/CODING_STANDARDS.md`). It sets the shape of what the reviewer returns; the substance comes from the project's rules.
 
-- **Une preuve.** Chaque constat cite un fichier et une ligne, et dit ce qui casse : l'entrée, puis le résultat faux. Une supposition sans emplacement n'est pas un constat.
-- **Une étiquette.** **Important** : un bug, ou une règle du projet enfreinte. **Nit** : du style ou du nommage, sans effet sur le comportement ; un Nit ne bloque jamais. **Préexistant** : un défaut que le diff n'a pas introduit, que le code touché expose ou côtoie ; il ne bloque pas la PR et devient une issue. **Jugement** : une odeur de code ou un écart de périmètre, sans bug ni règle enfreinte ; l'utilisateur tranche.
-- **La classe de bug.** Quand un défaut peut se répéter ailleurs (même règle, même motif), nomme-le en tant que classe et cite toutes les occurrences trouvées, pour qu'une seule correction les couvre.
-- **Pas de redite.** Sur une re-revue, ne reprends pas un constat déjà traité dans un tour précédent, corrigé ou écarté avec une raison.
-- **Le résumé commence par un compte.** Par exemple « 2 Important, 1 Nit, 1 Préexistant ». S'il n'y a rien à corriger, écris « Rien à corriger. »
+- **Evidence.** Each finding cites a file and a line, and says what breaks: the input, then the wrong result. A guess without a location is not a finding.
+- **A label.** **Important**: a bug, or a broken project rule. **Nit**: style or naming, with no effect on behaviour; a Nit never blocks. **Pre-existing**: a defect the diff did not introduce, which the touched code exposes or sits next to; it does not block the PR and becomes an issue. **Judgment**: a code smell or a scope gap, with no bug and no broken rule; the user decides.
+- **The bug class.** When a defect can repeat elsewhere (same rule, same pattern), name it as a class and cite every occurrence found, so that one fix covers them all.
+- **No repeats.** On a re-review, do not bring back a finding already handled in an earlier round, fixed or dismissed with a reason.
+- **The summary starts with a count.** For example "2 Important, 1 Nit, 1 Pre-existing". If there is nothing to fix, write "Nothing to fix."
+- **Language.** Write the findings in the language of the `language` key of `.izanagi/config.env`, `en` when the key is missing. The labels stay as written here.

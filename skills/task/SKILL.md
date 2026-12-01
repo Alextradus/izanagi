@@ -1,123 +1,125 @@
 ---
 name: task
-description: Conduire un petit changement dans un projet Izanagi, de l'issue à la PR, sans spec ni plan. Cadrage en quelques questions, implémentation testée, revue selon le niveau de risque.
+description: Drive a small change in an Izanagi project, from the issue to the PR, without spec or plan. Framing in a few questions, tested implementation, review according to the risk level.
 disable-model-invocation: true
-argument-hint: "[numéro d'issue ou description du changement]"
+argument-hint: "[issue number or description of the change]"
 ---
 
 # Task
 
-Tu conduis un petit changement du projet courant : une issue, une branche `task/<nom court>`, une PR vers la branche principale. Un petit changement tient dans une tranche et se teste à une seule couture. Tu n'écris ni spec ni plan. Ce qui dépasse cette taille est un jalon.
+You drive a small change of the current project: an issue, a `task/<short name>` branch, a PR to the main branch. A small change fits in one slice and is tested at a single seam. You write neither spec nor plan. What goes beyond that size is a milestone.
 
-Les skills `izanagi:*` cités, tu les lances toi-même avec l'outil Skill. Dans un projet Izanagi, ils priment sur tout autre skill de même rôle.
+You start the cited `izanagi:*` skills yourself with the Skill tool. In an Izanagi project, they take precedence over any other skill with the same role.
 
-**Réglages.** Lis `.izanagi/config.env` avant toute étape. Ce skill nomme les réglages par leur libellé : la branche principale (`branch`), la vérification (`verification`), le test manuel et son lieu (`manual_test`, `test_location`), la taille d'une tranche (`slice_size`), le fichier de version (`version_file`).
+**Language.** Speak to the user, and write the issue, the journal, the commits and the PR, in the language of the `language` key of `.izanagi/config.env`, `en` when the key is missing. The journal line prefixes (`Correction:`) keep their English form.
 
-**État.** L'état du changement est dans `.izanagi/state.env`, versionné sur la branche `task/<nom court>`. Tu ne l'écris jamais toi-même : tu passes par `bash "${CLAUDE_PLUGIN_ROOT}/scripts/state.sh"`, que ce skill abrège en `state.sh`. Avec `--commit`, le script commite ce seul fichier.
+**Settings.** Read `.izanagi/config.env` before any step. This skill names the settings by their label: the main branch (`branch`), the verification (`verification`), the manual test and its location (`manual_test`, `test_location`), the size of a slice (`slice_size`), the version file (`version_file`).
 
-**Journal.** Le cadrage, les constats écartés et les retours de test vont dans `.izanagi/journal/task-<nom court>.md`, versionné sur la branche. La clôture le supprime avec l'état.
+**State.** The change's state is in `.izanagi/state.env`, versioned on the `task/<short name>` branch. You never write it yourself: you go through `bash "${CLAUDE_PLUGIN_ROOT}/scripts/state.sh"`, which this skill shortens to `state.sh`. With `--commit`, the script commits that file alone.
 
-**Corrections.** Quand l'utilisateur corrige une consigne, reprend un travail ou rappelle une règle, ajoute au journal une ligne `Correction : <ce qu'il a repris, en une phrase>`, et commite-la avec la prochaine ligne du journal. La question de la clôture s'en sert.
+**Journal.** The framing, the dismissed findings and the test feedback go in `.izanagi/journal/task-<short name>.md`, versioned on the branch. The closing deletes it with the state.
 
-**Niveau de risque.** `${CLAUDE_PLUGIN_ROOT}/references/risk.md` décrit les trois niveaux. Le niveau règle la revue et le test manuel.
+**Corrections.** When the user corrects an instruction, takes back a piece of work or recalls a rule, add a line `Correction: <what they took back, in one sentence>` to the journal, and commit it with the next journal line. The closing question uses it.
 
-## 1. Situer
+**Risk level.** `${CLAUDE_PLUGIN_ROOT}/references/risk.md` describes the three levels. The level sets the review and the manual test.
 
-Lis `.izanagi/config.env`. S'il manque, renvoie à `/izanagi:init`, ou à `/izanagi:upgrade` si le projet a un cadre d'avant la 0.4, et arrête-toi.
+## 1. Locate
 
-Lance `state.sh get` :
+Read `.izanagi/config.env`. If it is missing, point to `/izanagi:init`, or to `/izanagi:upgrade` if the project has a framework from before 0.4, and stop.
 
-- **La branche courante porte un flux `task`.** Reprends à la phase que l'état donne : `debut` à la section 3, `travail` à la section 4, `revue` à la section 5, `test` à la section 6, `cloture` à la section 7.
-- **Elle porte un autre flux.** Dis lequel et arrête-toi : un changement ne se commence pas sur la branche d'un jalon ou d'un correctif.
-- **Pas d'état.** Contrôle que l'arbre de travail est propre (`git status --porcelain`) et que le dépôt a un dépôt distant, puis reviens sur la branche principale à jour.
+Run `state.sh get`:
 
-Fin : tu sais si tu reprends un changement ou si tu en commences un, et tu l'annonces en une ligne.
+- **The current branch carries a `task` flow.** Resume at the phase the state gives: `start` at section 3, `work` at section 4, `review` at section 5, `test` at section 6, `closing` at section 7.
+- **It carries another flow.** Say which and stop: a change does not start on a milestone's or a fix's branch.
+- **No state.** Check that the working tree is clean (`git status --porcelain`) and that the repository has a remote, then go back to the up-to-date main branch.
 
-## 2. Issue et branche
+End: you know whether you resume a change or start one, and you announce it in one line.
 
-1. **Issue.** Si l'argument donne un numéro, lis l'issue (`gh issue view <n>`). Sinon, propose le titre et le corps d'une issue d'après la description, et crée-la sur l'accord de l'utilisateur (`docs/agents/issue-tracker.md`).
-2. **Nom court.** Deux à quatre mots en minuscules, séparés par des tirets, tirés du titre de l'issue (`export-csv-dates`).
-3. **Branche.** Crée `task/<nom court>` depuis la branche principale à jour.
-4. **État.** Lance `state.sh start task <nom court>`, puis `state.sh set issue=<n> --commit`.
+## 2. Issue and branch
 
-Fin : la branche existe, avec son état commité.
+1. **Issue.** If the argument gives a number, read the issue (`gh issue view <n>`). Otherwise, propose an issue title and body from the description, and create it with the user's agreement (`docs/agents/issue-tracker.md`).
+2. **Short name.** Two to four lowercase words, separated by hyphens, taken from the issue title (`export-csv-dates`).
+3. **Branch.** Create `task/<short name>` from the up-to-date main branch.
+4. **State.** Run `state.sh start task <short name>`, then `state.sh set issue=<n> --commit`.
 
-## 3. Cadrage
+End: the branch exists, with its state committed.
 
-Lance `izanagi:grilling` sur le changement, pour cinq questions au plus. Tu cherches quatre réponses :
+## 3. Framing
 
-- **ce que le changement fait**, en une ou deux phrases que l'utilisateur confirme ;
-- **la couture** : l'interface par laquelle un test le prouve, et sa couche (`unitaire`, `integration` ou `fonctionnelle`, selon la section « Couches » du skill `tdd`) ;
-- **le critère de fin** : ce que l'utilisateur pourra faire ou voir une fois le changement fusionné ;
-- **le niveau de risque**, que tu proposes d'après `references/risk.md` et que l'utilisateur confirme.
+Start `izanagi:grilling` on the change, for five questions at most. You look for four answers:
 
-**Garde-fou.** Arrête le cadrage si le changement prévu dépasse la taille d'une tranche ou s'il touche plusieurs coutures. Dis pourquoi, puis :
+- **what the change does**, in one or two sentences the user confirms;
+- **the seam**: the interface through which a test proves it, and its layer (`unitaire`, `integration` or `fonctionnelle`, per the "Layers" section of the `tdd` skill);
+- **the end criterion**: what the user will be able to do or see once the change is merged;
+- **the risk level**, which you propose from `references/risk.md` and the user confirms.
 
-1. lance `state.sh clear --commit` ;
-2. reviens sur la branche principale et supprime la branche `task/<nom court>` avec `git branch -D`, puisqu'elle n'est pas fusionnée ;
-3. propose `/izanagi:milestone`, et laisse l'issue ouverte.
+**Guardrail.** Stop the framing if the planned change goes beyond the size of a slice or touches several seams. Say why, then:
 
-Sinon, écris les quatre réponses dans `.izanagi/journal/task-<nom court>.md`, sous le titre de l'issue, et commite (`chore(izanagi): journal, cadrage`).
+1. run `state.sh clear --commit`;
+2. go back to the main branch and delete the `task/<short name>` branch with `git branch -D`, since it is not merged;
+3. propose `/izanagi:milestone`, and leave the issue open.
 
-Fin : l'utilisateur a confirmé les quatre réponses, et le journal les porte.
+Otherwise, write the four answers in `.izanagi/journal/task-<short name>.md`, under the issue title, and commit (`chore(izanagi): journal, framing`).
 
-## 4. Travail
+End: the user has confirmed the four answers, and the journal carries them.
 
-1. Lance `state.sh set phase=work risk=<niveau> --commit`. Si tu reviens ici après un retour de test, garde le niveau que l'état porte déjà (`state.sh get risk`) : la revue a pu le monter.
-2. Écris le brief de l'implémenteur : le titre et le numéro de l'issue, les quatre réponses du cadrage, la couture et sa couche, la consigne de ne rien faire d'autre, et le chemin absolu de `${CLAUDE_PLUGIN_ROOT}/references/langages/index.md`.
-3. Lance un sous-agent `izanagi:implementer` avec ce brief. Un hook du plugin relance la vérification à son arrêt et le renvoie au travail si elle échoue.
-4. Lis son rapport. Au statut « question » ou « bloqué », réponds ou demande à l'utilisateur, puis relance un implémenteur avec la réponse. Au statut « fait avec réserves », note les réserves au journal et commite-le.
+## 4. Work
 
-**Sans code.** Un changement de niveau faible qui ne touche que de la documentation ou de la configuration se fait sans sous-agent : fais-le toi-même, lance la vérification, commite.
+1. Run `state.sh set phase=work risk=<level> --commit`. If you come back here after test feedback, keep the level the state already carries (`state.sh get risk`): the review may have raised it.
+2. Write the implementer's brief: the title and number of the issue, the four framing answers, the seam and its layer, the instruction to do nothing else, and the absolute path of `${CLAUDE_PLUGIN_ROOT}/references/languages/index.md`.
+3. Start an `izanagi:implementer` subagent with this brief. A plugin hook runs the verification again when it stops and sends it back to work if it fails.
+4. Read its report. With the status "question" or "blocked", answer or ask the user, then start an implementer again with the answer. With the status "done with concerns", note the concerns in the journal and commit it.
 
-Lance ensuite la vérification complète, `<verification> --full`, avant la revue. Garde sa sortie pour le corps de la PR.
+**Without code.** A low-level change that only touches documentation or configuration is done without a subagent: do it yourself, run the verification, commit.
 
-Fin : le changement est commité sur la branche, la vérification complète verte.
+Then run the full verification, `<verification> --full`, before the review. Keep its output for the PR body.
 
-## 5. Revue
+End: the change is committed on the branch, the full verification green.
 
-1. Lance `state.sh set phase=review round=0 --commit`.
-2. Calcule le niveau retenu avec `bash "${CLAUDE_PLUGIN_ROOT}/scripts/risk.sh" <branche principale> <niveau déclaré>`. Un chemin sensible peut faire monter le diff à `eleve`. `review` recalcule ce niveau à son tour, ce qui ne coûte rien.
-3. Au seul niveau `eleve` retenu à l'étape 2, lance `bash "${CLAUDE_PLUGIN_ROOT}/scripts/mutation.sh" <projet> <branche principale>` et garde sa sortie, qui est le rapport de mutation. Le script ne fait jamais échouer la revue.
-4. Lance `izanagi:review`, avec le rapport de mutation s'il existe, la branche principale pour point fixe, l'issue et le cadrage du journal pour axe Spec, le journal, et le niveau de risque.
+## 5. Review
 
-`review` calcule le niveau retenu. Il monte à élevé si le diff touche un chemin sensible du projet. Applique le niveau qu'il annonce pour la suite.
+1. Run `state.sh set phase=review round=0 --commit`.
+2. Compute the retained level with `bash "${CLAUDE_PLUGIN_ROOT}/scripts/risk.sh" <main branch> <declared level>`. A sensitive path can raise the diff to `high`. `review` computes this level again in turn, which costs nothing.
+3. Only at the `high` level retained in step 2, run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/mutation.sh" <project> <main branch>` and keep its output, which is the mutation report. The script never makes the review fail.
+4. Start `izanagi:review`, with the mutation report if it exists, the main branch as base, the issue and the journal's framing as the Spec axis, the journal, and the risk level.
 
-Fin : la revue est finie, et au niveau élevé l'utilisateur a relu le diff.
+`review` computes the retained level. It goes up to high if the diff touches a sensitive path of the project. Apply the level it announces from then on.
 
-## 6. PR et test
+End: the review is over, and at the high level the user has read the diff.
 
-1. **Version.** Monte le patch dans le fichier de version (`${CLAUDE_PLUGIN_ROOT}/references/versions.md`) : lis la version sur la branche principale à jour juste avant, et commite (`chore: <version>`). Si la version de la branche dépasse déjà celle de la branche principale, tu l'as montée lors d'un passage précédent : ne la remonte pas.
-2. **PR.** Pousse la branche. Si la PR n'existe pas (`gh pr view` échoue), ouvre-la : `gh pr create --base <branche principale>`, corps passé par `--body-file`. Le corps suit les quatre titres de `.github/pull_request_template.md` : `## Quoi` dit ce que le changement fait, `## Pourquoi` renvoie à l'issue, `## Vérification` dit comment l'essayer et colle la sortie de la vérification complète, `## Risque` donne le niveau retenu. Il finit par `Closes #<n>`. Si elle existe, mets son corps à jour avec `gh pr edit --body-file`.
-3. Lance `state.sh set phase=test --commit` et pousse.
-4. **Test manuel.** L'utilisateur essaie le changement avec le test manuel, depuis la branche. Si la revue a retenu le niveau faible (`state.sh get risk`), il n'y a pas de test manuel : passe à la clôture.
+## 6. PR and test
 
-Traite un retour de test selon sa nature :
+1. **Version.** Bump the patch in the version file (`${CLAUDE_PLUGIN_ROOT}/references/versions.md`): read the version on the up-to-date main branch just before, and commit (`chore: <version>`). If the branch's version is already ahead of the main branch, you bumped it on an earlier pass: do not bump it again.
+2. **PR.** Push the branch. If the PR does not exist (`gh pr view` fails), open it: `gh pr create --base <main branch>`, body passed through `--body-file`. The body follows the four headings of the project's `.github/pull_request_template.md`: the first says what the change does, the second points to the issue, the third says how to try it and pastes the full verification output, the fourth gives the retained level. It ends with `Closes #<n>`. If it exists, update its body with `gh pr edit --body-file`.
+3. Run `state.sh set phase=test --commit` and push.
+4. **Manual test.** The user tries the change with the manual test, from the branch. If the review retained the low level (`state.sh get risk`), there is no manual test: go to the closing.
 
-- **Comportement cassé** : lance `state.sh set phase=work --commit`, puis un sous-agent `izanagi:implementer` écrit un test de régression rouge, puis le correctif, sur la même branche. Si la cause n'est pas évidente, lance d'abord le sous-agent `izanagi:diagnostician`. Refais ensuite la revue de la section 5 sur le seul diff ajouté, relance `state.sh set phase=test --commit`, puis pousse.
-- **Attente nouvelle** : si elle tient dans le changement, reprends à la section 4, puis refais la revue de la section 5 sur le seul diff ajouté. Sinon, propose une autre issue.
+Handle test feedback according to its nature:
 
-Note chaque retour au journal et commite-le.
+- **Broken behaviour**: run `state.sh set phase=work --commit`, then an `izanagi:implementer` subagent writes a red regression test, then the fix, on the same branch. If the cause is not obvious, first start the `izanagi:diagnostician` subagent. Then redo the review of section 5 on the added diff only, run `state.sh set phase=test --commit` again, then push.
+- **New expectation**: if it fits in the change, resume at section 4, then redo the review of section 5 on the added diff only. Otherwise, propose another issue.
 
-Fin : la PR est ouverte et l'utilisateur valide le changement.
+Note each piece of feedback in the journal and commit it.
 
-## 7. Clôture
+End: the PR is open and the user accepts the change.
 
-1. Lance `state.sh set phase=closing --commit`.
-2. **Leçon.** Si le tour de revue de l'état vaut 2 ou plus, ou si `bash "${CLAUDE_PLUGIN_ROOT}/scripts/refusals.sh" task/<nom court>` affiche une ligne, demande à l'utilisateur : « une leçon à garder ? », en citant ce qui a coûté. Sur un oui, lance `izanagi:retro` avec l'outil Skill pour cette seule leçon : il l'écrit et la commite sur la branche. Sinon, ne demande rien.
-3. Lance `state.sh clear`, sans `--commit`, et supprime le journal avec `git rm -f --ignore-unmatch`, qui passe même si une ligne du journal n'est pas commitée ou si le journal n'existe pas. Lance ensuite `git add -u -- .izanagi`, qui met en index la suppression de l'état. Contrôle que `git ls-files .izanagi` ne liste plus ni `state.env` ni le journal, puis fais un seul commit `chore(izanagi): fin de task <nom court>` et pousse.
-4. Relis la version de la branche principale à jour (`references/versions.md`) : si une autre PR a pris le même patch, remonte-le avant de fusionner.
-5. Fusionne la PR dans la branche principale, avec l'accord de l'utilisateur, une fois sa CI finie et verte sur le commit de l'étape 3 (« Attente de la CI », hors étapes).
-6. Reviens sur la branche principale à jour, puis supprime la branche `task/<nom court>`, en local et sur le dépôt distant.
+## 7. Closing
 
-`task` ne publie jamais. Il ne pose aucun tag et n'écrit pas dans `CHANGELOG.md`. Le changement part dans la prochaine version publiée par `izanagi:milestone`, ou par `izanagi:fix` pour un correctif.
+1. Run `state.sh set phase=closing --commit`.
+2. **Lesson.** If the state's review round is 2 or more, or if `bash "${CLAUDE_PLUGIN_ROOT}/scripts/refusals.sh" task/<short name>` prints a line, ask the user: "a lesson to keep?", citing what was costly. On a yes, start `izanagi:retro` with the Skill tool for that lesson only: it writes it and commits it on the branch. Otherwise, ask nothing.
+3. Run `state.sh clear`, without `--commit`, and delete the journal with `git rm -f --ignore-unmatch`, which works even if a journal line is not committed or if the journal does not exist. Then run `git add -u -- .izanagi`, which stages the deletion of the state. Check that `git ls-files .izanagi` lists neither `state.env` nor the journal, then make a single commit `chore(izanagi): end of task <short name>` and push.
+4. Read the version of the up-to-date main branch again (`references/versions.md`): if another PR took the same patch, bump it again before merging.
+5. Merge the PR into the main branch, with the user's agreement, once its CI is finished and green on the commit of step 3 ("Waiting for the CI", outside steps).
+6. Go back to the up-to-date main branch, then delete the `task/<short name>` branch, locally and on the remote.
 
-Fin : la PR est fusionnée, l'issue fermée, la branche principale sans état ni journal, la branche du changement supprimée.
+`task` never publishes. It sets no tag and does not write in `CHANGELOG.md`. The change goes into the next version published by `izanagi:milestone`, or by `izanagi:fix` for a fix.
 
-## Hors étapes
+End: the PR is merged, the issue closed, the main branch without state or journal, the change's branch deleted.
 
-- **Conflit.** Un rebase ou une fusion en conflit passe par `izanagi:merge-conflicts`.
-- **Attente de la CI.** Avant de proposer la fusion d'une PR, attends la fin de sa CI : `bash "${CLAUDE_PLUGIN_ROOT}/scripts/wait-ci.sh" <numéro de la PR>`. Le script attend que les checks du dernier commit apparaissent, puis qu'ils finissent. Code 0 : propose la fusion. Code 1 : ne la propose pas, montre les checks rouges, corrige sur la branche de la PR, pousse, puis relance l'attente. Code 3 (aucun check) ou 4 (délai dépassé) : montre la sortie à l'utilisateur et ne fusionne que s'il le demande. « no checks reported » juste après un push ne veut pas dire que la CI est verte.
-- **Push refusé.** Un hook du plugin refuse un `git push` qui vise la branche principale. Ne le contourne pas.
-- **Abandon.** Si l'utilisateur renonce au changement, ne laisse ni état ni branche : lance `state.sh clear --commit`, ferme la PR si elle existe (`gh pr close`), reviens sur la branche principale et supprime la branche `task/<nom court>`, en local avec `git branch -D`, puisqu'elle n'est pas fusionnée, et sur le dépôt distant. Laisse l'issue ouverte, sauf s'il demande de la fermer.
-- **Bug trouvé en route**, sans lien avec le changement : ne le corrige pas ici. Propose `/izanagi:fix` après la clôture, ou ouvre une issue avec l'accord de l'utilisateur.
+## Outside steps
+
+- **Conflict.** A rebase or a merge in conflict goes through `izanagi:merge-conflicts`.
+- **Waiting for the CI.** Before proposing to merge a PR, wait for its CI to finish: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/wait-ci.sh" <PR number>`. The script waits for the checks of the last commit to appear, then to finish. Code 0: propose the merge. Code 1: do not propose it, show the red checks, fix on the PR's branch, push, then wait again. Code 3 (no check) or 4 (timeout): show the output to the user and only merge if they ask. "no checks reported" right after a push does not mean the CI is green.
+- **Push refused.** A plugin hook refuses a `git push` aimed at the main branch. Do not work around it.
+- **Abandon.** If the user gives up the change, leave neither state nor branch: run `state.sh clear --commit`, close the PR if it exists (`gh pr close`), go back to the main branch and delete the `task/<short name>` branch, locally with `git branch -D`, since it is not merged, and on the remote. Leave the issue open, unless they ask to close it.
+- **Bug found along the way**, unrelated to the change: do not fix it here. Propose `/izanagi:fix` after the closing, or open an issue with the user's agreement.

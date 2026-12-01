@@ -1,12 +1,12 @@
-# Bons et mauvais tests
+# Good and bad tests
 
-## Bons tests
+## Good tests
 
-Un bon test passe par les vraies interfaces, sans simuler de partie interne.
+A good test goes through the real interfaces, without mocking an internal part.
 
 ```typescript
-// BON : teste un comportement observable
-test("l'utilisateur peut valider un panier valide", async () => {
+// GOOD: tests an observable behaviour
+test("the user can check out a valid basket", async () => {
   const cart = createCart();
   cart.add(product);
   const result = await checkout(cart, paymentMethod);
@@ -14,89 +14,89 @@ test("l'utilisateur peut valider un panier valide", async () => {
 });
 ```
 
-Il a ces traits :
+It has these traits:
 
-- il teste un comportement qui compte pour l'utilisateur ou l'appelant ;
-- il n'emploie que l'API publique ;
-- il survit à une refonte interne ;
-- son nom dit ce que le code fait, pas comment ;
-- il porte une seule assertion logique.
+- it tests a behaviour that matters to the user or the caller;
+- it only uses the public API;
+- it survives an internal rewrite;
+- its name says what the code does, not how;
+- it carries one logical assertion.
 
-## Mauvais tests
+## Bad tests
 
-### Test d'un détail d'implémentation
+### Testing an implementation detail
 
 ```typescript
-// MAUVAIS : teste un détail d'implémentation
-test("checkout appelle paymentService.process", async () => {
+// BAD: tests an implementation detail
+test("checkout calls paymentService.process", async () => {
   const mockPayment = jest.mock(paymentService);
   await checkout(cart, payment);
   expect(mockPayment.process).toHaveBeenCalledWith(cart.total);
 });
 ```
 
-Les signes :
+The signs:
 
-- il simule un collaborateur interne ;
-- il teste une méthode privée ;
-- il vérifie un nombre ou un ordre d'appels ;
-- il casse pendant une refonte sans changement de comportement ;
-- son nom dit comment le code fait, pas ce qu'il fait ;
-- il vérifie par un moyen extérieur à l'interface.
+- it mocks an internal collaborator;
+- it tests a private method;
+- it checks a number or an order of calls;
+- it breaks during a rewrite with no change of behaviour;
+- its name says how the code works, not what it does;
+- it checks through a means outside the interface.
 
 ```typescript
-// MAUVAIS : contourne l'interface pour vérifier
-test("createUser écrit en base", async () => {
+// BAD: goes around the interface to check
+test("createUser writes to the database", async () => {
   await createUser({ name: "Alice" });
   const row = await db.query("SELECT * FROM users WHERE name = ?", ["Alice"]);
   expect(row).toBeDefined();
 });
 
-// BON : vérifie par l'interface
-test("createUser rend l'utilisateur consultable", async () => {
+// GOOD: checks through the interface
+test("createUser makes the user retrievable", async () => {
   const user = await createUser({ name: "Alice" });
   const retrieved = await getUser(user.id);
   expect(retrieved.name).toBe("Alice");
 });
 ```
 
-### Test tautologique
+### Tautological test
 
-La valeur attendue répète l'implémentation, donc le test passe par construction.
+The expected value repeats the implementation, so the test passes by construction.
 
 ```typescript
-// MAUVAIS : la valeur attendue est recalculée comme le code la calcule
-test("calculateTotal additionne les lignes", () => {
+// BAD: the expected value is recomputed the way the code computes it
+test("calculateTotal adds up the lines", () => {
   const items = [{ price: 10 }, { price: 5 }];
   const expected = items.reduce((sum, i) => sum + i.price, 0);
   expect(calculateTotal(items)).toBe(expected);
 });
 
-// BON : la valeur attendue est un littéral connu, indépendant du code
-test("calculateTotal additionne les lignes", () => {
+// GOOD: the expected value is a known literal, independent of the code
+test("calculateTotal adds up the lines", () => {
   expect(calculateTotal([{ price: 10 }, { price: 5 }])).toBe(15);
 });
 ```
 
-## Un scénario d'acceptation
+## An acceptance scenario
 
-Il traverse le produit comme l'utilisateur, à la couche fonctionnelle, et ne regarde pas l'intérieur.
+It crosses the product like the user, at the functional layer, and does not look inside.
 
 ```typescript
-// BON : passe par le navigateur, comme l'utilisateur
-test("l'utilisateur valide son panier et voit la confirmation", async ({ page }) => {
+// GOOD: goes through the browser, like the user
+test("the user checks out their basket and sees the confirmation", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Ajouter au panier" }).click();
-  await page.getByRole("button", { name: "Valider" }).click();
-  await expect(page.getByText("Commande confirmée")).toBeVisible();
+  await page.getByRole("button", { name: "Add to basket" }).click();
+  await page.getByRole("button", { name: "Check out" }).click();
+  await expect(page.getByText("Order confirmed")).toBeVisible();
 });
 ```
 
-## Une propriété
+## A property
 
 ```python
-# BON : la règle vaut pour toute liste, la valeur attendue ne recalcule pas le code
+# GOOD: the rule holds for any list, the expected value does not recompute the code
 @given(st.lists(st.integers()))
-def test_le_tri_garde_la_longueur(valeurs):
-    assert len(trier(valeurs)) == len(valeurs)
+def test_sorting_keeps_the_length(values):
+    assert len(sort(values)) == len(values)
 ```

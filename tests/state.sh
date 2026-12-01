@@ -126,8 +126,8 @@ bash "$state" set --commit round=2
 tete="$(git rev-parse HEAD)"
 
 # Clés de la 0.5 : risque, issue, correctif, et les phases diagnostic et travail.
-bash "$state" set risk=eleve issue=42 fix=bouton-mort phase=work
-[[ $(bash "$state" get risk) == eleve && $(bash "$state" get issue) == 42 ]] || echoue "set : risque et issue"
+bash "$state" set risk=high issue=42 fix=bouton-mort phase=work
+[[ $(bash "$state" get risk) == high && $(bash "$state" get issue) == 42 ]] || echoue "set : risque et issue"
 [[ $(bash "$state" get fix) == bouton-mort && $(bash "$state" get phase) == work ]] || echoue "set : correctif et phase work"
 [[ $(grep -v '^updated=' .izanagi/state.env | cut -d= -f1 | tr '\n' ' ') == 'flow name phase slice round plan risk issue fix ' ]] || echoue "ordre des clés : $(cut -d= -f1 .izanagi/state.env | tr '\n' ' ')"
 code 2 bash "$state" set risk=élevé
@@ -137,7 +137,7 @@ code 2 bash "$state" set fix='Bouton Mort'
 bash "$state" set fix=
 code 1 bash "$state" get fix
 grep -q '^fix=' .izanagi/state.env && echoue "set fix= n'a pas retiré la clé"
-[[ $(bash "$state" get risk) == eleve ]] || echoue "set fix= a perdu une autre clé"
+[[ $(bash "$state" get risk) == high ]] || echoue "set fix= a perdu une autre clé"
 bash "$state" set phase=diagnosis
 git add .izanagi/state.env && git commit -q -m "clés de la 0.5" -- .izanagi/state.env
 tete="$(git rev-parse HEAD)"

@@ -1,37 +1,37 @@
-# Type : plugin
+# Type: plugin
 
-Plugin ou extension d'un hôte : éditeur, navigateur, outil en ligne de commande, application.
+A plugin or extension of a host: editor, browser, command-line tool, application.
 
-## Couches de test
+## Test layers
 
-- Unitaire : la logique, hors hôte (`vitest`, `pytest`, `cargo test`).
-- Intégration : le plugin contre un hôte simulé, ou contre l'hôte réel si l'hôte le permet (`@vscode/test-electron` pour VS Code, `claude plugin validate .` pour un plugin Claude Code).
-- Fonctionnelle : sans objet par défaut. Le test manuel dans l'hôte en tient lieu.
+- Unit: the logic, outside the host (`vitest`, `pytest`, `cargo test`).
+- Integration: the plugin against a simulated host, or against the real host if the host allows it (`@vscode/test-electron` for VS Code, `claude plugin validate .` for a Claude Code plugin).
+- Functional: not applicable by default. The manual test in the host stands in for it.
 
-## Test manuel par défaut
+## Default manual test
 
-Charger le plugin en mode développement dans l'hôte (touche F5 de VS Code, « Charger l'extension non empaquetée » de Chrome, `claude --plugin-dir .`) et déclencher chaque fonction.
+Load the plugin in development mode in the host (F5 in VS Code, "Load unpacked" in Chrome, `claude --plugin-dir .`) and trigger each feature.
 
-## Sections de CODING_STANDARDS.md
+## CODING_STANDARDS.md sections
 
-- **Version d'hôte non prise en charge.** Le plugin s'appuie sur une API absente d'une version d'hôte qu'il déclare prendre en charge.
-- **Manifeste incohérent.** Le manifeste annonce une commande, une permission ou un fichier que le code ne fournit pas, ou l'inverse.
-- **Permission excessive.** Le plugin demande plus d'accès que ses fonctions n'en utilisent.
+- **Unsupported host version.** The plugin relies on an API missing from a host version it claims to support.
+- **Inconsistent manifest.** The manifest announces a command, a permission or a file that the code does not provide, or the reverse.
+- **Excessive permission.** The plugin asks for more access than its features use.
 
-## Sécurité
+## Security
 
-Classes de failles que le relecteur sécurité cherche dans le diff, au niveau de risque élevé.
+Vulnerability classes the security reviewer looks for in the diff, at the high risk level.
 
-- **Permission excessive.** Le manifeste gagne une permission ou un hôte qu'aucune fonction du diff n'utilise.
-- **Contenu de l'hôte exécuté.** Le plugin évalue ou injecte comme du code un texte lu dans l'hôte (page, document, sortie d'outil).
-- **Commande construite à partir d'une entrée.** Une donnée de l'hôte entre dans une commande système sans échappement.
-- **Secret stocké en clair.** Un jeton est rangé dans les réglages en clair au lieu du stockage de secrets de l'hôte.
-- **Code téléchargé à l'exécution.** Le plugin charge et lance du code distant, hors de la revue de son magasin.
+- **Excessive permission.** The manifest gains a permission or a host that no feature in the diff uses.
+- **Host content executed.** The plugin evaluates or injects as code a text read in the host (page, document, tool output).
+- **Command built from input.** Host data enters a system command without escaping.
+- **Secret stored in plain text.** A token is stored in plain settings instead of the host's secret storage.
+- **Code downloaded at runtime.** The plugin loads and runs remote code, outside the review of its store.
 
-## Livrable
+## Deliverable
 
-Le tag et la release suffisent. Aucun fichier n'est joint par défaut. Si l'hôte distribue le plugin par un registre ou une place de marché, le projet ajoute cette publication à `release.yml`.
+The tag and the release are enough. No file is attached by default. If the host distributes the plugin through a registry or a marketplace, the project adds that publication to `release.yml`.
 
-## Prérequis
+## Prerequisites
 
-L'hôte installé, dans la version minimale que le plugin déclare, et la toolchain de la pile.
+The host installed, in the minimum version the plugin declares, and the stack's toolchain.

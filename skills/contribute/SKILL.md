@@ -1,65 +1,67 @@
 ---
 name: contribute
-description: Proposer au plugin Izanagi, par une PR, les règles de langage qu'un projet a mises de côté sous « À proposer au plugin ». À lancer seulement quand l'utilisateur le demande par /izanagi:contribute.
-argument-hint: "[langage]"
+description: Propose to the Izanagi plugin, through a PR, the language rules a project set aside under "For the plugin". Only run it when the user asks with /izanagi:contribute.
+argument-hint: "[language]"
 disable-model-invocation: true
 ---
 
-# Contribuer
+# Contribute
 
-Tu proposes au plugin Izanagi les règles générales d'un langage que ce projet a apprises. Elles attendent dans la section `## À proposer au plugin` de `docs/standards/<langage>.md`, où `/izanagi:retro` les range. Tu les réécris sans rien qui vienne du projet, tu prépares une PR vers le dépôt d'Izanagi, et tu ne l'envoies qu'avec l'accord de l'utilisateur.
+You propose to the Izanagi plugin the general rules of a language that this project learned. They wait in the `## For the plugin` section of `docs/standards/<language>.md` (`## À proposer au plugin` in a project set up before 0.10), where `/izanagi:retro` puts them. You rewrite them without anything that comes from the project, you prepare a PR to Izanagi's repository, and you only send it with the user's agreement.
 
-Une PR vers un dépôt public publie son contenu. Rien ne part sans un oui explicite de l'utilisateur, donné après qu'il a vu le diff complet.
+A PR to a public repository publishes its content. Nothing leaves without an explicit yes from the user, given after they have seen the full diff.
 
-## 1. Lire les règles
+**Language.** Speak to the user in the language of the `language` key of `.izanagi/config.env`, `en` when the key is missing. The rules, the PR title and its body are written in English, the plugin's language.
 
-Le langage est l'argument. Sans argument, liste les fichiers `docs/standards/*.md` dont la section `## À proposer au plugin` a au moins une règle, et demande lequel traiter.
+## 1. Read the rules
 
-Lis la section. Si elle est vide, dis-le et arrête-toi.
+The language is the argument. Without an argument, list the `docs/standards/*.md` files whose `## For the plugin` section has at least one rule, and ask which one to handle.
 
-## 2. Réécrire sans le projet
+Read the section. If it is empty, say so and stop.
 
-Chaque règle doit valoir pour tout projet du langage. Réécris-la sans :
+## 2. Rewrite without the project
 
-- le nom du projet, de ses composants ou de son organisation ;
-- un chemin du dépôt ;
-- un nom de type, de fonction ou de module du projet ;
-- un extrait de son code : remplace l'exemple par un exemple neutre, écrit pour l'occasion.
+Each rule must hold for any project of the language. Rewrite it without:
 
-Donne à chaque règle la forme de `${CLAUDE_PLUGIN_ROOT}/references/langages/<langage>.md` : un titre `## R<n>. <règle en peu de mots>` qui reprend la numérotation après la dernière règle du fichier, une phrase, une ligne `Exemple :`, une ligne `Source :`. Une règle sans source publique reçoit `Source : expérience d'un projet`. Une règle qu'une lint courante vérifie déjà n'entre pas.
+- the name of the project, of its components or of its organisation;
+- a path of the repository;
+- a type, function or module name of the project;
+- an excerpt of its code: replace the example with a neutral example, written for the occasion.
 
-Une règle qui perd son sens une fois généralisée reste dans le projet. Dis-le à l'utilisateur, et ne la propose pas.
+Give each rule the shape of `${CLAUDE_PLUGIN_ROOT}/references/languages/<language>.md`: a heading `## R<n>. <rule in a few words>` that continues the numbering after the file's last rule, one sentence, an `Example:` line, a `Source:` line. A rule without a public source gets `Source: experience from a project`. A rule a common lint already checks does not go in.
 
-Fin : chaque règle de la section est réécrite ou laissée au projet, et l'utilisateur sait laquelle.
+A rule that loses its meaning once generalised stays in the project. Tell the user, and do not propose it.
 
-## 3. Préparer la PR
+End: each rule of the section is rewritten or left to the project, and the user knows which.
 
-1. Lis le dépôt cible dans le champ `repository` de `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`, et ramène-le à la forme `propriétaire/nom`.
-2. Clone-le dans un dossier temporaire hors du projet : `gh repo clone <dépôt> "$(mktemp -d)/izanagi"`. Tout ce qui suit se fait dans ce clone, jamais dans le projet.
-3. Crée la branche `langage/<langage>-<AAAA-MM-JJ>`, à la date du jour. Son nom ne contient pas celui du projet.
-4. Ajoute les règles réécrites à la fin de `references/langages/<langage>.md`. Pour un langage sans fichier, crée le fichier avec l'en-tête des autres fichiers de langage, et remplace sa ligne `aucun` dans la table de `references/langages/index.md` par le nom du fichier, ou ajoute la ligne du langage avec ses extensions.
-5. Mets en index les fichiers modifiés et créés, et eux seuls, en les nommant : `git -C <clone> add references/langages/<langage>.md references/langages/index.md`. Un fichier créé n'apparaît dans le diff qu'une fois en index.
-6. Regarde si l'utilisateur peut écrire dans le dépôt : `gh api repos/<dépôt> --jq .permissions.push`. Si la réponse n'est pas `true`, l'envoi passera par un fork de son compte. Ne crée pas encore ce fork : il n'existera qu'après l'accord.
-7. Écris le titre et le corps de la PR dans deux fichiers du dossier temporaire. Le titre : `docs: règles <langage> proposées par un projet`. Le corps dit que les règles viennent des leçons d'un projet, sans le nommer, et liste les titres des règles.
+## 3. Prepare the PR
 
-## 4. Accord
+1. Read the target repository in the `repository` field of `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`, and bring it to the form `owner/name`.
+2. Clone it in a temporary folder outside the project: `gh repo clone <repository> "$(mktemp -d)/izanagi"`. Everything that follows happens in this clone, never in the project.
+3. Create the branch `language/<language>-<YYYY-MM-DD>`, at today's date. Its name does not contain the project's.
+4. Add the rewritten rules at the end of `references/languages/<language>.md`. For a language without a file, create the file with the header of the other language files, and replace its `none` line in the table of `references/languages/index.md` with the file name, or add the language's line with its extensions.
+5. Stage the changed and created files, and only them, by naming them: `git -C <clone> add references/languages/<language>.md references/languages/index.md`. A created file only shows in the diff once staged.
+6. Check whether the user can write to the repository: `gh api repos/<repository> --jq .permissions.push`. If the answer is not `true`, the sending will go through a fork on their account. Do not create that fork yet: it will only exist after the agreement.
+7. Write the PR title and body in two files of the temporary folder. The title: `docs: <language> rules proposed by a project`. The body says the rules come from a project's lessons, without naming it, and lists the titles of the rules.
 
-**Accord.** Montre à l'utilisateur, en entier : le diff en index du clone (`git -C <clone> diff --cached`), le titre et le corps de la PR, le dépôt cible, et s'il y a lieu le fork qui sera créé sur son compte. Demande-lui s'il veut ouvrir la PR.
+## 4. Agreement
 
-Sans un oui explicite, supprime le clone et arrête-toi : rien n'est créé sur GitHub, rien n'est commité, rien n'est poussé, et les règles restent dans le projet.
+**Agreement.** Show the user, in full: the staged diff of the clone (`git -C <clone> diff --cached`), the PR title and body, the target repository, and if applicable the fork that will be created on their account. Ask whether they want to open the PR.
 
-## 5. Envoyer
+Without an explicit yes, delete the clone and stop: nothing is created on GitHub, nothing is committed, nothing is pushed, and the rules stay in the project.
 
-Sur le oui de l'utilisateur, et seulement alors :
+## 5. Send
 
-1. Commite dans le clone ce qui est en index, avec le titre de la PR pour message.
-2. Sans droit d'écriture sur le dépôt, crée le fork maintenant : `gh repo fork <dépôt> --clone=false --remote`, lancé dans le clone, ajoute le fork comme dépôt distant.
-3. Pousse la branche, vers le dépôt ou vers le fork : `git push -u <dépôt distant> langage/<langage>-<AAAA-MM-JJ>`.
-4. Ouvre la PR vers la branche principale du dépôt cible : `gh pr create --repo <dépôt> --title "$(cat <fichier du titre>)" --body-file <fichier du corps>`, avec `--head <propriétaire du fork>:<branche>` quand l'envoi passe par un fork.
-5. Donne le lien de la PR à l'utilisateur, puis supprime le dossier temporaire.
+On the user's yes, and only then:
 
-Les règles restent dans la section `## À proposer au plugin` du projet jusqu'à la fusion : le relecteur continue de les appliquer. Après la fusion, `/izanagi:upgrade` propose de les retirer, puisque le plugin les porte.
+1. Commit in the clone what is staged, with the PR title as message.
+2. Without write access to the repository, create the fork now: `gh repo fork <repository> --clone=false --remote`, run in the clone, adds the fork as a remote.
+3. Push the branch, to the repository or to the fork: `git push -u <remote> language/<language>-<YYYY-MM-DD>`.
+4. Open the PR to the target repository's main branch: `gh pr create --repo <repository> --title "$(cat <title file>)" --body-file <body file>`, with `--head <fork owner>:<branch>` when the sending goes through a fork.
+5. Give the user the PR link, then delete the temporary folder.
 
-## 6. PR fermée sans fusion
+The rules stay in the project's `## For the plugin` section until the merge: the reviewer keeps applying them. After the merge, `/izanagi:upgrade` proposes to remove them, since the plugin carries them.
 
-Si l'utilisateur relance `contribuer` pour un langage dont la PR a été fermée sans fusion (`gh pr list --repo <dépôt> --state closed --search "head:langage/<langage>-"`), propose de déplacer ses règles de `## À proposer au plugin` vers `## Règles du projet`, où elles restent des règles de ce projet. Déplace-les sur son accord, et commite sur une branche `task/regles-<langage>` avec une PR, puisque la branche principale ne reçoit pas de push direct.
+## 6. PR closed without merge
+
+If the user runs `contribute` again for a language whose PR was closed without merge (`gh pr list --repo <repository> --state closed --search "head:language/<language>-"`, or `head:langage/<language>-` for a PR opened before 0.10), propose to move its rules from `## For the plugin` to `## Project rules`, where they stay rules of this project. Move them with their agreement, and commit on a `task/rules-<language>` branch with a PR, since the main branch receives no direct push.

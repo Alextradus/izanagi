@@ -1,38 +1,38 @@
-# Type : data-ml
+# Type: data-ml
 
-Traitement de données, analyse ou apprentissage automatique.
+Data processing, analysis or machine learning.
 
-## Couches de test
+## Test layers
 
-- Unitaire : les fonctions de transformation, sur de petites données écrites dans le test (`pytest`).
-- Intégration : le pipeline sur un petit jeu de données figé et versionné. Le test compare la sortie à une sortie attendue, avec une graine fixe (`pytest`).
-- Fonctionnelle : sans objet.
+- Unit: the transformation functions, on small data written in the test (`pytest`).
+- Integration: the pipeline on a small, frozen and versioned dataset. The test compares the output to an expected output, with a fixed seed (`pytest`).
+- Functional: not applicable.
 
-## Test manuel par défaut
+## Default manual test
 
-Lancer le traitement sur un échantillon réel (`uv run python -m <module>`), puis regarder les sorties (tableaux, graphiques) à la main.
+Run the processing on a real sample (`uv run python -m <module>`), then look at the outputs (tables, charts) by hand.
 
-## Sections de CODING_STANDARDS.md
+## CODING_STANDARDS.md sections
 
-- **Fuite entre entraînement et test.** Des lignes du jeu de test servent à l'entraînement ou à la mise à l'échelle.
-- **Résultat non reproductible.** Deux exécutions sur les mêmes données donnent des sorties différentes, faute de graine ou de version figée.
-- **Données manquantes ignorées.** Des valeurs nulles ou aberrantes passent sans contrôle et faussent les calculs.
-- **Donnée sensible versionnée.** Un jeu de données privé ou un modèle lourd est commité dans le dépôt.
+- **Leak between training and test.** Rows of the test set are used for training or for scaling.
+- **Non-reproducible result.** Two runs on the same data give different outputs, for lack of a seed or a pinned version.
+- **Missing data ignored.** Null or outlier values pass without a check and skew the computations.
+- **Sensitive data versioned.** A private dataset or a heavy model is committed to the repository.
 
-## Sécurité
+## Security
 
-Classes de failles que le relecteur sécurité cherche dans le diff, au niveau de risque élevé.
+Vulnerability classes the security reviewer looks for in the diff, at the high risk level.
 
-- **Désérialisation non sûre.** Un modèle ou un jeu de données est chargé par `pickle`, `joblib` ou `torch.load` sans `weights_only`, depuis une source non maîtrisée.
-- **Donnée personnelle exposée.** Un journal, un graphique ou un fichier de sortie contient des données personnelles du jeu d'entrée.
-- **Requête construite à partir d'une entrée.** Un paramètre entre dans une requête SQL par concaténation.
-- **Donnée sensible versionnée.** Un jeu de données privé ou un modèle lourd est commité dans le dépôt.
-- **Secret dans un notebook.** Une clé d'API est écrite dans une cellule de notebook ou dans sa sortie enregistrée.
+- **Unsafe deserialization.** A model or a dataset is loaded through `pickle`, `joblib` or `torch.load` without `weights_only`, from an untrusted source.
+- **Exposed personal data.** A log, a chart or an output file contains personal data from the input dataset.
+- **Query built from input.** A parameter enters an SQL query by concatenation.
+- **Sensitive data versioned.** A private dataset or a heavy model is committed to the repository.
+- **Secret in a notebook.** An API key is written in a notebook cell or in its saved output.
 
-## Livrable
+## Deliverable
 
-Ce type n'a pas de livrable par défaut. Le projet écrit dans `release.yml` le job `livrable`, qui construit le modèle ou le jeu de données qu'il distribue. Tant que le projet ne l'a pas écrit, ce job échoue et la release ne se crée pas.
+This type has no default deliverable. The project writes the `livrable` job in `release.yml`, which builds the model or the dataset it distributes. As long as the project has not written it, this job fails and the release is not created.
 
-## Prérequis
+## Prerequisites
 
-Python et uv. Pour l'entraînement sur GPU : le pilote et la version de CUDA qu'exige la bibliothèque.
+Python and uv. For GPU training: the driver and the CUDA version the library requires.

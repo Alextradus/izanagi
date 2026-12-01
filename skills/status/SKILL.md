@@ -1,20 +1,22 @@
 ---
 name: status
-description: Lister les flux Izanagi ouverts d'un projet (jalons, tâches, correctifs), avec la phase, la tranche et le tour de revue de chacun. À lancer quand l'utilisateur demande où en est le projet ou ce qui est en cours.
+description: List the open Izanagi flows of a project (milestones, small changes, fixes), with the phase, the slice and the review round of each. Run it when the user asks where the project stands or what is in progress.
 ---
 
 # Status
 
-Tu montres les flux ouverts du projet courant. Un flux est une branche `milestone/*`, `task/*` ou `fix/*`, et son état est dans le `.izanagi/state.env` de cette branche.
+You show the open flows of the current project. A flow is a `milestone/*`, `task/*` or `fix/*` branch, and its state is in that branch's `.izanagi/state.env`.
 
-1. Lance `git fetch --prune`, pour voir les branches du dépôt distant telles qu'elles sont. Sans dépôt distant, saute cette étape.
-2. Lance :
+**Language.** Speak to the user in the language of the `language` key of `.izanagi/config.env`, `en` when the key is missing.
+
+1. Run `git fetch --prune`, to see the remote branches as they are. Without a remote, skip this step.
+2. Run:
 
    ```bash
    bash "${CLAUDE_PLUGIN_ROOT}/scripts/status.sh"
    ```
 
-3. Rends sa sortie telle quelle, dans un bloc de code. Une ligne a cette forme : `<branche>  <flux> « <nom> », phase <phase>, tranche <n>, tour <n>, risque <niveau>  (<date de mise à jour>)`. Une branche de tranche est en retrait sous son jalon, comme la branche `fix/<nom>` d'un correctif né de ce jalon, affichée `correctif « <nom> »`. `*` marque la branche courante. `sans état` désigne une branche de flux sans `state.env` : une branche de cadrage `milestone/<nom>-framing`, qui n'en porte jamais, ou un jalon commencé avant la 0.4.
-4. Si la branche courante porte un flux, propose en une ligne la commande qui le reprend : `/izanagi:milestone` pour un jalon, `/izanagi:task` pour un flux `task`, `/izanagi:fix` pour un flux `fix` ou un correctif de jalon.
+3. Return its output as is, in a code block. A line has this shape: `<branch>  <flow> « <name> », phase <phase>, tranche <n>, tour <n>, risque <level>  (<update date>)`. A slice branch is indented under its milestone, like the `fix/<name>` branch of a fix born from that milestone, shown as `correctif « <name> »`. `*` marks the current branch. `sans état` means a flow branch without `state.env`: a framing branch `milestone/<name>-framing`, which never carries one, or a milestone started before 0.4.
+4. If the current branch carries a flow, propose in one line the command that resumes it: `/izanagi:milestone` for a milestone, `/izanagi:task` for a `task` flow, `/izanagi:fix` for a `fix` flow or a milestone fix.
 
-Si le script sort avec `status.sh : pas un projet Izanagi`, dis-le et renvoie à `/izanagi:init`, ou à `/izanagi:upgrade` si le projet a un cadre d'avant la 0.4.
+If the script exits with `status.sh : pas un projet Izanagi`, say so and point to `/izanagi:init`, or to `/izanagi:upgrade` if the project has a framework from before 0.4.

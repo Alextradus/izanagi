@@ -12,6 +12,7 @@
 #   par l'utilisateur ne changent pas.
 # - .izanagi/refus.log devient .izanagi/refusals.log, et .izanagi/.gitignore suit.
 # - docs/agents/harness.md : `check.sh --complet` devient `check.sh --full`.
+# - docs/standards/*.md : `references/langages/` devient `references/languages/`.
 #
 # Les journaux, les specs et les plans du projet ne changent pas. scripts/check.sh
 # accepte `--full` après la pose d'upgrade ; il garde `--complet` comme synonyme.
@@ -130,5 +131,15 @@ if [[ -f $harness ]] && grep -q 'check\.sh --complet' "$harness"; then
   echo "écrit      docs/agents/harness.md"
   ecrit=1
 fi
+
+# --- docs/standards/*.md : le dossier des règles du plugin change de nom ---
+for regles in "$cible"/docs/standards/*.md; do
+  [[ -f $regles ]] && grep -q 'references/langages/' "$regles" || continue
+  tmp="$(mktemp "$cible/.izanagi/standards.XXXXXX")"
+  sed 's#references/langages/#references/languages/#g' "$regles" >"$tmp"
+  mv "$tmp" "$regles"
+  echo "écrit      docs/standards/$(basename "$regles")"
+  ecrit=1
+done
 
 [[ $ecrit -eq 1 ]] || echo "déjà migré"

@@ -693,10 +693,12 @@ printf 'journal/*/\nrefus.log\n' >"$tmp/p09/.izanagi/.gitignore"
 printf '2026-11-28T16:18:57Z|main|destructif|rm -rf x\n' >"$tmp/p09/.izanagi/refus.log"
 mkdir -p "$tmp/p09/docs/agents"
 printf '%s\n' '`scripts/check.sh --complet` lance en plus les couches fonctionnelles.' >"$tmp/p09/docs/agents/harness.md"
+mkdir -p "$tmp/p09/docs/standards"
+printf '%s\n' 'Règles du plugin : `references/langages/rust.md` d'"'"'Izanagi.' >"$tmp/p09/docs/standards/rust.md"
 depot "$tmp/p09"
 
 sortie="$(bash "$migration10" "$tmp/p09")"
-[[ $sortie == $'écrit      .izanagi/config.env\nrenommé    .izanagi/refus.log en .izanagi/refusals.log\nécrit      .izanagi/.gitignore\nécrit      docs/agents/harness.md' ]] ||
+[[ $sortie == $'écrit      .izanagi/config.env\nrenommé    .izanagi/refus.log en .izanagi/refusals.log\nécrit      .izanagi/.gitignore\nécrit      docs/agents/harness.md\nécrit      docs/standards/rust.md' ]] ||
   echoue "migration 0.10.0 : sortie : $sortie"
 attendu10='# Réglages de ce projet.
 izanagi_version=0.10.0
@@ -721,6 +723,7 @@ review_excluded=`docs/plans/`
 systems=linux,windows'
 [[ $(cat "$tmp/p09/.izanagi/config.env") == "$attendu10" ]] || echoue "migration 0.10.0 : config.env : $(cat "$tmp/p09/.izanagi/config.env")"
 grep -qF '`scripts/check.sh --full` lance' "$tmp/p09/docs/agents/harness.md" || echoue "migration 0.10.0 : harness.md garde --complet"
+grep -qF '`references/languages/rust.md`' "$tmp/p09/docs/standards/rust.md" || echoue "migration 0.10.0 : docs/standards garde references/langages"
 [[ ! -e $tmp/p09/.izanagi/refus.log ]] || echoue "migration 0.10.0 : refus.log gardé"
 grep -qxF '2026-11-28T16:18:57Z|main|destructif|rm -rf x' "$tmp/p09/.izanagi/refusals.log" || echoue "migration 0.10.0 : refusals.log sans l'ancien refus"
 [[ $(cat "$tmp/p09/.izanagi/.gitignore") == $'journal/*/\nrefusals.log' ]] || echoue "migration 0.10.0 : .gitignore : $(cat "$tmp/p09/.izanagi/.gitignore")"
@@ -861,7 +864,7 @@ git switch -q -c milestone/essai
 bash "$racine/scripts/state.sh" start milestone essai
 bash "$racine/scripts/state.sh" set phase=slices --commit
 git switch -q -c milestone/essai-t1
-bash "$racine/scripts/state.sh" set slice=1 round=2 risk=eleve --commit
+bash "$racine/scripts/state.sh" set slice=1 round=2 risk=high --commit
 git switch -q main
 git switch -q -c task/x
 git switch -q main
@@ -870,7 +873,7 @@ git switch -q milestone/essai-t1
 sortie="$(bash "$status")"
 jour="$(date -u +%Y-%m-%d)"
 attendu="  milestone/essai  milestone « essai », phase slices  ($jour)
-*   milestone/essai-t1  milestone « essai », phase slices, tranche 1, tour 2, risque eleve  ($jour)
+*   milestone/essai-t1  milestone « essai », phase slices, tranche 1, tour 2, risque high  ($jour)
   task/x  sans état"
 [[ $sortie == "$attendu" ]] || echoue "status : sortie inattendue :
 $sortie"
@@ -883,7 +886,7 @@ git switch -q milestone/essai-t1
 sortie="$(bash "$status")"
 attendu="  milestone/essai  milestone « essai », phase slices  ($jour)
     fix/bouton  correctif « bouton »  ($jour)
-*   milestone/essai-t1  milestone « essai », phase slices, tranche 1, tour 2, risque eleve  ($jour)
+*   milestone/essai-t1  milestone « essai », phase slices, tranche 1, tour 2, risque high  ($jour)
   task/x  sans état"
 [[ $sortie == "$attendu" ]] || echoue "status : correctif de jalon mal rangé :
 $sortie"

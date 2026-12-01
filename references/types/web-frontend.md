@@ -1,43 +1,43 @@
-# Type : web-frontend
+# Type: web-frontend
 
-Application web côté navigateur.
+A web application running in the browser.
 
-## Couches de test
+## Test layers
 
-- Unitaire : la logique hors rendu (vitest).
-- Intégration : les composants rendus (vitest, avec Testing Library).
-- Fonctionnelle : l'application dans un navigateur réel, avec Playwright. L'option `webServer` de Playwright lance le serveur de développement. La CI installe les navigateurs sur Ubuntu, et `init` écrit `browser=yes`.
+- Unit: the logic outside rendering (vitest).
+- Integration: the rendered components (vitest, with Testing Library).
+- Functional: the application in a real browser, with Playwright. Playwright's `webServer` option starts the development server. The CI installs the browsers on Ubuntu, and `init` writes `browser=yes`.
 
-## Test manuel par défaut
+## Default manual test
 
-`npm run dev`, puis ouvrir l'adresse affichée dans son navigateur.
+`npm run dev`, then open the printed address in their browser.
 
-## Sections de CODING_STANDARDS.md
+## CODING_STANDARDS.md sections
 
-- **État perdu au rechargement.** Une donnée saisie ou un filtre actif disparaît après un rechargement ou un retour arrière.
-- **Régression d'accessibilité.** Un contrôle n'a pas de nom accessible, ou n'est plus atteignable au clavier.
-- **Écart entre navigateurs.** Une fonction marche dans Chromium et casse dans Firefox ou WebKit.
+- **State lost on reload.** Entered data or an active filter disappears after a reload or going back.
+- **Accessibility regression.** A control has no accessible name, or can no longer be reached with the keyboard.
+- **Gap between browsers.** A feature works in Chromium and breaks in Firefox or WebKit.
 
-## Sécurité
+## Security
 
-Classes de failles que le relecteur sécurité cherche dans le diff, au niveau de risque élevé.
+Vulnerability classes the security reviewer looks for in the diff, at the high risk level.
 
-- **XSS.** Une donnée externe arrive dans le DOM par `innerHTML`, `dangerouslySetInnerHTML`, `v-html` ou une URL `javascript:`, sans échappement.
-- **Jeton exposé.** Un jeton d'authentification est rangé dans `localStorage` ou dans une variable globale lisible par un script tiers.
-- **Politique de sécurité affaiblie.** La CSP perd une directive, ou gagne `unsafe-inline` ou `unsafe-eval`.
-- **Redirection ouverte.** L'application redirige vers une URL tirée de la requête sans liste d'hôtes permis.
-- **Secret dans le paquet livré.** Une clé privée ou un secret d'API entre dans le code envoyé au navigateur.
+- **XSS.** External data reaches the DOM through `innerHTML`, `dangerouslySetInnerHTML`, `v-html` or a `javascript:` URL, without escaping.
+- **Exposed token.** An authentication token is stored in `localStorage` or in a global variable a third-party script can read.
+- **Weakened security policy.** The CSP loses a directive, or gains `unsafe-inline` or `unsafe-eval`.
+- **Open redirect.** The application redirects to a URL taken from the request without an allow list of hosts.
+- **Secret in the shipped bundle.** A private key or an API secret enters the code sent to the browser.
 
-## Livrable
+## Deliverable
 
-La release ne joint aucun fichier. Le tag et la release marquent la version, et `deploiement.yml` met cette version en service.
+The release attaches no file. The tag and the release mark the version, and `deploiement.yml` puts that version into service.
 
-## Déploiement
+## Deployment
 
-Izanagi ne choisit pas d'hébergeur. Le projet écrit la commande qui publie le site construit d'un tag, dans l'entrée `deployment` de `docs/agents/harness.md`, et `deploiement.yml` la lance à la main sur un tag. Tant qu'elle vaut « à préciser », le workflow n'existe pas.
+Izanagi does not choose a host. The project writes the command that publishes the built site of a tag, in the `deployment` entry of `docs/agents/harness.md`, and `deploiement.yml` runs it by hand on a tag. As long as it is "à préciser", the workflow does not exist.
 
-La commande lit des secrets du dépôt, par exemple le jeton de l'hébergeur du site ou l'identifiant du projet chez lui. GitHub ne les met pas dans son environnement. La commande les écrit donc en expression `${{ secrets.NOM }}`, par exemple `FLY_API_TOKEN=${{ secrets.FLY_API_TOKEN }} flyctl deploy`. Le skill `wizard` aide à poser ces secrets dans les réglages du dépôt.
+The command reads repository secrets, for example the site host's token or the project's identifier there. GitHub does not put them in its environment. The command therefore writes them as `${{ secrets.NAME }}` expressions, for example `FLY_API_TOKEN=${{ secrets.FLY_API_TOKEN }} flyctl deploy`. The `wizard` skill helps set these secrets in the repository settings.
 
-## Prérequis
+## Prerequisites
 
-node et npm, puis `npx playwright install` pour les navigateurs des tests fonctionnels.
+node and npm, then `npx playwright install` for the browsers of the functional tests.

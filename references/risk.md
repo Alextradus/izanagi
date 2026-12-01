@@ -1,39 +1,39 @@
-# Niveaux de risque
+# Risk levels
 
-Une tranche, une tâche (`task`) ou un correctif (`fix`) porte un niveau de risque. Le niveau règle la profondeur de la revue et dit si l'utilisateur teste à la main.
+A slice, a small change (`task`) or a fix (`fix`) carries a risk level. The level sets the depth of the review and says whether the user tests by hand.
 
-| Niveau | Valeur écrite | Exemples | Relecteurs | Tours | Test manuel | Relecture du diff par l'utilisateur |
+| Level | Written value | Examples | Reviewers | Rounds | Manual test | User reads the diff |
 |---|---|---|---|---|---|---|
-| faible | `faible` | documentation, renommage, configuration | Standards seul | un, sauf si ce tour rend un Important : le niveau monte alors à `normal` | non | non |
-| normal | `normal` | comportement nouveau | Standards et Spec | trois au plus | oui | non |
-| élevé | `eleve` | données, sécurité, migration, API publique | Standards, Spec et Sécurité, avec la passe de mutation sur le diff | trois au plus | oui | oui, après la revue |
+| low | `low` | documentation, renaming, configuration | Standards only | one, unless that round returns an Important: the level then goes up to `normal` | no | no |
+| normal | `normal` | new behaviour | Standards and Spec | three at most | yes | no |
+| high | `high` | data, security, migration, public API | Standards, Spec and Security, with the mutation pass on the diff | three at most | yes | yes, after the review |
 
-La valeur écrite est celle des fichiers et des scripts : `state.sh set risk=eleve`, sans accent.
+The written value is the one files and scripts use: `state.sh set risk=high`.
 
-## Qui fixe le niveau
+## Who sets the level
 
-- **Dans un jalon**, le plan donne le niveau de chaque tranche, sur sa ligne `**Risque :**`. Une tranche sans cette ligne, dans un plan d'avant la 0.5, est de niveau normal.
-- **Dans `task` et `fix`**, le flux propose un niveau au départ, d'après les exemples de la table, et l'utilisateur le confirme.
-- **L'utilisateur** peut changer le niveau à tout moment. Applique sa réponse et écris-la avec `state.sh set risk=<valeur>`.
-- **La revue de jalon** prend le niveau le plus haut de ses tranches et de ses correctifs, avec `normal` au minimum : elle cherche les écarts à la spec sur tout le jalon, et il lui faut le relecteur Spec.
-- **Un correctif né d'un jalon** n'écrit pas son niveau dans l'état, qui est celui du jalon. Son niveau se note au journal du jalon.
+- **In a milestone**, the plan gives the level of each slice, on its `**Risk:**` line. A slice without that line, in a plan from before 0.5, is at the normal level.
+- **In `task` and `fix`**, the flow proposes a level at the start, from the examples in the table, and the user confirms it.
+- **The user** can change the level at any time. Apply their answer and write it with `state.sh set risk=<value>`.
+- **The milestone review** takes the highest level of its slices and its fixes, with `normal` at minimum: it looks for gaps to the spec across the whole milestone, and it needs the Spec reviewer.
+- **A fix born from a milestone** does not write its level into the state, which is the milestone's. Its level goes into the milestone journal.
 
-Dans le doute entre deux niveaux, propose le plus haut.
+When in doubt between two levels, propose the higher one.
 
-## Un Important au niveau faible
+## An Important at the low level
 
-Le niveau faible parie que le changement ne peut pas casser grand-chose : un seul relecteur, un seul tour, pas de test manuel. Un constat Important au tour unique montre que le pari est perdu. Le niveau retenu monte à `normal`, et la revue continue comme à ce niveau : relecteur Spec, tours suivants, test manuel. Sans cela, la correction de l'Important partirait sans relecture ni essai. `review` fait monter le niveau ; l'utilisateur peut toujours le changer ensuite.
+The low level bets that the change cannot break much: one reviewer, one round, no manual test. An Important finding in the single round shows the bet is lost. The retained level goes up to `normal`, and the review continues as at that level: Spec reviewer, further rounds, manual test. Otherwise the fix of the Important would leave without review or trial. `review` raises the level; the user can still change it afterwards.
 
-## Chemins sensibles
+## Sensitive paths
 
-La clé `sensitive_paths` de `.izanagi/config.env` liste des motifs de chemins, séparés par des virgules (`db/migrations/*, src/auth/*`). Un diff qui touche un de ces chemins est de niveau élevé, quel que soit le niveau déclaré.
+The `sensitive_paths` key of `.izanagi/config.env` lists path patterns, separated by commas (`db/migrations/*, src/auth/*`). A diff that touches one of these paths is at the high level, whatever level was declared.
 
-Ne décide pas toi-même qu'un chemin est sensible. Lance le script, qui lit la clé et le diff :
+Do not decide yourself that a path is sensitive. Run the script, which reads the key and the diff:
 
 ```bash
-bash "${CLAUDE_PLUGIN_ROOT}/scripts/risk.sh" <point fixe> <niveau déclaré>
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/risk.sh" <base> <declared level>
 ```
 
-Il affiche le niveau retenu sur sa sortie standard, et une ligne `risk.sh : chemin sensible : <chemin>` par fichier sensible sur sa sortie d'erreur. Annonce à l'utilisateur le niveau retenu et, s'il a monté, les chemins qui l'ont fait monter.
+It prints the retained level on its standard output, and one line `risk.sh : chemin sensible : <path>` per sensitive file on its error output. Tell the user the retained level and, if it went up, the paths that raised it.
 
-Si un fichier te paraît sensible sans figurer dans la clé, dis-le à l'utilisateur et propose d'ajouter le motif à `sensitive_paths`. Seul l'utilisateur change cette clé.
+If a file looks sensitive to you without being in the key, tell the user and propose to add the pattern to `sensitive_paths`. Only the user changes this key.

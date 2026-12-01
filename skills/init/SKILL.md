@@ -1,152 +1,156 @@
 ---
 name: init
-description: Démarrer un projet avec Izanagi, d'un dossier vide (entretien, choix de la pile, création) ou d'un projet existant sans Izanagi, et poser son harnais (conventions, réglages, vérifications, CI). Un projet qui a déjà un cadre Izanagi passe par /izanagi:upgrade.
+description: Start a project with Izanagi, from an empty folder (interview, stack choice, creation) or from an existing project without Izanagi, and set up its harness (conventions, settings, verifications, CI). A project that already has an Izanagi framework goes through /izanagi:upgrade.
 disable-model-invocation: true
 ---
 
 # Init
 
-Tu démarres un projet avec Izanagi, ou tu poses son cadre dans un projet existant. Le script `${CLAUDE_PLUGIN_ROOT}/scripts/install.sh` fait l'écriture : il pose chaque gabarit manquant et compare les autres au gabarit. Il n'écrase jamais un fichier. Toi, tu mènes l'entretien, tu réunis les valeurs, tu lances le script, tu remplis ce qu'il laisse à écrire et tu rends compte. Les gabarits sont dans `${CLAUDE_PLUGIN_ROOT}/templates/`, les références dans `${CLAUDE_PLUGIN_ROOT}/references/`.
+You start a project with Izanagi, or you set up its framework in an existing project. The `${CLAUDE_PLUGIN_ROOT}/scripts/install.sh` script does the writing: it sets up each missing template and compares the others to the template. It never overwrites a file. You run the interview, gather the values, run the script, fill what it leaves to write and report. The templates are in `${CLAUDE_PLUGIN_ROOT}/templates/`, the references in `${CLAUDE_PLUGIN_ROOT}/references/`.
 
-Tu n'installes jamais un outil de toi-même. Quand un outil manque (rustup, node, uv, gh, Playwright…), donne sa commande d'installation officielle et attends l'accord de l'utilisateur avant de la lancer.
+You never install a tool on your own. When a tool is missing (rustup, node, uv, gh, Playwright…), give its official install command and wait for the user's agreement before running it.
 
-## 1. Situer le projet
+**Language.** The first thing you ask, before anything else, is the language Izanagi speaks and writes in for this project: the `language` key, an ISO 639-1 code. Propose the language of the user's first message, or the value given as an argument (`language=fr`). From that answer on, speak to the user in that language, and write every file of the project, every commit and every PR in it.
 
-Reconnais le cas, le premier qui s'applique :
+## 1. Locate the project
 
-| Constat | Cas |
+Recognise the case, the first that applies:
+
+| Observation | Case |
 |---|---|
-| aucun fichier hors `.git` et `.claude/` | dossier vide |
-| `.izanagi/config.env` ou `docs/agents/jalon.md` existe | projet Izanagi |
-| sinon | projet existant sans Izanagi |
+| no file outside `.git` and `.claude/` | empty folder |
+| `.izanagi/config.env` or `docs/agents/jalon.md` exists | Izanagi project |
+| otherwise | existing project without Izanagi |
 
-Un projet Izanagi a déjà son cadre. Dis-le en une ligne, renvoie l'utilisateur à `/izanagi:upgrade`, qui met le cadre à jour et montre ses écarts au gabarit, puis arrête-toi.
+An Izanagi project already has its framework. Say so in one line, point the user to `/izanagi:upgrade`, which updates the framework and shows its gaps to the template, then stop.
 
-Sans dépôt git à la racine, propose `git init -b main` et attends l'accord de l'utilisateur.
+Without a git repository at the root, propose `git init -b main` and wait for the user's agreement.
 
-Fin : tu annonces le cas en une ligne.
+End: you announce the case in one line.
 
-## 2. Réunir les réponses
+## 2. Gather the answers
 
-Une valeur donnée en argument de `/izanagi:init` (`type=cli`, `vault=no`) vaut réponse : ne pose pas sa question.
+A value given as an argument of `/izanagi:init` (`type=cli`, `vault=no`) counts as an answer: do not ask its question.
 
-- **Dossier vide.** Mène l'entretien de `references/interview.md` : deux appels à AskUserQuestion au plus, sans reposer une question déjà réglée par le message de l'utilisateur.
-- **Projet existant.** Détecte les composants (voir plus bas). Pose en un seul appel à AskUserQuestion le type d'application, la spec, le test manuel avec son lieu, le vault et la langue (`language`). Pour le type `api` ou `web-frontend`, ajoute la commande de déploiement (« à préciser » si l'utilisateur ne la connaît pas). Avec plusieurs composants, ajoute celui qui porte la version du projet. Chaque question a sa valeur proposée en premier : la fiche du type le plus probable pour le type, le test manuel et le lieu ; `docs/specs/<date>-<projet>-design.md` pour la spec, chemin où `izanagi:brainstorming` l'écrira ; `no` pour le vault, `en` pour la langue, le premier composant pour la version. Les systèmes cibles viennent de `.github/workflows/ci.yml` s'il existe, sinon ils valent `linux,windows`.
+- **Empty folder.** Run the interview of `references/interview.md`: the language question, then two AskUserQuestion calls at most, without asking again a question the user's message already settled.
+- **Existing project.** Detect the components (see below). Ask in a single AskUserQuestion call the application type, the spec, the manual test with its location, and the vault. For the `api` or `web-frontend` type, add the deployment command ("à préciser" if the user does not know it). With several components, add the one that carries the project's version. Each question has its proposed value first: the sheet of the most likely type for the type, the manual test and the location; `docs/specs/<date>-<project>-design.md` for the spec, the path where `izanagi:brainstorming` will write it; `no` for the vault, the first component for the version. The target systems come from `.github/workflows/ci.yml` if it exists, otherwise they are `linux,windows`.
 
-**Détection des composants.** Un `Cargo.toml` donne `rust`, un `package.json` donne `typescript`, un `pyproject.toml` donne `python`. Cherche-les à la racine et un niveau en dessous, hors `node_modules`, `target` et `.venv`. Un manifeste sous un workspace racine de même pile (workspace Cargo, `workspaces` de npm) n'est pas un composant à part. Du code sans ces manifestes (`go.mod`, `pom.xml`, `build.gradle`, `*.csproj`, `Package.swift`…) donne aussi un composant. Propose-le avec le nom de sa pile (`go`, `java`, `csharp`, `swift`), et `install.sh` lui écrira une section `# À ÉCRIRE`. Le composant de la racine a pour nom sa pile et pour chemin `.`. Un composant d'un sous-dossier a pour nom celui du dossier. Noms et piles suivent `[a-z0-9-]`, et une pile ne vaut jamais `aucune`, `core`, `code`, `vault` ni `multi`. Le lancement vient du manifeste : `npm run dev` si `package.json` a un script `dev`, `cargo run` pour un binaire Rust, l'entrée de `[project.scripts]` pour Python, rien sinon. Si un projet TypeScript n'a pas de `package-lock.json` (pnpm, yarn), dis à l'utilisateur que le gabarit lance `npm ci`.
+**Component detection.** A `Cargo.toml` gives `rust`, a `package.json` gives `typescript`, a `pyproject.toml` gives `python`. Look for them at the root and one level below, outside `node_modules`, `target` and `.venv`. A manifest under a root workspace of the same stack (Cargo workspace, npm `workspaces`) is not a separate component. Code without these manifests (`go.mod`, `pom.xml`, `build.gradle`, `*.csproj`, `Package.swift`…) also gives a component. Propose it with its stack's name (`go`, `java`, `csharp`, `swift`), and `install.sh` will write it a `# À ÉCRIRE` section. The root component has its stack as name and `.` as path. A component in a subfolder has the folder's name. Names and stacks follow `[a-z0-9-]`, and a stack is never `aucune`, `core`, `code`, `vault` or `multi`. The launch comes from the manifest: `npm run dev` if `package.json` has a `dev` script, `cargo run` for a Rust binary, the `[project.scripts]` entry for Python, nothing otherwise. If a TypeScript project has no `package-lock.json` (pnpm, yarn), tell the user the template runs `npm ci`.
 
-**Couches de test.** Les couches de chaque composant viennent de la section « Couches de test » de la fiche de son type, sans celles que la fiche dit sans objet. Dans un projet existant, garde seulement les couches dont le dossier a déjà des tests (les dossiers par pile sont dans « Ce qu'`init` ajoute après la création » de `references/interview.md`), car une étape de couche échoue sur un dossier vide.
+**Test layers.** The layers of each component come from the "Test layers" section of its type's sheet, without those the sheet calls not applicable. In an existing project, keep only the layers whose folder already has tests (the folders per stack are in "What `init` adds after creation" of `references/interview.md`), because a layer step fails on an empty folder.
 
-Fin : tu as le type, les composants avec leurs couches et les systèmes cibles.
+End: you have the language, the type, the components with their layers and the target systems.
 
-## 3. Choisir la pile et créer le projet
+## 3. Choose the stack and create the project
 
-Cette section ne concerne que le dossier vide.
+This section only concerns the empty folder.
 
-1. Recommande une pile et justifie-la en une phrase, selon les critères de `references/interview.md`. Attends le choix de l'utilisateur.
-2. Vérifie les outils de la pile (`cargo --version`, `node --version`, `uv --version`) et `gitleaks version`, que `scripts/check.sh` lance pour chercher des secrets. Pour installer `gitleaks` : `winget install Gitleaks.Gitleaks` sous Windows, `brew install gitleaks` sous macOS, le binaire de la page des versions (https://github.com/gitleaks/gitleaks/releases) sous Linux. Sous Windows, quand `linux` est une cible, vérifie-les aussi dans WSL avec `wsl.exe --exec bash -lc 'command -v cargo node npm uv'`. Un chemin qui commence par `/mnt/` est un outil de Windows, que `check.sh` retire du PATH : compte-le comme absent. Pour chaque outil absent, donne la commande d'installation et attends l'accord avant de la lancer.
-3. Sur l'accord de l'utilisateur, lance l'outil de création de `references/interview.md` dans le dossier de chaque composant : `.` pour un seul composant, un sous-dossier par composant sinon (`web/`, `api/`).
-4. Vérifie que le `.gitignore` de la racine ignore `node_modules/`, `.venv/`, `target/` et `dist/`. Ajoute les lignes qui manquent, sans en retirer aucune. Écrits sans `/` au début, ces motifs couvrent les dossiers de tous les composants. Dans un dépôt git existant, `cargo init <dossier>` et `npm init -y` n'écrivent pas de `.gitignore`. Sans ces lignes, la copie WSL de `check.sh` emporterait les dépendances de Windows et le commit du cadre les prendrait.
-5. Ajoute les outils et les scripts que `interview.md` liste pour la pile (« Ce qu'`init` ajoute après la création »), puis un premier test réel par couche déclarée de chaque composant, dans le dossier de la couche, selon la règle « premier test » de `interview.md`. Pour la couche fonctionnelle, ce test lance `--help` pour une cli, appelle une route de santé pour une api et charge la page pour un front. Sans ces tests, la première vérification échoue sur un dossier vide. Avec une ligne `fonctionnel_projet`, écris aussi un premier scénario dans son dossier.
-6. Produis le fichier de verrou : `cargo generate-lockfile`, `npm install` ou `uv lock`.
-7. Si l'utilisateur a voulu le dépôt GitHub, propose `gh repo create <nom> --private --source . --remote origin` et lance-le seulement sur son accord.
+1. Recommend a stack and justify it in one sentence, by the criteria of `references/interview.md`. Wait for the user's choice.
+2. Check the stack's tools (`cargo --version`, `node --version`, `uv --version`) and `gitleaks version`, which `scripts/check.sh` runs to look for secrets. To install `gitleaks`: `winget install Gitleaks.Gitleaks` on Windows, `brew install gitleaks` on macOS, the binary from the releases page (https://github.com/gitleaks/gitleaks/releases) on Linux. On Windows, when `linux` is a target, also check them in WSL with `wsl.exe --exec bash -lc 'command -v cargo node npm uv'`. A path that starts with `/mnt/` is a Windows tool, which `check.sh` removes from the PATH: count it as missing. For each missing tool, give the install command and wait for agreement before running it.
+3. With the user's agreement, run the creation tool of `references/interview.md` in each component's folder: `.` for a single component, one subfolder per component otherwise (`web/`, `api/`).
+4. Check that the root `.gitignore` ignores `node_modules/`, `.venv/`, `target/` and `dist/`. Add the missing lines, without removing any. Written without a leading `/`, these patterns cover the folders of every component. In an existing git repository, `cargo init <folder>` and `npm init -y` do not write a `.gitignore`. Without these lines, the WSL copy of `check.sh` would carry Windows' dependencies and the framework commit would take them.
+5. Add the tools and scripts `interview.md` lists for the stack ("What `init` adds after creation"), then a first real test per declared layer of each component, in the layer's folder, per the "first test" rule of `interview.md`. For the functional layer, this test runs `--help` for a cli, calls a health route for an api and loads the page for a front end. Without these tests, the first verification fails on an empty folder. With a `fonctionnel_projet` line, also write a first scenario in its folder.
+6. Produce the lock file: `cargo generate-lockfile`, `npm install` or `uv lock`.
+7. If the user wanted the GitHub repository, propose `gh repo create <name> --private --source . --remote origin` and only run it with their agreement.
 
-Fin : chaque composant existe sur le disque avec son fichier de verrou et un test par couche déclarée, et le `.gitignore` de la racine ignore ses dépendances.
+End: each component exists on disk with its lock file and one test per declared layer, and the root `.gitignore` ignores its dependencies.
 
-## 4. Écrire les valeurs
+## 4. Write the values
 
-Écris les valeurs dans un fichier du scratchpad avec l'outil Write, une par ligne (`clé=valeur`) :
+Write the values in a scratchpad file with the Write tool, one per line (`key=value`):
 
-| Clé | Sens | D'où elle vient |
+| Key | Meaning | Where it comes from |
 |---|---|---|
-| `component` | `<nom>\|<chemin>\|<pile>\|<lancement>\|<couches>`, une ligne par composant ; `<couches>` parmi `unitaire,integration,fonctionnelle` | sections 2 et 3 ; les couches viennent de la section « Couches de test » de la fiche du type, sans les couches sans objet |
-| `browser` | `yes` quand une couche fonctionnelle emploie Playwright | fiche du type (un front), sinon omets-la |
-| `fonctionnel_projet` | `<dossier>\|<commande>` des scénarios qui traversent plusieurs composants | `references/interview.md`, seulement avec plusieurs composants dont l'un a une couche fonctionnelle |
-| `systems` | sous-ensemble de `linux,windows,macos` | section 2 |
-| `type` | identifiant d'une fiche de `references/types/` | section 2 |
-| `project` | nom du projet, tel qu'il s'affiche | entretien, `name` du manifeste racine, sinon le nom du dossier |
-| `projet_dossier` | nom de dossier du cache WSL | `scripts/check.sh` existant (le nom avant `-wsl` dans `.cache/`), sinon `name` de `Cargo.toml` ; sinon omets-la |
-| `spec` | chemin de la spec, qui fait foi | réponse, sinon la spec existante, sinon `docs/specs/<date>-<projet>-design.md` |
-| `branch` | branche principale | `git symbolic-ref --short HEAD`, sinon `main` |
-| `manual_test` | commande qui lance la branche pour l'essayer | réponse, sinon la fiche du type |
-| `test_location` | où l'utilisateur essaie, en complément de phrase | réponse, sinon la fiche du type |
-| `vault` | chemin du vault Obsidian du projet, ou `no` | réponse ou argument, sinon `no` |
-| `sensitive_paths` | motifs des chemins dont tout changement est de niveau de risque élevé, séparés par des virgules | réponse, sinon vide |
-| `language` | langue des flux et de ce qu'ils écrivent dans le projet, code ISO 639-1 (`en`, `fr`…) | réponse ou argument, sinon `en` |
-| `deployment` | commande qui déploie un tag, sur une ligne | seulement pour `api` et `web-frontend` : réponse, sinon omets-la (valeur `à préciser`, pas de `deploiement.yml`) |
-| `version_component` | nom du composant qui porte la version du projet, lue par `release.yml` | seulement avec plusieurs composants : réponse, sinon omets-la (le premier composant) |
-| `version_file` | fichier qui porte la version | seulement si les piles diffèrent ou si une pile n'a pas de gabarit |
+| `language` | language of the flows and of what they write in the project, ISO 639-1 code (`en`, `fr`…) | first answer or argument, otherwise `en` |
+| `component` | `<name>\|<path>\|<stack>\|<launch>\|<layers>`, one line per component; `<layers>` among `unitaire,integration,fonctionnelle` | sections 2 and 3; the layers come from the "Test layers" section of the type sheet, without the non-applicable layers |
+| `browser` | `yes` when a functional layer uses Playwright | type sheet (a front end), otherwise leave it out |
+| `fonctionnel_projet` | `<folder>\|<command>` of the scenarios that cross several components | `references/interview.md`, only with several components of which one has a functional layer |
+| `systems` | subset of `linux,windows,macos` | section 2 |
+| `type` | identifier of a sheet in `references/types/` | section 2 |
+| `project` | project name, as it is displayed | interview, `name` of the root manifest, otherwise the folder name |
+| `projet_dossier` | folder name of the WSL cache | existing `scripts/check.sh` (the name before `-wsl` in `.cache/`), otherwise `name` in `Cargo.toml`; otherwise leave it out |
+| `spec` | path of the spec, which is authoritative | answer, otherwise the existing spec, otherwise `docs/specs/<date>-<project>-design.md` |
+| `branch` | main branch | `git symbolic-ref --short HEAD`, otherwise `main` |
+| `manual_test` | command that runs the branch to try it | answer, otherwise the type sheet |
+| `test_location` | where the user tries things, as a phrase completing a sentence | answer, otherwise the type sheet |
+| `vault` | path of the project's Obsidian vault, or `no` | answer or argument, otherwise `no` |
+| `sensitive_paths` | patterns of the paths whose every change is at the high risk level, separated by commas | answer, otherwise empty |
+| `deployment` | command that deploys a tag, on one line | only for `api` and `web-frontend`: answer, otherwise leave it out (value `à préciser`, no `deploiement.yml`) |
+| `version_component` | name of the component that carries the project's version, read by `release.yml` | only with several components: answer, otherwise leave it out (the first component) |
+| `version_file` | file that carries the version | only if the stacks differ or a stack has no template |
 
-N'écris pas la ligne `pile=` de la 0.1, car les lignes `component=` la remplacent. N'écris pas non plus `mutation` : `install.sh` met `yes` quand toutes les piles des composants ont un gabarit (Rust, TypeScript, Python), `no` sinon. Les autres clés ont un défaut dans `templates/core/defaults.env` et `templates/<pile>/defaults.env`, et une ligne de ton fichier le remplace. `decisions` se lit après « dans », donc donne-la avec son article.
+Do not write the `pile=` line of 0.1, because the `component=` lines replace it. Do not write `mutation` either: `install.sh` sets `yes` when every component's stack has a template (Rust, TypeScript, Python), `no` otherwise. The other keys have a default in `templates/core/defaults.env` and `templates/<stack>/defaults.env`, and a line of your file replaces it. `decisions` is read after "in", so give it with its article.
 
-**Test manuel tiré de la fiche.** La section « Test manuel par défaut » de la fiche du type donne les deux valeurs. `manual_test` est la commande entre accents graves qui correspond à la pile du composant. `test_location` est le lieu de la phrase, mis en complément (« dans un terminal », « dans son navigateur »). Écris-les pour un seul composant, quelle que soit sa pile. Avec au moins deux composants, `manual_test` vaut `scripts/dev.sh`. Omets alors la clé et garde `test_location`. Si aucun de ces composants n'a de lancement, `dev.sh` sort avec le code 1. Écris alors `manual_test` dans le fichier de valeurs, avec la commande de la fiche.
+**Manual test from the sheet.** The "Default manual test" section of the type sheet gives both values. `manual_test` is the command between backticks that matches the component's stack. `test_location` is the place of the sentence, written as a phrase ("in a terminal", "in their browser"), in the project's language. Write them for a single component, whatever its stack. With at least two components, `manual_test` is `scripts/dev.sh`. Then leave the key out and keep `test_location`. If none of these components has a launch, `dev.sh` exits with code 1. Then write `manual_test` in the values file, with the sheet's command.
 
-**Version.** Avec plusieurs composants, le script prend `version_file` dans la dernière pile lue, sans chemin. Écris celui du composant qui porte la version du projet, avec son chemin (« `version` du `api/package.json`, avec `api/package-lock.json` commité »). Une pile sans gabarit n'en a pas, écris-le aussi.
+**Version.** With several components, the script takes `version_file` from the last stack read, without a path. Write the one of the component that carries the project's version, with its path ("`version` of `api/package.json`, with `api/package-lock.json` committed"). A stack without a template has none, write it too.
 
-Fin : le fichier de valeurs est écrit.
+End: the values file is written.
 
-## 5. Poser
-
-```bash
-bash "${CLAUDE_PLUGIN_ROOT}/scripts/install.sh" <racine du projet> <fichier de valeurs>
-```
-
-Le script rend une ligne par gabarit (`créé`, `identique`, `différent`), une ligne `à écrire   <composant> (<pile>)` par composant d'une pile sans gabarit, la ligne `composants : …` et le dossier de rapport. S'il sort en erreur sur une valeur manquante ou refusée, corrige le fichier de valeurs et relance.
-
-## 6. Écrire les sections `À ÉCRIRE`
-
-Pour chaque ligne `à écrire` dont le marqueur `# À ÉCRIRE` est encore dans `scripts/check.sh` ou `.github/workflows/ci.yml`, remplis la section du composant et l'installation de sa pile dans la CI. Suis « Remplir une section `# À ÉCRIRE` » de `references/verification-contract.md`.
-
-Fin : aucun `À ÉCRIRE` ne reste dans les fichiers que tu as remplis.
-
-## 7. Lire les écarts
-
-Pour chaque fichier `différent`, lis `<rapport>/diff/<chemin>.diff`. Le côté `projet/` est le fichier en place, le côté `gabarit/` le gabarit rendu. Classe chaque bloc :
-
-- **Ajout du projet** (lignes en `-` seules) : du contenu propre au projet, comme une règle de `CODING_STANDARDS.md`. C'est attendu ; résume-le en une ligne.
-- **Manque au projet** (lignes en `+` seules) : une convention du gabarit absente du projet. Cite-la.
-- **Divergence** (les deux) : le projet et le gabarit disent la même chose autrement. Cite les deux versions.
-
-Un `.claude/settings.json` déjà présent sort `différent` quand il porte d'autres réglages du projet. Ajoute à sa liste `permissions.deny` les règles du gabarit qui lui manquent, avec l'outil Edit, sans toucher aux autres clés. Ces règles empêchent les outils de Claude Code de lire ou d'écrire les fichiers de secrets (`.env*` sauf `.env.example`, `*.pem`, `*.key`, `id_rsa*`, `id_ed25519*`, `id_ecdsa*`, `credentials*`). Garde l'ordre du gabarit : une règle `!` n'exclut que des chemins des règles qui la précèdent.
-
-Une pile sans gabarit rend toujours `check.sh` et `ci.yml` `différent`, car le gabarit garde `# À ÉCRIRE` là où le projet a ses commandes. Le contrôle de la section 8 les couvre, donc ne classe pas ces blocs.
-
-Laisse les autres fichiers tels quels. Si l'utilisateur veut reprendre un manque ou une divergence, fais la modification qu'il désigne, et elle seule.
-
-## 8. Contrôler
+## 5. Set up
 
 ```bash
-bash "${CLAUDE_PLUGIN_ROOT}/scripts/check-contract.sh" <racine du projet>
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/install.sh" <project root> <values file>
 ```
 
-Chaque ligne `contrat : <fichier> : <règle>` est un écart. Si le fichier a été créé par `install.sh` ou rempli à la section 6, corrige-le et relance jusqu'à `contrat : respecté`. Si le fichier était déjà là, rapporte l'écart et propose la correction, que tu fais seulement sur l'accord de l'utilisateur. `contrat : aucun composant, rien à vérifier` signifie que `harness.md` ne déclare aucun composant. Si le projet a du code, reprends la détection de la section 2, réécris le fichier de valeurs avec les composants trouvés et relance la section 5. `harness.md` sort alors `différent`, car `install.sh` l'a posé sans composant. Remplace-le par `<rapport>/rendu/docs/agents/harness.md`, puis reprends les sections 6 à 8.
+The script returns one line per template (`créé`, `identique`, `différent`), one `à écrire   <component> (<stack>)` line per component of a stack without a template, the `composants : …` line and the report folder. If it exits with an error on a missing or refused value, fix the values file and run it again.
 
-Lance ensuite `bash scripts/check.sh --host --full` une fois : la version complète lance aussi les couches fonctionnelles. S'il échoue, rapporte l'échec tel quel, sans le masquer ni l'attribuer au harnais sans preuve. Un `command not found` dans la partie `linux` d'une vérification complète signale un outil absent de WSL : donne sa commande d'installation pour Linux, puis `scripts/check.sh --clean` pour repartir d'un cache propre.
+**Prose in the project's language.** The templates are written in English. When `language` is not `en`, translate into that language the prose of the files the script has just created (`créé`): `CLAUDE.md`, `AGENTS.md`, `docs/CODING_STANDARDS.md`, `docs/standards/*.md`, `docs/agents/*.md` and `.github/pull_request_template.md`. Keep as they are the code, the configuration keys, the commands, the file names, and the headings and line labels that the scripts read: in `docs/agents/harness.md`, the `- composant :` and `- couche :` lines, the `**…** :` labels and the `##` headings. Do not touch a file that was already there.
 
-Fin : les écarts au contrat sont corrigés ou rapportés, et tu connais le résultat de `check.sh --host --full`.
+## 6. Write the `À ÉCRIRE` sections
 
-## 9. Activer
+For each `à écrire` line whose `# À ÉCRIRE` marker is still in `scripts/check.sh` or `.github/workflows/ci.yml`, fill the component's section and the install of its stack in the CI. Follow "Filling a `# À ÉCRIRE` section" of `references/verification-contract.md`.
 
-- **Hook.** Si `scripts/check.sh` existe, lance `git config core.hooksPath .githooks`.
-- **Bit exécutable.** Pour chaque `scripts/*.sh` (dont `scripts/dev.sh`) et `.githooks/*` créé à la section 5, lance `git add --chmod=+x <fichier>`. Sous Windows, git ne voit pas le bit posé sur le disque, et un clone Linux aurait un hook qui ne se lance pas.
+End: no `À ÉCRIRE` remains in the files you filled.
 
-## 10. Rendre compte
+## 7. Read the gaps
 
-Donne à l'utilisateur :
+For each `différent` file, read `<report>/diff/<path>.diff`. The `projet/` side is the file in place, the `gabarit/` side the rendered template. Classify each block:
 
-- les fichiers créés, identiques et différents, avec les écarts de la section 7 et ceux du contrat restés ouverts ;
-- les valeurs prises sans question (spec, test manuel, lieu, vault), modifiables dans `.izanagi/config.env` ;
-- les skills optionnels absents de ta liste de skills, parmi `mattpocock-skills:codebase-design`, `mattpocock-skills:prototype`, `mattpocock-skills:research` et `mattpocock-skills:wizard`. Dis en une ligne ce que chacun apporte : une aide sur la forme d'une couture, un essai exécutable pendant le cadrage, une recherche de faits sur un outil, un guide pour une étape que seul l'utilisateur peut faire. Ils viennent tous du même plugin, qui s'installe avec `claude plugin install mattpocock-skills`. Propose cette commande et lance-la seulement sur l'accord de l'utilisateur. Aucun flux d'Izanagi n'en dépend.
+- **Project addition** (lines in `-` only): content specific to the project, like a rule of `CODING_STANDARDS.md`. That is expected; summarise it in one line.
+- **Missing from the project** (lines in `+` only): a template convention absent from the project. Quote it.
+- **Divergence** (both): the project and the template say the same thing differently. Quote both versions.
 
-Finis par la liste ordonnée des prochaines étapes, propres au projet, chacune avec sa commande exacte. Saute celles qui sont déjà faites :
+An already present `.claude/settings.json` comes out `différent` when it carries other project settings. Add to its `permissions.deny` list the template's rules it lacks, with the Edit tool, without touching the other keys. These rules prevent Claude Code's tools from reading or writing secret files (`.env*` except `.env.example`, `*.pem`, `*.key`, `id_rsa*`, `id_ed25519*`, `id_ecdsa*`, `credentials*`). Keep the template's order: a `!` rule only excludes paths of the rules that come before it.
 
-1. Commit du cadre : `git add <fichiers> && git commit -m "chore: cadre Izanagi"`. Sur un dossier vide, le commit prend aussi le projet créé et son fichier de verrou.
-2. Outils à installer : chaque outil refusé à la section 3 et chaque prérequis de la fiche du type (`npx playwright install`), avec sa commande.
-3. Pour un type à registre (`library`, ou `cli` en TypeScript ou en Python), l'utilisateur configure la publication de confiance sur le registre avant le premier tag. Lui seul peut le faire. Propose `mattpocock-skills:wizard` pour le guider.
-4. Pour un type `desktop`, `game`, `mobile` ou `data-ml`, le projet écrit le job `livrable` de `.github/workflows/release.yml` avant la première release. Tant que ce job garde son `À ÉCRIRE`, il sort avec 1 et la release échoue.
-5. Sections de `docs/CODING_STANDARDS.md` à remplir : celles qui gardent un commentaire `<!--` du gabarit. Propose les classes de défaillance de la section « Sections de CODING_STANDARDS.md » de la fiche du type. Les fichiers `docs/standards/<langage>.md` peuvent rester vides : les règles générales du plugin pour Rust, TypeScript et Python s'appliquent déjà, et les rétrospectives des jalons les compléteront.
-6. Premier jalon : `/izanagi:milestone`. Le cadrage écrit la spec, avec `izanagi:brainstorming`.
+A stack without a template always makes `check.sh` and `ci.yml` `différent`, because the template keeps `# À ÉCRIRE` where the project has its commands. The check of section 8 covers them, so do not classify these blocks.
 
-Propose de lancer tout de suite la première étape que tu peux faire toi-même, en général le commit, et fais-la sur son accord.
+Leave the other files as they are. If the user wants to take a missing part or a divergence, make the change they point to, and only that one.
 
-Fin : l'utilisateur a le bilan et la liste des prochaines étapes.
+## 8. Check
+
+```bash
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/check-contract.sh" <project root>
+```
+
+Each `contrat : <file> : <rule>` line is a gap. If the file was created by `install.sh` or filled in section 6, fix it and run again until `contrat : respecté`. If the file was already there, report the gap and propose the fix, which you only make with the user's agreement. `contrat : aucun composant, rien à vérifier` means `harness.md` declares no component. If the project has code, redo the detection of section 2, rewrite the values file with the components found and run section 5 again. `harness.md` then comes out `différent`, because `install.sh` set it up without a component. Replace it with `<report>/rendu/docs/agents/harness.md`, then redo sections 6 to 8.
+
+Then run `bash scripts/check.sh --host --full` once: the full version also runs the functional layers. If it fails, report the failure as it is, without hiding it or blaming the harness without evidence. A `command not found` in the `linux` part of a full verification signals a tool missing from WSL: give its Linux install command, then `scripts/check.sh --clean` to start again from a clean cache.
+
+End: the contract gaps are fixed or reported, and you know the result of `check.sh --host --full`.
+
+## 9. Activate
+
+- **Hook.** If `scripts/check.sh` exists, run `git config core.hooksPath .githooks`.
+- **Executable bit.** For each `scripts/*.sh` (including `scripts/dev.sh`) and `.githooks/*` created in section 5, run `git add --chmod=+x <file>`. On Windows, git does not see the bit set on disk, and a Linux clone would have a hook that does not run.
+
+## 10. Report
+
+Give the user:
+
+- the created, identical and different files, with the gaps of section 7 and those of the contract still open;
+- the values taken without a question (spec, manual test, location, vault), changeable in `.izanagi/config.env`;
+- the optional skills missing from your list of skills, among `mattpocock-skills:codebase-design`, `mattpocock-skills:prototype`, `mattpocock-skills:research` and `mattpocock-skills:wizard`. Say in one line what each brings: help on the shape of a seam, an executable trial during framing, a fact search about a tool, a guide for a step only the user can do. They all come from the same plugin, installed with `claude plugin install mattpocock-skills`. Propose this command and only run it with the user's agreement. No Izanagi flow depends on them.
+
+End with the ordered list of next steps, specific to the project, each with its exact command. Skip those already done:
+
+1. Commit of the framework: `git add <files> && git commit -m "chore: Izanagi framework"` (the message in the project's language). On an empty folder, the commit also takes the created project and its lock file.
+2. Tools to install: each tool refused in section 3 and each prerequisite of the type sheet (`npx playwright install`), with its command.
+3. For a registry type (`library`, or `cli` in TypeScript or Python), the user sets up trusted publishing on the registry before the first tag. Only they can do it. Propose `mattpocock-skills:wizard` to guide them.
+4. For a `desktop`, `game`, `mobile` or `data-ml` type, the project writes the `livrable` job of `.github/workflows/release.yml` before the first release. As long as this job keeps its `À ÉCRIRE`, it exits with 1 and the release fails.
+5. Sections of `docs/CODING_STANDARDS.md` to fill: those that keep an `<!--` comment from the template. Propose the failure classes of the "CODING_STANDARDS.md sections" section of the type sheet. The `docs/standards/<language>.md` files can stay empty: the plugin's general rules for Rust, TypeScript and Python already apply, and the milestones' retrospectives will complete them.
+6. First milestone: `/izanagi:milestone`. The framing writes the spec, with `izanagi:brainstorming`.
+
+Propose to run right away the first step you can do yourself, usually the commit, and do it with their agreement.
+
+End: the user has the report and the list of next steps.

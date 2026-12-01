@@ -1,80 +1,82 @@
 ---
 name: tdd
-description: Règles du développement piloté par les tests dans un projet Izanagi, un cycle rouge puis vert à la fois, aux coutures convenues dans le plan. Chargé par l'implémenteur d'une tâche et par un correctif.
+description: Rules of test-driven development in an Izanagi project, one red then green cycle at a time, at the seams agreed in the plan. Loaded by the implementer of a task and by a fix.
 user-invocable: false
 ---
 
 # TDD
 
-Le TDD est la boucle rouge puis vert. Ce skill dit ce qu'est un bon test, où vont les tests, les anti-motifs et les règles de la boucle. Chaque section vaut à chaque cycle : consulte-les avant et pendant la boucle, pas après.
+TDD is the red then green loop. This skill says what a good test is, where tests go, the anti-patterns and the rules of the loop. Each section applies to every cycle: consult them before and during the loop, not after.
 
-Avant d'écrire un test, lis `CONTEXT.md` s'il existe, pour que les noms des tests et le vocabulaire des interfaces soient ceux du domaine. Respecte les décisions de la spec qui touchent la zone de travail.
+Before writing a test, read `CONTEXT.md` if it exists, so that the test names and the vocabulary of the interfaces are the domain's. Follow the spec decisions that touch the work area.
 
-## Un bon test
+**Language.** Test names, comments and commit messages follow the `language` key of `.izanagi/config.env` (`en` when missing), unless the project's existing code uses another language for identifiers.
 
-Un test vérifie un comportement à travers une interface publique, jamais un détail d'implémentation. Le code peut changer en entier sans que le test change. Un bon test se lit comme une exigence : « l'utilisateur peut valider un panier valide » dit quelle capacité existe, et survit à une refonte parce qu'il ignore la structure interne.
+## A good test
 
-Les exemples sont dans [tests.md](tests.md), les règles de simulation dans [mocking.md](mocking.md).
+A test checks a behaviour through a public interface, never an implementation detail. The code can change entirely without the test changing. A good test reads like a requirement: "the user can check out a valid basket" says which capability exists, and survives a rewrite because it ignores the internal structure.
 
-## Coutures : où vont les tests
+The examples are in [tests.md](tests.md), the mocking rules in [mocking.md](mocking.md).
 
-Une **couture** est la frontière publique où tu testes : l'interface où tu observes le comportement sans regarder à l'intérieur. Un test vit à une couture, jamais contre l'intérieur d'un module.
+## Seams: where tests go
 
-**Teste seulement aux coutures convenues.** Le plan liste les coutures que l'utilisateur a validées, et ta tâche nomme les siennes. N'écris aucun test ailleurs. Personne ne peut tout tester : les coutures convenues dirigent l'effort vers les chemins critiques et la logique difficile.
+A **seam** is the public boundary where you test: the interface where you observe the behaviour without looking inside. A test lives at a seam, never against the inside of a module.
 
-Si ta tâche ne nomme aucune couture, les tests qu'elle cite en tiennent lieu. Si elle ne cite ni couture ni test, arrête-toi et demande.
+**Test only at the agreed seams.** The plan lists the seams the user approved, and your task names its own. Write no test elsewhere. Nobody can test everything: the agreed seams direct the effort to the critical paths and the hard logic.
 
-Si le travail montre qu'une couture convenue ne permet pas d'observer le comportement demandé, ne la déplace pas de toi-même. Signale-le : le choix d'une couture revient à l'utilisateur.
+If your task names no seam, the tests it cites stand in for them. If it cites neither seam nor test, stop and ask.
 
-## Couches
+If the work shows that an agreed seam cannot observe the requested behaviour, do not move it on your own. Report it: choosing a seam is the user's call.
 
-Un projet a trois couches de test. Chacune se définit par ce que le test traverse, pas par l'outil.
+## Layers
 
-- **Unitaire.** Le test reste dans le processus, sans réseau, disque ni base. Il vise un module ou une fonction publique.
-- **Intégration.** Le test vise le composant avec ses vraies dépendances (base de test, système de fichiers, HTTP local), appelé par son interface de code ou ses routes.
-- **Fonctionnelle.** Le test vise le produit tel que l'utilisateur le touche (binaire lancé, service HTTP lancé, navigateur), sans accès à l'intérieur. C'est ce que d'autres appellent e2e.
+A project has three test layers. Each is defined by what the test crosses, not by the tool.
 
-Un test va à la couche de sa couture, dans le dossier de cette couche. Le plan donne la couche de chaque couture, et `harness.md` donne le dossier et la commande dans les lignes `- couche : <composant> | <couche> | <dossier> | <commande>`. Par défaut :
+- **Unit.** The test stays in the process, without network, disk or database. It targets a module or a public function.
+- **Integration.** The test targets the component with its real dependencies (test database, file system, local HTTP), called through its code interface or its routes.
+- **Functional.** The test targets the product as the user touches it (binary run, HTTP service run, browser), without access to the inside. Others call this e2e.
 
-- Rust : `#[cfg(test)]` pour l'unitaire, `tests/` pour l'intégration, `tests/fonctionnel_*.rs` avec la feature `fonctionnel` pour la fonctionnelle.
-- TypeScript : un projet Vitest par couche, et `tests/fonctionnels` pour la fonctionnelle (Playwright pour un front).
-- Python : `tests/unitaires`, `tests/integration` et `tests/fonctionnels`.
+A test goes at its seam's layer, in that layer's folder. The plan gives the layer of each seam, and `harness.md` gives the folder and the command in the lines `- couche : <component> | <layer> | <folder> | <command>`. By default:
 
-Ne mets pas un test d'intégration dans le dossier des tests unitaires pour qu'il passe plus vite. Si la couche du plan ne convient pas à la couture, signale-le comme pour une couture : la couche revient à l'utilisateur.
+- Rust: `#[cfg(test)]` for unit, `tests/` for integration, `tests/fonctionnel_*.rs` with the `fonctionnel` feature for functional.
+- TypeScript: one Vitest project per layer, and `tests/fonctionnels` for functional (Playwright for a front end).
+- Python: `tests/unitaires`, `tests/integration` and `tests/fonctionnels`.
 
-## Double boucle
+Do not put an integration test in the unit test folder so it runs faster. If the plan's layer does not suit the seam, report it as for a seam: the layer is the user's call.
 
-Quand la tâche porte le scénario d'acceptation de sa tranche (ligne `**Acceptation :**` du plan), la boucle a deux niveaux.
+## Double loop
 
-1. Écris le scénario en premier, à la couche fonctionnelle.
-2. Lance-le avec la vérification complète, `bash scripts/check.sh --full`, parce que la vérification ordinaire n'exécute pas la couche fonctionnelle. Il doit échouer pour la raison attendue : le comportement manque, pas une erreur de décor ou de commande.
-3. Fais les cycles rouge puis vert des couches plus basses, couture par couture, comme d'habitude.
-4. Relance le scénario à la fin de la tranche. Il doit passer. S'il échoue encore, une couture manque : retourne aux cycles bas, ne change pas le scénario.
+When the task carries the acceptance scenario of its slice (the plan's `**Acceptance:**` line), the loop has two levels.
 
-Une tâche qui ne porte pas le scénario suit la boucle simple, avec `bash scripts/check.sh`.
+1. Write the scenario first, at the functional layer.
+2. Run it with the full verification, `bash scripts/check.sh --full`, because the ordinary verification does not run the functional layer. It must fail for the expected reason: the behaviour is missing, not a setup or command error.
+3. Do the red then green cycles of the lower layers, seam by seam, as usual.
+4. Run the scenario again at the end of the slice. It must pass. If it still fails, a seam is missing: go back to the lower cycles, do not change the scenario.
 
-## Propriétés
+A task that does not carry the scenario follows the simple loop, with `bash scripts/check.sh`.
 
-Un test de propriété énonce une règle qui vaut pour toute entrée d'un domaine, et la bibliothèque génère les entrées. Préfère-le à des exemples dans ces cas :
+## Properties
 
-- un invariant (le tri garde la longueur, un total ne devient jamais négatif) ;
-- un aller-retour (`decode(encode(x)) == x`) ;
-- un parseur, qui reçoit des entrées que tu n'imagines pas ;
-- un calcul sur un domaine large, où quelques exemples laissent des trous.
+A property test states a rule that holds for every input of a domain, and the library generates the inputs. Prefer it to examples in these cases:
 
-Garde les exemples pour un comportement précis dont la valeur attendue vient de la spec. Une propriété ne recalcule pas le résultat comme le code le fait : c'est le test tautologique.
+- an invariant (sorting keeps the length, a total never goes negative);
+- a round trip (`decode(encode(x)) == x`);
+- a parser, which receives inputs you do not imagine;
+- a computation over a wide domain, where a few examples leave holes.
 
-La bibliothèque dépend de la pile : `proptest` en Rust, `fast-check` en TypeScript, `hypothesis` en Python. `init` ne l'installe pas. Ajoute-la au premier besoin, comme dépendance de développement, dans le commit du premier test de propriété.
+Keep examples for a precise behaviour whose expected value comes from the spec. A property does not recompute the result the way the code does: that is the tautological test.
 
-## Anti-motifs
+The library depends on the stack: `proptest` in Rust, `fast-check` in TypeScript, `hypothesis` in Python. `init` does not install it. Add it at the first need, as a development dependency, in the commit of the first property test.
 
-- **Test couplé à l'implémentation.** Il simule un collaborateur interne, teste une méthode privée ou vérifie par un canal détourné, par exemple en interrogeant la base au lieu de passer par l'interface. Le signe : le test casse pendant une refonte alors que le comportement n'a pas changé.
-- **Test tautologique.** L'assertion recalcule la valeur attendue comme le code la calcule (`expect(add(a, b)).toBe(a + b)`, un instantané dérivé à la main de la même façon). Le test passe par construction et ne peut jamais contredire le code. Une valeur attendue vient d'une source indépendante : un littéral connu, un exemple calculé à la main, la spec.
-- **Découpage horizontal.** Écrire tous les tests, puis tout le code. Des tests écrits en bloc vérifient un comportement imaginé, et ils figent la structure des tests avant que tu comprennes l'implémentation. Travaille par cycles : un test, son implémentation, puis le test suivant, que le cycle précédent t'aide à choisir.
+## Anti-patterns
 
-## Règles de la boucle
+- **Test coupled to the implementation.** It mocks an internal collaborator, tests a private method or checks through a side channel, for example by querying the database instead of going through the interface. The sign: the test breaks during a refactor although the behaviour did not change.
+- **Tautological test.** The assertion recomputes the expected value the way the code computes it (`expect(add(a, b)).toBe(a + b)`, a snapshot derived by hand the same way). The test passes by construction and can never contradict the code. An expected value comes from an independent source: a known literal, an example computed by hand, the spec.
+- **Horizontal slicing.** Writing all the tests, then all the code. Tests written in bulk check an imagined behaviour, and they freeze the structure of the tests before you understand the implementation. Work in cycles: one test, its implementation, then the next test, which the previous cycle helps you choose.
 
-- **Rouge avant vert.** Écris d'abord le test qui échoue, lance-le et lis l'échec : il doit échouer pour la raison attendue. Écris ensuite le code minimal qui le fait passer. N'anticipe pas les tests suivants.
-- **Un cycle à la fois.** Une couture, un test, une implémentation minimale par cycle.
-- **Pas de refonte dans la boucle.** La refonte appartient à la revue (`izanagi:review`), pas au cycle rouge puis vert.
-- **Un test rouge ne se contourne pas.** Tu ne supprimes pas un test, tu ne le marques pas comme ignoré et tu n'affaiblis pas son assertion pour qu'il passe. Si un test casse sans cause évidente, arrête la boucle et signale-le : le diagnostic passe par `izanagi:diagnosing`.
+## Rules of the loop
+
+- **Red before green.** First write the failing test, run it and read the failure: it must fail for the expected reason. Then write the minimal code that makes it pass. Do not anticipate the next tests.
+- **One cycle at a time.** One seam, one test, one minimal implementation per cycle.
+- **No refactoring in the loop.** Refactoring belongs to the review (`izanagi:review`), not to the red then green cycle.
+- **A red test is not worked around.** You do not delete a test, mark it as skipped or weaken its assertion so it passes. If a test breaks with no obvious cause, stop the loop and report it: the diagnosis goes through `izanagi:diagnosing`.

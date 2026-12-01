@@ -1,45 +1,45 @@
-# Type : cli
+# Type: cli
 
-Outil en ligne de commande.
+A command-line tool.
 
-## Couches de test
+## Test layers
 
-- Unitaire : la logique, sans entrée-sortie (`cargo test`, `vitest`, `pytest`).
-- Intégration : les modules avec le vrai système de fichiers, dans un dossier temporaire que le test crée (`cargo test` dans `tests/`, `vitest`, `pytest` avec `tmp_path`).
-- Fonctionnelle : le binaire lancé avec des arguments. Le test vérifie le code de sortie, stdout et stderr (`assert_cmd` en Rust, `execa` avec vitest, `subprocess` avec pytest).
+- Unit: the logic, without input or output (`cargo test`, `vitest`, `pytest`).
+- Integration: the modules with the real file system, in a temporary folder the test creates (`cargo test` in `tests/`, `vitest`, `pytest` with `tmp_path`).
+- Functional: the binary run with arguments. The test checks the exit code, stdout and stderr (`assert_cmd` in Rust, `execa` with vitest, `subprocess` with pytest).
 
-## Test manuel par défaut
+## Default manual test
 
-Lancer la commande avec un cas réel, dans un terminal, depuis le dossier du projet (`cargo run -- <args>`, `npm run dev`, `uv run <commande>`).
+Run the command on a real case, in a terminal, from the project folder (`cargo run -- <args>`, `npm run dev`, `uv run <command>`).
 
-## Sections de CODING_STANDARDS.md
+## CODING_STANDARDS.md sections
 
-- **Code de sortie faux.** Une erreur sort avec 0, ou un succès avec un code non nul.
-- **Écriture sur le mauvais flux.** Un message d'erreur part sur stdout, ou une donnée sur stderr, et casse les tubes.
-- **Destruction sans confirmation.** La commande écrase ou supprime des fichiers sans option explicite.
+- **Wrong exit code.** An error exits with 0, or a success with a non-zero code.
+- **Writing to the wrong stream.** An error message goes to stdout, or data to stderr, and breaks pipes.
+- **Destruction without confirmation.** The command overwrites or deletes files without an explicit option.
 
-## Sécurité
+## Security
 
-Classes de failles que le relecteur sécurité cherche dans le diff, au niveau de risque élevé.
+Vulnerability classes the security reviewer looks for in the diff, at the high risk level.
 
-- **Commande construite à partir d'une entrée.** Un argument ou le contenu d'un fichier entre dans une commande shell sans échappement.
-- **Chemin hors du dossier attendu.** Un chemin lu dans une archive ou un fichier d'entrée contient `..` ou un chemin absolu, et l'outil écrit hors du dossier cible.
-- **Désérialisation non sûre.** Un fichier d'entrée est chargé par un format qui exécute du code (`pickle`, `yaml.load` sans chargeur sûr).
-- **Secret en argument ou dans la sortie.** Un jeton passe par la ligne de commande, visible dans la liste des processus, ou s'affiche dans la sortie ou un journal.
-- **Fichier temporaire prévisible.** Un fichier temporaire a un nom fixe dans un dossier partagé, au lieu de `mktemp` ou de l'équivalent de la pile.
+- **Command built from input.** An argument or the content of a file enters a shell command without escaping.
+- **Path outside the expected folder.** A path read from an archive or an input file contains `..` or an absolute path, and the tool writes outside the target folder.
+- **Unsafe deserialization.** An input file is loaded through a format that runs code (`pickle`, `yaml.load` without a safe loader).
+- **Secret as an argument or in the output.** A token goes through the command line, visible in the process list, or shows in the output or a log.
+- **Predictable temporary file.** A temporary file has a fixed name in a shared folder, instead of `mktemp` or the stack's equivalent.
 
-## Livrable
+## Deliverable
 
-La release publie ce que la pile du composant produit, selon les systèmes de `systems`.
+The release publishes what the component's stack produces, for the systems in `systems`.
 
-- Rust : une archive des binaires par système, construite par `cargo build --release` sur ce système et jointe à la release.
-- TypeScript : le paquet, publié sur npm.
-- Python : le paquet, publié sur PyPI.
+- Rust: one archive of the binaries per system, built by `cargo build --release` on that system and attached to the release.
+- TypeScript: the package, published on npm.
+- Python: the package, published on PyPI.
 
-Quand le projet a un composant Rust et un autre en TypeScript ou en Python, la publication sur le registre attend la construction des archives, parce qu'une publication ne se reprend pas.
+When the project has a Rust component and another in TypeScript or Python, the publication on the registry waits for the archives to be built, because a publication cannot be taken back.
 
-La publication sur un registre passe par la publication de confiance, sans jeton stocké en secret. Seul l'utilisateur peut la configurer, sur npmjs.com ou PyPI. Le skill `wizard` guide cette configuration, à faire avant le premier tag.
+Publishing on a registry goes through trusted publishing, without a token stored as a secret. Only the user can configure it, on npmjs.com or PyPI. The `wizard` skill guides this setup, to be done before the first tag.
 
-## Prérequis
+## Prerequisites
 
-La toolchain de la pile (rustup, node, uv). Aucun outil de plus.
+The stack's toolchain (rustup, node, uv). No other tool.

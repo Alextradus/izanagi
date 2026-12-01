@@ -1,123 +1,125 @@
 ---
 name: review
-description: Revue convergente d'un diff dans un projet Izanagi. Deux relecteurs en parallèle, l'un sur les règles du projet, l'autre sur la spec, puis des tours de correction jusqu'à un tour sans constat Important, trois tours au plus. Le niveau de risque du diff règle le nombre de relecteurs et de tours. Lancée pour une tranche, un jalon, une tâche, un correctif ou une PR hors jalon.
+description: Convergent review of a diff in an Izanagi project. Two reviewers in parallel, one on the project's rules, the other on the spec, then fix rounds until a round with no Important finding, three rounds at most. The diff's risk level sets the number of reviewers and rounds. Started for a slice, a milestone, a small change, a fix or a PR outside any milestone.
 user-invocable: false
 ---
 
 # Review
 
-Tu conduis la revue d'un diff sur deux axes :
+You run the review of a diff on two axes:
 
-- **Standards** : le code suit-il les règles écrites du projet ?
-- **Spec** : le code fait-il ce que la spec demandait, ni moins ni plus ?
+- **Standards**: does the code follow the project's written rules?
+- **Spec**: does the code do what the spec asked, no less and no more?
 
-Un changement peut réussir un axe et échouer l'autre. Un code peut suivre chaque règle et construire la mauvaise chose, ou faire ce qui était demandé et enfreindre les conventions du projet. Les deux axes ont chacun leur relecteur, pour que l'un ne masque pas l'autre.
+A change can pass one axis and fail the other. Code can follow every rule and build the wrong thing, or do what was asked and break the project's conventions. Each axis has its own reviewer, so one does not hide the other.
 
-La revue converge en peu de tours : le premier tour relit tout le diff, les suivants ne relisent que les corrections.
+The review converges in few rounds: the first round reads the whole diff, the next ones only read the fixes.
 
-## Entrées
+**Language.** Speak to the user, and write the journal lines and the issues, in the language of the `language` key of `.izanagi/config.env`, `en` when the key is missing. The finding labels (Important, Nit, Pre-existing, Judgment) stay as `finding.md` writes them.
 
-La phase qui t'appelle fournit :
+## Inputs
 
-- le **point fixe** : la branche ou le commit d'où part le diff ;
-- l'**axe Spec** : un texte ou un chemin (une tranche du plan, des sections de la spec, une issue, la description d'une PR) ;
-- le **journal** du jalon, s'il existe ;
-- le **rapport de mutation**, facultatif : la sortie de `mutation.sh` que la phase a lancé avant la revue ;
-- le **niveau de risque** déclaré : `faible`, `normal` ou `eleve`. Sans niveau donné, prends `normal`. Un plan écrit « élevé » : passe `eleve` aux scripts, qui refusent l'accent.
+The phase that calls you provides:
 
-Lis `.izanagi/config.env` : la clé `verification` donne la vérification, la clé `branch` la branche principale.
+- the **base**: the branch or the commit the diff starts from;
+- the **Spec axis**: a text or a path (a slice of the plan, sections of the spec, an issue, a PR description);
+- the milestone **journal**, if it exists;
+- the **mutation report**, optional: the output of `mutation.sh`, which the phase ran before the review;
+- the declared **risk level**: `low`, `normal` or `high`. Without a given level, take `normal`. A plan from before 0.10 writes `faible` or `élevé`: pass `low` or `high` to the scripts.
 
-**Hors jalon.** Pour une PR hors jalon, le point fixe est la branche principale et l'axe Spec est l'issue ou la description de la PR. Dans un dépôt sans `.izanagi/config.env`, prends la branche par défaut du dépôt et la vérification que nomme `CLAUDE.md` ou `README.md`, sinon demande-la à l'utilisateur.
+Read `.izanagi/config.env`: the `verification` key gives the verification, the `branch` key the main branch.
 
-## 1. Préparer le diff
+**Outside a milestone.** For a PR outside any milestone, the base is the main branch and the Spec axis is the issue or the PR description. In a repository without `.izanagi/config.env`, take the repository's default branch and the verification that `CLAUDE.md` or `README.md` names, otherwise ask the user for it.
 
-Contrôle que le point fixe existe (`git rev-parse <point fixe>`) et que le diff n'est pas vide. Une référence fausse doit échouer ici, pas dans deux sous-agents.
+## 1. Prepare the diff
 
-Les relecteurs n'ont pas d'outil pour lancer git. Écris-leur le diff dans un fichier :
+Check that the base exists (`git rev-parse <base>`) and that the diff is not empty. A wrong reference must fail here, not in two subagents.
 
-```bash
-{ git log --oneline <point fixe>..HEAD; git diff --stat <point fixe>...HEAD; git diff <point fixe>...HEAD; } > <fichier>
-```
-
-Les trois points comparent à l'ancêtre commun. Pour un jalon, le fichier va dans le dossier du plan, `.izanagi/journal/<nom du plan sans extension>/`. Hors jalon, il va dans `.izanagi/journal/hors-jalon/`. Git ignore ces deux dossiers (`.izanagi/.gitignore`). Dans un dépôt sans `.izanagi/`, écris le fichier dans `.git/izanagi-review/`, que git ne suit jamais. Les relecteurs lisent ainsi le diff dans le dépôt.
-
-**Rapport de mutation.** Si la phase en fournit un, écris-le à côté du diff, dans le même dossier, sous le nom `mutation.txt`. Le rapport liste les lignes `survivant`, les lignes `non muté` et un compte final. Sur TypeScript, Stryker lance toute la configuration Vitest. La couche fonctionnelle peut aussi tuer des mutants, et le nombre de survivants peut donc être plus bas que les couches unitaire et d'intégration seules ne le donneraient.
-
-## 2. Niveau de risque
-
-`${CLAUDE_PLUGIN_ROOT}/references/risk.md` décrit les niveaux. Dans un projet Izanagi, calcule le niveau retenu :
+The reviewers have no tool to run git. Write the diff to a file for them:
 
 ```bash
-bash "${CLAUDE_PLUGIN_ROOT}/scripts/risk.sh" <point fixe> <niveau déclaré>
+{ git log --oneline <base>..HEAD; git diff --stat <base>...HEAD; git diff <base>...HEAD; } > <file>
 ```
 
-Le script rend le niveau déclaré, ou `eleve` si le diff touche un chemin sensible du projet, qu'il nomme alors sur sa sortie d'erreur. Annonce en une ligne le niveau retenu et les chemins qui l'ont fait monter. Dans un dépôt sans `.izanagi/config.env`, garde le niveau déclaré.
+The three dots compare to the common ancestor. For a milestone, the file goes in the plan's folder, `.izanagi/journal/<plan name without extension>/`. Outside a milestone, it goes in `.izanagi/journal/outside-milestone/`. Git ignores both folders (`.izanagi/.gitignore`). In a repository without `.izanagi/`, write the file in `.git/izanagi-review/`, which git never tracks. The reviewers thus read the diff inside the repository.
 
-Le niveau retenu règle la suite :
+**Mutation report.** If the phase provides one, write it next to the diff, in the same folder, as `mutation.txt`. The report lists the `survivant` lines, the `non muté` lines and a final count. On TypeScript, Stryker runs the whole Vitest configuration. The functional layer can also kill mutants, so the number of survivors can be lower than the unit and integration layers alone would give.
 
-| Niveau | Relecteurs | Tours | Après la revue |
+## 2. Risk level
+
+`${CLAUDE_PLUGIN_ROOT}/references/risk.md` describes the levels. In an Izanagi project, compute the retained level:
+
+```bash
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/risk.sh" <base> <declared level>
+```
+
+The script returns the declared level, or `high` if the diff touches a sensitive path of the project, which it then names on its error output. Announce in one line the retained level and the paths that raised it. In a repository without `.izanagi/config.env`, keep the declared level.
+
+The retained level sets what follows:
+
+| Level | Reviewers | Rounds | After the review |
 |---|---|---|---|
-| `faible` | `izanagi:reviewer-standards` seul | un, sauf Important (section 6) | rien |
-| `normal` | Standards et Spec | trois au plus | rien |
-| `eleve` | Standards, Spec et Sécurité | trois au plus | l'utilisateur relit le diff |
+| `low` | `izanagi:reviewer-standards` only | one, unless Important (section 6) | nothing |
+| `normal` | Standards and Spec | three at most | nothing |
+| `high` | Standards, Spec and Security | three at most | the user reads the diff |
 
-Si l'utilisateur change le niveau pendant la revue, applique le nouveau niveau à partir du tour en cours.
+If the user changes the level during the review, apply the new level from the current round on.
 
-## 3. Premier tour
+## 3. First round
 
-Lance les sous-agents `izanagi:reviewer-standards` et `izanagi:reviewer-spec` en parallèle. Au niveau `eleve`, lance aussi `izanagi:reviewer-security`, en parallèle des deux autres. Au niveau `faible`, lance le seul `izanagi:reviewer-standards`, et saute ce que ce skill dit du relecteur Spec. Passe à chacun :
+Start the `izanagi:reviewer-standards` and `izanagi:reviewer-spec` subagents in parallel. At the `high` level, also start `izanagi:reviewer-security`, in parallel with the other two. At the `low` level, start `izanagi:reviewer-standards` alone, and skip what this skill says about the Spec reviewer. Pass each one:
 
-- le chemin du fichier de diff ;
-- au seul `izanagi:reviewer-standards`, et au premier tour seulement, le chemin de `mutation.txt` s'il existe ;
-- le chemin absolu de `${CLAUDE_PLUGIN_ROOT}/references/finding.md`, qui fixe la forme et les étiquettes de ses constats ;
-- les constats écartés notés au journal pour ce jalon, pour qu'il ne les reprenne pas ;
-- les mineurs que les revues de tâche ont laissés au journal, à confirmer avec une étiquette ou à écarter.
+- the path of the diff file;
+- to `izanagi:reviewer-standards` only, and in the first round only, the path of `mutation.txt` if it exists;
+- the absolute path of `${CLAUDE_PLUGIN_ROOT}/references/finding.md`, which sets the shape and the labels of its findings;
+- the dismissed findings noted in the journal for this milestone, so it does not bring them back;
+- the minor findings the task reviews left in the journal, to confirm with a label or to dismiss.
 
-Le relecteur Spec reçoit en plus l'axe Spec. Le relecteur Standards lit lui-même `docs/CODING_STANDARDS.md`, `CLAUDE.md` et `docs/standards/`, et reçoit en plus le chemin absolu de `${CLAUDE_PLUGIN_ROOT}/references/langages/index.md`, qui le mène aux règles générales de chaque langage. Le relecteur Sécurité reçoit en plus le chemin absolu de `${CLAUDE_PLUGIN_ROOT}/references/types/<type>.md`, où `<type>` est le type d'application que donne `docs/agents/harness.md`. Pour un projet à plusieurs types, passe-lui chaque fiche.
+The Spec reviewer also receives the Spec axis. The Standards reviewer reads `docs/CODING_STANDARDS.md`, `CLAUDE.md` and `docs/standards/` itself, and also receives the absolute path of `${CLAUDE_PLUGIN_ROOT}/references/languages/index.md`, which leads it to each language's general rules. The Security reviewer also receives the absolute path of `${CLAUDE_PLUGIN_ROOT}/references/types/<type>.md`, where `<type>` is the application type given by `docs/agents/harness.md`. For a project with several types, pass it each sheet.
 
-Ne fusionne pas les rapports et ne les reclasse pas l'un contre l'autre.
+Do not merge the reports and do not re-rank one against the other.
 
-## 4. Traiter chaque constat
+## 4. Handle each finding
 
-Si le relecteur Spec liste des exigences « non vérifiables depuis le diff », contrôle chacune toi-même avant de continuer, dans le code inchangé ou dans les autres tranches. Une exigence qui manque devient un constat Important.
+If the Spec reviewer lists requirements "not checkable from the diff", check each yourself before continuing, in the unchanged code or in the other slices. A missing requirement becomes an Important finding.
 
-Traite chaque constat selon son étiquette :
+Handle each finding according to its label:
 
-- **Important** : fais-le corriger par un sous-agent `izanagi:implementer`, comme une tâche. Une classe de bug se corrige sur toutes ses occurrences, cherchées dans tout le dépôt, pas seulement celles que le relecteur cite. Si tu penses que le constat est faux ou voulu, présente-le à l'utilisateur avec ta raison et applique sa réponse.
-- **Nit** : corrige-le s'il tient en une ligne, sinon laisse-le.
-- **Préexistant** : ouvre une issue (`docs/agents/issue-tracker.md`) et laisse le code tel quel dans cette branche.
-- **Jugement** : présente-le à l'utilisateur et applique sa réponse.
+- **Important**: have it fixed by an `izanagi:implementer` subagent, like a task. A bug class is fixed on all its occurrences, searched in the whole repository, not only those the reviewer cites. If you think the finding is wrong or intended, present it to the user with your reason and apply their answer.
+- **Nit**: fix it if it fits in one line, otherwise leave it.
+- **Pre-existing**: open an issue (`docs/agents/issue-tracker.md`) and leave the code as it is in this branch.
+- **Judgment**: present it to the user and apply their answer.
 
-Note au journal chaque constat écarté, avec sa raison. Hors jalon, sans journal, note-les dans la description de la PR.
+Note each dismissed finding in the journal, with its reason. Outside a milestone, without a journal, note them in the PR description.
 
-## 5. Vérifier
+## 5. Verify
 
-Lance la vérification. Les sous-agents `izanagi:implementer` ont déjà commité leurs corrections. Dans un flux, c'est-à-dire sur une branche qui porte un état (jalon, `task` ou `fix`), c'est toi qui commites ensuite le tour : lance `bash "${CLAUDE_PLUGIN_ROOT}/scripts/state.sh" set round=<numéro du tour> risk=<niveau retenu> --commit`, puis commite les lignes ajoutées au journal (`chore(izanagi): journal, tour <numéro du tour>`). `/izanagi:status` lit l'état commité : un tour non commité n'y apparaît pas. La clôture d'un flux supprime son journal avec `git rm`, qui refuse un fichier modifié : ne laisse aucune ligne de journal hors d'un commit.
+Run the verification. The `izanagi:implementer` subagents have already committed their fixes. In a flow, that is on a branch that carries a state (milestone, `task` or `fix`), you then commit the round: run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/state.sh" set round=<round number> risk=<retained level> --commit`, then commit the lines added to the journal (`chore(izanagi): journal, round <round number>`). `/izanagi:status` reads the committed state: an uncommitted round does not show there. Closing a flow deletes its journal with `git rm`, which refuses a modified file: leave no journal line outside a commit.
 
-**Correctif de jalon.** Si l'état porte une clé `correctif`, il est celui du jalon, pas celui du correctif en revue. N'y écris ni le tour ni le niveau : commite seulement les lignes du journal, où tu notes aussi le niveau retenu.
+**Milestone fix.** If the state carries a `fix` key, it is the milestone's state, not that of the fix under review. Write neither the round nor the level into it: only commit the journal lines, where you also note the retained level.
 
-## 6. Tours suivants
+## 6. Next rounds
 
-**Niveau `faible`.** Si le tour unique ne rend aucun Important, la revue s'arrête là. S'il en rend un, le niveau retenu monte à `normal` (`${CLAUDE_PLUGIN_ROOT}/references/risk.md`) : annonce-le en une ligne, avec le constat qui l'a fait monter. Le tour 1 compte, le plafond reste trois tours, et l'état reçoit `risk=normal` au commit du tour (section 5). Au tour 2, lance Standards et Spec. Standards relit les corrections, comme ci-dessous. Spec n'a encore rien relu : il reçoit le diff entier depuis le point fixe d'origine, écrit dans un nouveau fichier. La phase qui t'a appelé applique ensuite le niveau `normal`, test manuel compris.
+**`low` level.** If the single round returns no Important, the review stops there. If it returns one, the retained level goes up to `normal` (`${CLAUDE_PLUGIN_ROOT}/references/risk.md`): announce it in one line, with the finding that raised it. Round 1 counts, the cap stays three rounds, and the state gets `risk=normal` when the round is committed (section 5). In round 2, start Standards and Spec. Standards reads the fixes, as below. Spec has read nothing yet: it receives the whole diff from the original base, written to a new file. The phase that called you then applies the `normal` level, manual test included.
 
-Aux niveaux `normal` et `eleve`, relance les relecteurs du premier tour avec les mêmes pièces, plus la liste des constats Important du tour précédent, mot pour mot. La même liste va à chaque relecteur, et chacun répond sur les constats de son axe. Contrôle de nouveau toi-même ce que le relecteur Spec dit non vérifiable depuis le diff. Le point fixe devient le dernier commit relu au tour précédent, pour qu'ils ne relisent que les corrections. Écris ce nouveau diff dans un nouveau fichier. Ne relance pas la mutation et ne passe plus `mutation.txt`.
+At the `normal` and `high` levels, start the first round's reviewers again with the same pieces, plus the list of the previous round's Important findings, word for word. The same list goes to each reviewer, and each answers on the findings of its axis. Check again yourself what the Spec reviewer says is not checkable from the diff. The base becomes the last commit read in the previous round, so they only read the fixes. Write this new diff to a new file. Do not run the mutation again and no longer pass `mutation.txt`.
 
-La revue a convergé quand un tour ne rend aucun Important.
+The review has converged when a round returns no Important.
 
-## 7. Plafond
+## 7. Cap
 
-Si le troisième tour rend encore un Important, arrête les tours. Présente à l'utilisateur ce qui revient et pourquoi, et propose de revoir l'approche ou le découpage plutôt qu'un quatrième tour.
+If the third round still returns an Important, stop the rounds. Present to the user what keeps coming back and why, and propose to revisit the approach or the slicing rather than a fourth round.
 
-## 8. Traiter à la source
+## 8. Fix at the source
 
-Si une règle ou une classe de bug a déjà été signalée dans une tranche précédente, d'après le journal, propose à l'utilisateur de la traiter à la source : une règle dans `docs/CODING_STANDARDS.md`, une lint ou un test.
+If a rule or a bug class was already reported in an earlier slice, according to the journal, propose to the user to handle it at the source: a rule in `docs/CODING_STANDARDS.md`, a lint or a test.
 
-## Fin
+## End
 
-La revue est finie sur un tour sans Important, ou sur la décision de l'utilisateur au plafond.
+The review is over on a round with no Important, or on the user's decision at the cap.
 
-**Niveau `eleve` : relecture par l'utilisateur.** Une fois la revue finie, donne à l'utilisateur de quoi lire le diff entier : le lien de la PR si elle existe, sinon la commande `git diff <point fixe>...HEAD`. Dis-lui quels chemins sensibles le diff touche. Attends qu'il dise avoir relu, et traite ses remarques comme des constats Jugement. La phase qui t'a appelé ne fusionne rien avant.
+**`high` level: the user reads the diff.** Once the review is over, give the user what they need to read the whole diff: the PR link if it exists, otherwise the command `git diff <base>...HEAD`. Tell them which sensitive paths the diff touches. Wait until they say they have read it, and handle their remarks as Judgment findings. The phase that called you merges nothing before.
 
-À tout niveau, note le nombre de tours et le niveau retenu au journal, et commite la ligne. Sans journal, note-les dans la description de la PR. Hors flux, supprime ensuite `.izanagi/journal/hors-jalon/` ou `.git/izanagi-review/`.
+At any level, note the number of rounds and the retained level in the journal, and commit the line. Without a journal, note them in the PR description. Outside a flow, then delete `.izanagi/journal/outside-milestone/` or `.git/izanagi-review/`.
 
-Rends à la phase qui t'a appelé un compte rendu court : le niveau de risque retenu, le compte des constats par axe et par étiquette, le nombre de tours, les constats écartés et les issues ouvertes.
+Return to the phase that called you a short report: the retained risk level, the count of findings per axis and per label, the number of rounds, the dismissed findings and the opened issues.

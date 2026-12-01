@@ -1,165 +1,167 @@
 ---
 name: milestone
-description: Conduire un jalon du cadrage au tag, en lançant à chaque phase le skill d'Izanagi qui lui revient.
+description: Drive a milestone from framing to tag, starting at each phase the Izanagi skill that belongs to it.
 disable-model-invocation: true
 argument-hint: "[framing|plan|slices|review|test|closing|convergent]"
 ---
 
-# Jalon
+# Milestone
 
-Tu conduis un jalon du projet courant à travers six phases, dans l'ordre (sections 2 à 7). La section 8 est une procédure que les phases appellent. Chaque phase lance ses skills et se termine sur un critère vérifiable ; passe à la suivante seulement quand il est rempli.
+You drive a milestone of the current project through six phases, in order (sections 2 to 7). Section 8 is a procedure the phases call. Each phase starts its skills and ends on a checkable criterion; move to the next one only when it is met.
 
-Les skills `izanagi:*` cités, tu les lances toi-même avec l'outil Skill. Dans un projet Izanagi, ils priment sur tout autre skill de même rôle : ne lance pas à leur place un skill d'un autre plugin. Les commandes `/…` sans préfixe, seul l'utilisateur peut les taper : propose-les-lui au moment indiqué.
+You start the cited `izanagi:*` skills yourself with the Skill tool. In an Izanagi project, they take precedence over any other skill with the same role: do not start a skill from another plugin in their place. Only the user can type the `/…` commands without a prefix: propose them at the indicated moment.
 
-Un jalon se livre par **tranches** : chacune a sa branche, sa revue, sa PR vers la branche du jalon et son test par l'utilisateur. La branche du jalon ne reçoit que des tranches relues et testées, puis part vers la branche principale en une PR.
+A milestone is delivered in **slices**: each has its branch, its review, its PR to the milestone branch and its test by the user. The milestone branch only receives reviewed and tested slices, then goes to the main branch in one PR.
 
-**Réglages.** Les valeurs propres au projet sont dans `.izanagi/config.env`, une par ligne (`clé=valeur`). Lis le fichier avant toute phase. Ce skill nomme chaque réglage par son libellé :
+**Language.** Speak to the user, and write the spec, the plan, the journal, the commits, the PRs, the issues and the changelog, in the language of the `language` key of `.izanagi/config.env`, `en` when the key is missing. Journal line prefixes and plan labels keep the English form the skills look for.
 
-| Libellé | Clé |
+**Settings.** The project's own values are in `.izanagi/config.env`, one per line (`key=value`). Read the file before any phase. This skill names each setting by its label:
+
+| Label | Key |
 |---|---|
-| la spec | `spec` |
-| le lieu des décisions | `decisions` |
-| les plans | `plans` |
-| la branche principale | `branch` |
-| la vérification | `verification` |
-| le test manuel, et son lieu | `manual_test`, `test_location` |
-| la taille d'une tranche | `slice_size` |
-| le fichier de version | `version_file` |
-| la langue publique | `language` |
-| le vault | `vault` |
+| the spec | `spec` |
+| the place of the decisions | `decisions` |
+| the plans | `plans` |
+| the main branch | `branch` |
+| the verification | `verification` |
+| the manual test, and its location | `manual_test`, `test_location` |
+| the size of a slice | `slice_size` |
+| the version file | `version_file` |
+| the language | `language` |
+| the vault | `vault` |
 
-**État.** L'état du jalon est dans `.izanagi/state.env`, versionné sur la branche du jalon. Tu ne l'écris jamais toi-même : tu passes par `bash "${CLAUDE_PLUGIN_ROOT}/scripts/state.sh"`, que ce skill abrège en `state.sh`. Avec `--commit`, le script commite ce seul fichier. La branche principale ne porte jamais d'état.
+**State.** The milestone's state is in `.izanagi/state.env`, versioned on the milestone branch. You never write it yourself: you go through `bash "${CLAUDE_PLUGIN_ROOT}/scripts/state.sh"`, which this skill shortens to `state.sh`. With `--commit`, the script commits that file alone. The main branch never carries a state.
 
-**Vault.** Si la clé `vault` donne un chemin, suis `docs/agents/vault.md` pendant tout le jalon. Les étapes qui citent le vault ne s'appliquent que dans ce cas.
+**Vault.** If the `vault` key gives a path, follow `docs/agents/vault.md` throughout the milestone. The steps that cite the vault only apply in that case.
 
-**Skills optionnels.** Quatre skills d'un autre plugin aident à certaines étapes : `mattpocock-skills:wizard`, `mattpocock-skills:prototype`, `mattpocock-skills:research` et `mattpocock-skills:codebase-design`. Lance-les s'ils figurent dans ta liste de skills. Sinon, fais le geste de remplacement que l'étape donne, sans signaler leur absence.
+**Optional skills.** Four skills from another plugin help at some steps: `mattpocock-skills:wizard`, `mattpocock-skills:prototype`, `mattpocock-skills:research` and `mattpocock-skills:codebase-design`. Start them if they are in your list of skills. Otherwise, do the fallback the step gives, without mentioning their absence.
 
-**Journal.** `izanagi:task-loop` tient le journal du jalon dans `.izanagi/journal/<nom du plan>.md`, versionné sur la branche du jalon. Les briefs, les rapports et les diffs sont dans le dossier du plan, `.izanagi/journal/<nom du plan>/`, que git ignore.
+**Journal.** `izanagi:task-loop` keeps the milestone journal in `.izanagi/journal/<plan name>.md`, versioned on the milestone branch. The briefs, the reports and the diffs are in the plan folder, `.izanagi/journal/<plan name>/`, which git ignores.
 
-## 1. Situer le jalon
+## 1. Locate the milestone
 
-Lis l'état avant d'agir :
+Read the state before acting:
 
-- `.izanagi/config.env`. S'il manque et que `docs/agents/jalon.md` existe, le cadre date d'avant la 0.4 : demande à l'utilisateur de lancer `/izanagi:upgrade` et arrête-toi. Si les deux manquent, demande-lui de lancer `/izanagi:init` ;
-- `state.sh get`, qui affiche l'état de la branche courante ou sort avec 1 s'il n'y en a pas ;
-- `git remote -v`. Sans remote, les PR sont impossibles : avant la phase tranches, fais créer le dépôt distant. Avec `mattpocock-skills:wizard`, lance-le. Sinon, propose `gh repo create <nom> --private --source . --remote origin` et lance-le sur l'accord de l'utilisateur ;
-- la branche courante et `git log` de la branche principale ;
-- le plan du jalon dans les plans et son journal, s'ils existent.
+- `.izanagi/config.env`. If it is missing and `docs/agents/jalon.md` exists, the framework is from before 0.4: ask the user to run `/izanagi:upgrade` and stop. If both are missing, ask them to run `/izanagi:init`;
+- `state.sh get`, which prints the current branch's state or exits with 1 if there is none;
+- `git remote -v`. Without a remote, PRs are impossible: before the slices phase, have the remote repository created. With `mattpocock-skills:wizard`, start it. Otherwise, propose `gh repo create <name> --private --source . --remote origin` and run it with the user's agreement;
+- the current branch and `git log` of the main branch;
+- the milestone plan in the plans and its journal, if they exist.
 
-Déduis la phase de git, la première ligne qui s'applique :
+Deduce the phase from git, the first line that applies:
 
-| Constat | Phase |
+| Observation | Phase |
 |---|---|
-| l'argument nomme une phase | celle-là |
-| l'argument est `convergent` | la revue convergente seule sur la branche courante, voir plus bas |
-| la spec n'existe pas, ou ses décisions n'ont rien sur ce jalon | cadrage |
-| décisions présentes, pas de plan | plan |
-| plan avec une tranche non fusionnée dans la branche du jalon | tranches, à l'étape où en est la première tranche non fusionnée |
-| toutes les tranches fusionnées, pas de PR vers la branche principale | revue de jalon |
-| PR vers la branche principale ouverte, pas de validation de l'utilisateur | test |
-| l'utilisateur a validé le jalon | clôture |
+| the argument names a phase | that one |
+| the argument is `convergent` | the convergent review alone on the current branch, see below |
+| the spec does not exist, or its decisions have nothing on this milestone | framing |
+| decisions present, no plan | plan |
+| plan with a slice not merged into the milestone branch | slices, at the step where the first unmerged slice stands |
+| all slices merged, no PR to the main branch | milestone review |
+| PR to the main branch open, no acceptance from the user | test |
+| the user accepted the milestone | closing |
 
-Compare ensuite à l'état :
+Then compare with the state:
 
-- **L'état porte une clé `correctif`.** Tu es sur la branche `fix/<nom>` d'un correctif né de ce jalon. Ne touche pas à l'état : lance `izanagi:fix`, qui reprend le correctif, puis reviens au jalon.
-- **L'état et git concordent.** Reprends à la phase, à la tranche et au tour que l'état donne.
-- **Ils se contredisent.** Git l'emporte. Dis l'écart en une ligne, puis corrige l'état avec `state.sh set … --commit`. `set` ne change ni le flux ni le nom : s'ils sont faux, lance `state.sh clear --commit`, puis `state.sh start` comme pour une branche sans état.
-- **Une branche de jalon n'a pas d'état**, parce que le jalon a commencé avant la 0.4. Crée-le d'après git : `state.sh start milestone <nom court>`, puis `state.sh set plan=<chemin du plan> phase=<phase> slice=<N> --commit`.
-- **Pas d'état sur la branche principale.** C'est attendu : le cadrage et le plan se font avant la branche du jalon.
+- **The state carries a `fix` key.** You are on the `fix/<name>` branch of a fix born from this milestone. Do not touch the state: start `izanagi:fix`, which resumes the fix, then come back to the milestone.
+- **State and git agree.** Resume at the phase, the slice and the round the state gives.
+- **They contradict each other.** Git wins. State the gap in one line, then fix the state with `state.sh set … --commit`. `set` changes neither the flow nor the name: if they are wrong, run `state.sh clear --commit`, then `state.sh start` as for a branch without a state.
+- **A milestone branch has no state**, because the milestone started before 0.4. Create it from git: `state.sh start milestone <short name>`, then `state.sh set plan=<plan path> phase=<phase> slice=<N> --commit`.
+- **No state on the main branch.** That is expected: framing and planning happen before the milestone branch.
 
-Annonce la phase et le constat en une ligne, puis enchaîne.
+Announce the phase and the observation in one line, then go on.
 
-**Revue convergente seule.** Pour une PR hors jalon, lance `izanagi:review` avec la branche principale pour point fixe, et l'issue ou la description de la PR pour axe Spec. Sa section « Hors jalon » dit quoi faire dans un dépôt sans `.izanagi/config.env`. Fin : la revue converge et la PR est ouverte ou mise à jour.
+**Convergent review alone.** For a PR outside any milestone, start `izanagi:review` with the main branch as base, and the issue or the PR description as the Spec axis. Its "Outside a milestone" section says what to do in a repository without `.izanagi/config.env`. End: the review converges and the PR is opened or updated.
 
-## 2. Cadrage
+## 2. Framing
 
-Si la spec n'existe pas encore, lance d'abord `izanagi:brainstorming` : il l'écrit au chemin de la clé `spec`. Puis lance `izanagi:grilling` et `izanagi:domain-modeling` ensemble : le premier mène l'entretien, le second dit quoi écrire pendant l'entretien. L'écrit se répartit ainsi :
+If the spec does not exist yet, first start `izanagi:brainstorming`: it writes it at the path of the `spec` key. Then start `izanagi:grilling` and `izanagi:domain-modeling` together: the first runs the interview, the second says what to write during it. The writing is split this way:
 
-- **Glossaire** : `CONTEXT.md` à la racine. Chaque terme tranché y entre sur le moment, sans détail d'implémentation.
-- **Décisions** : au lieu des décisions, datées, et reportées dans la section de la spec concernée. Elles remplacent les ADR : le dépôt n'a pas de `docs/adr/`. Une décision marquante reçoit aussi sa note dans le vault.
+- **Glossary**: `CONTEXT.md` at the root. Each settled term goes in at once, without implementation detail.
+- **Decisions**: in the place of the decisions, dated, and carried into the section of the spec concerned. They replace ADRs: the repository has no `docs/adr/`. A notable decision also gets its note in the vault.
 
-Le cadrage s'écrit sur une branche `milestone/<nom court>-cadrage`, parce que la branche principale ne reçoit pas de push direct. Ouvre une PR vers la branche principale avec la spec et `CONTEXT.md`, et fusionne-la avec l'accord de l'utilisateur. Si le plan suit dans la même session, la même branche et la même PR portent aussi le plan.
+The framing is written on a `milestone/<short name>-framing` branch, because the main branch receives no direct push. Open a PR to the main branch with the spec and `CONTEXT.md`, and merge it with the user's agreement. If the plan follows in the same session, the same branch and the same PR also carry the plan.
 
-Fin de phase : la frontière est vide, l'utilisateur confirme l'accord, chaque décision est dans la spec, et la spec et `CONTEXT.md` (s'il a reçu un terme) sont commités (`docs:`).
+End of phase: the frontier is empty, the user confirms the agreement, each decision is in the spec, and the spec and `CONTEXT.md` (if it received a term) are committed (`docs:`).
 
-Enchaîne sur le plan dans la même fenêtre de contexte : le plan a besoin du raisonnement du cadrage tel quel, pas d'un résumé.
+Go on to the plan in the same context window: the plan needs the framing's reasoning as it is, not a summary.
 
 ## 3. Plan
 
-Lance `izanagi:planning`. Il écrit le plan dans les plans, fait valider les coutures et le découpage en tranches, et n'écrit aucun numéro de version.
+Start `izanagi:planning`. It writes the plan in the plans, has the seams and the slicing approved, and writes no version number.
 
-Un plan écrit avant la 0.3 garde sa forme. S'il n'a pas de tranches, il forme une seule tranche, et les tests que chaque tâche nomme tiennent lieu de coutures.
+A plan written before 0.3 keeps its shape. If it has no slices, it forms a single slice, and the tests each task names stand in for seams.
 
-Une fois le plan validé :
+Once the plan is approved:
 
-1. Commite le plan sur la branche de cadrage et fais fusionner sa PR.
-2. Crée la branche du jalon `milestone/<nom court>` depuis la branche principale à jour.
-3. Lance `state.sh start milestone <nom court>`, puis `state.sh set plan=<chemin du plan> phase=slices --commit`.
-4. Pousse la branche du jalon.
+1. Commit the plan on the framing branch and have its PR merged.
+2. Create the milestone branch `milestone/<short name>` from the up-to-date main branch.
+3. Run `state.sh start milestone <short name>`, then `state.sh set plan=<plan path> phase=slices --commit`.
+4. Push the milestone branch.
 
-Fin de phase : coutures (avec une couche à chaque couture) et tranches validées, plan fusionné dans la branche principale, branche du jalon créée avec son état et poussée.
+End of phase: seams (with a layer at each seam) and slices approved, plan merged into the main branch, milestone branch created with its state and pushed.
 
-## 4. Tranches
+## 4. Slices
 
-Traite les tranches dans l'ordre du plan. Pour chacune :
+Handle the slices in the plan's order. For each:
 
-1. **Branche** : `<branche du jalon>-tN`, créée depuis la branche du jalon à jour. Lance `state.sh set slice=<N> round=0 --commit`.
-2. **Tâches** : lance `izanagi:task-loop` sur les tâches de la tranche. Il rend la main après la dernière tâche, la vérification verte sur la branche de la tranche.
-3. **Revue** : lance `izanagi:review`, avec la branche du jalon pour point fixe, la tranche du plan pour axe Spec, le journal, et le niveau de risque de la tranche. Le plan donne ce niveau sur la ligne `**Risque :**` de la tranche (`${CLAUDE_PLUGIN_ROOT}/references/risk.md`). Une tranche sans cette ligne, dans un plan d'avant la 0.5, est de niveau normal. Le plan écrit « élevé » : passe `eleve` à `review` et aux scripts.
-4. **PR de tranche** : `gh pr create --base <branche du jalon>`, corps passé par `--body-file` (`docs/agents/issue-tracker.md`). Le corps suit les quatre titres de `.github/pull_request_template.md` : `## Quoi` dit ce que la tranche fait, `## Pourquoi` renvoie à la décision, `## Vérification` donne comment l'essayer (commandes et gestes) et colle la sortie de la vérification, `## Risque` donne le niveau de la tranche.
-5. **Test ciblé** : l'utilisateur essaie la tranche avec le test manuel, depuis la branche de la tranche. Traite ses retours selon la section 8. Une tranche dont la revue a retenu le niveau faible n'a pas de test ciblé : passe à la fusion.
-6. **Fusion** : avec l'accord de l'utilisateur, fusionne la PR dans la branche du jalon, une fois sa CI finie et verte (« Attente de la CI », hors phases). Reviens sur la branche du jalon à jour, ajoute au journal la ligne `Tranche N : fusionnée, <k> tours de revue, niveau <niveau retenu>`, commite-la (`chore(izanagi): journal, tranche N`) et pousse. Ajoute la tranche à la note du jalon dans le vault.
+1. **Branch**: `<milestone branch>-tN`, created from the up-to-date milestone branch. Run `state.sh set slice=<N> round=0 --commit`.
+2. **Tasks**: start `izanagi:task-loop` on the slice's tasks. It hands back after the last task, with the verification green on the slice branch.
+3. **Review**: start `izanagi:review`, with the milestone branch as base, the plan's slice as the Spec axis, the journal, and the slice's risk level. The plan gives this level on the slice's `**Risk:**` line (`**Risque :**` in a plan from before 0.10, `${CLAUDE_PLUGIN_ROOT}/references/risk.md`). A slice without that line, in a plan from before 0.5, is at the normal level. A plan from before 0.10 writes `faible` or `élevé`: pass `low` or `high` to `review` and the scripts.
+4. **Slice PR**: `gh pr create --base <milestone branch>`, body passed through `--body-file` (`docs/agents/issue-tracker.md`). The body follows the four headings of the project's `.github/pull_request_template.md`: the first says what the slice does, the second points to the decision, the third gives how to try it (commands and actions) and pastes the verification output, the fourth gives the slice's level.
+5. **Targeted test**: the user tries the slice with the manual test, from the slice branch. Handle their feedback per section 8. A slice whose review retained the low level has no targeted test: go to the merge.
+6. **Merge**: with the user's agreement, merge the PR into the milestone branch, once its CI is finished and green ("Waiting for the CI", outside phases). Go back to the up-to-date milestone branch, add the journal line `Slice N: merged, <k> review rounds, level <retained level>`, commit it (`chore(izanagi): journal, slice N`) and push. Add the slice to the milestone's note in the vault.
 
-Fin de phase : toutes les tranches fusionnées dans la branche du jalon, la vérification verte sur cette branche.
+End of phase: all slices merged into the milestone branch, the verification green on that branch.
 
-## 5. Revue de jalon
+## 5. Milestone review
 
-Les tranches ont déjà passé leur revue. Celle-ci cherche ce qu'elles ne voyaient pas une à une : les écarts à la spec sur l'ensemble du jalon et les défauts entre tranches.
+The slices have already passed their review. This one looks for what they could not see one by one: the gaps to the spec across the whole milestone and the defects between slices.
 
-1. Sur la branche du jalon, lance `state.sh set phase=review round=0 --commit`.
-2. Lance `bash "${CLAUDE_PLUGIN_ROOT}/scripts/mutation.sh" <projet> <branche principale>` et garde sa sortie, qui est le rapport de mutation. Le script ne fait jamais échouer la revue. Puis lance `izanagi:review`, avec le rapport de mutation, la branche principale pour point fixe, les sections de la spec propres au jalon pour axe Spec, le journal, et le niveau de risque le plus haut parmi ceux des lignes `Tranche N : fusionnée` et `Correctif <nom> : niveau` du journal. Si une de ces lignes n'a pas de niveau, prends le plus haut des lignes `**Risque :**` du plan. Passe ce niveau avec `normal` au minimum : la revue de jalon cherche les écarts à la spec, et il lui faut le relecteur Spec même si toutes les tranches étaient de niveau faible.
-3. Lance la vérification sur la branche du jalon. Elle doit passer avant la PR.
-4. Pousse la branche du jalon, puis ouvre la PR : `gh pr create --base <branche principale>`, corps passé par `--body-file`. Le corps suit les quatre titres de `.github/pull_request_template.md` : `## Quoi` résume le jalon tranche par tranche, `## Pourquoi` renvoie à la spec, `## Vérification` dit comment l'essayer et colle la sortie de la vérification, `## Risque` donne le niveau retenu.
-5. Lance `state.sh set phase=test --commit` et pousse.
+1. On the milestone branch, run `state.sh set phase=review round=0 --commit`.
+2. Run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/mutation.sh" <project> <main branch>` and keep its output, which is the mutation report. The script never makes the review fail. Then start `izanagi:review`, with the mutation report, the main branch as base, the spec sections specific to the milestone as the Spec axis, the journal, and the highest risk level among the journal's `Slice N: merged` and `Fix <name>: level` lines (`Tranche N : fusionnée` and `Correctif <nom> : niveau` in a journal from before 0.10). If one of these lines has no level, take the highest of the plan's `**Risk:**` lines. Pass this level with `normal` at minimum: the milestone review looks for gaps to the spec, and it needs the Spec reviewer even if every slice was at the low level.
+3. Run the verification on the milestone branch. It must pass before the PR.
+4. Push the milestone branch, then open the PR: `gh pr create --base <main branch>`, body passed through `--body-file`. The body follows the four headings of the project's `.github/pull_request_template.md`: the first summarises the milestone slice by slice, the second points to the spec, the third says how to try it and pastes the verification output, the fourth gives the retained level.
+5. Run `state.sh set phase=test --commit` and push.
 
-Fin de phase : PR vers la branche principale ouverte, revue convergée, vault à jour.
+End of phase: PR to the main branch open, review converged, vault up to date.
 
-## 6. Test du jalon
+## 6. Milestone test
 
-L'utilisateur teste le jalon entier avec le test manuel, en priorité les interactions entre tranches. Traite ses retours selon la section 8.
+The user tests the whole milestone with the manual test, first of all the interactions between slices. Handle their feedback per section 8.
 
-Fin de phase : l'utilisateur valide le jalon explicitement.
+End of phase: the user explicitly accepts the milestone.
 
-## 7. Clôture
+## 7. Closing
 
-Une fois la validation reçue, tout ce qui modifie un fichier se fait sur la branche du jalon, avant la fusion. La branche principale ne reçoit que la fusion de la PR et le tag.
+Once the acceptance is received, everything that changes a file happens on the milestone branch, before the merge. The main branch only receives the PR's merge and the tag.
 
-1. Lance `state.sh set phase=closing --commit`.
-2. Monte la version mineure et commite (`${CLAUDE_PLUGIN_ROOT}/references/versions.md`).
-3. Écris la section de la version dans `CHANGELOG.md`. Titre : `## [X.Y.Z] - <date du jour>`, où `X.Y.Z` est la version que l'étape 2 vient de monter. Lis `language` dans `.izanagi/config.env` (`fr` par défaut) et écris les rubriques et les lignes dans cette langue : `### Ajouté`, `### Modifié`, `### Corrigé` et `### Retiré` en français, `### Added`, `### Changed`, `### Fixed` et `### Removed` en anglais. Prends la matière dans les PR fusionnées dans la branche principale depuis le dernier tag (`gh pr list --state merged --limit 1000 --base <branche principale> --search "merged:>=<date du tag>"`, la date du tag venant de `git log -1 --format=%cs <dernier tag>`). Écarte celles que le tag contient déjà, fusionnées le jour même avant lui. S'il n'y a pas encore de tag, première release, prends toutes les PR fusionnées. Prends aussi les PR de tranche, qui visent la branche du jalon (`gh pr list --state merged --limit 1000 --base <branche du jalon>`). Écris une ligne par changement visible pour l'utilisateur du projet, rangée sous la rubrique qui lui convient, sans recopier de titre de commit. Omets les rubriques vides. Si `CHANGELOG.md` n'existe pas, crée-le avec son en-tête (`# Journal des modifications`, ou `# Changelog` en anglais, puis une phrase qui dit que le fichier suit Keep a Changelog). Montre la section à l'utilisateur, corrige-la selon ses remarques, puis commite-la sur la branche du jalon (`docs: changelog <version>`). `release.yml` échoue sans cette section, et elle doit être sur le commit de fusion avant le tag.
-4. Relis `CONTEXT.md` : chaque terme introduit par le jalon y figure, défini par son sens pour l'utilisateur. Commite s'il change.
-5. Fais la fin de jalon du vault (`docs/agents/vault.md`), qui lit le journal.
-6. Lance `izanagi:retro` avec l'outil Skill, sur la branche du jalon. Il lit le journal, les rapports du dossier du plan, les refus des hooks et l'historique git de la branche, propose des règles à l'utilisateur et commite celles qu'il accepte sur la branche du jalon. Pousse la branche.
-7. Lance `state.sh clear`, sans `--commit`, et supprime le journal avec `git rm -f --ignore-unmatch`, qui passe même si une ligne du journal n'est pas commitée ou si le journal n'existe pas. Lance ensuite `git add -u -- .izanagi` : `clear` supprime `state.env` sans le retirer de l'index, et sans cette commande l'état partirait dans la fusion. L'option `-u` ne prend que les fichiers suivis : le journal non suivi d'un autre jalon reste hors du commit. Contrôle que `git ls-files .izanagi` ne liste plus ni `state.env` ni le journal, puis fais un seul commit `chore(izanagi): fin du jalon <nom court>` et pousse la branche du jalon.
-8. Fusionne la PR dans la branche principale, avec l'accord de l'utilisateur, une fois sa CI finie et verte sur le commit de l'étape 7 (« Attente de la CI », hors phases).
-9. Reviens sur la branche principale à jour. Pose le tag `vX.Y.Z` sur le commit de fusion, puis demande à l'utilisateur son accord avant de le pousser. Après le push, dis que `release.yml` publie la release. `release.yml` construit le livrable du type du projet et joint les notes tirées de `CHANGELOG.md`. Si la ligne `Déploiement` de `docs/agents/harness.md` porte une commande (et non « à préciser »), propose `gh workflow run deploiement.yml -f tag=vX.Y.Z` et ne le lance que sur l'accord de l'utilisateur.
-10. Supprime le dossier du plan, les branches de tranche et la branche du jalon, en local et sur le dépôt distant.
-11. Si une section `## À proposer au plugin` de `docs/standards/` a au moins une règle, dis-le à l'utilisateur en une ligne, et propose `/izanagi:contribute <langage>`. Ne le lance pas toi-même : seul l'utilisateur le lance.
+1. Run `state.sh set phase=closing --commit`.
+2. Bump the minor version and commit (`${CLAUDE_PLUGIN_ROOT}/references/versions.md`).
+3. Write the version section in `CHANGELOG.md`. Title: `## [X.Y.Z] - <today's date>`, where `X.Y.Z` is the version step 2 just bumped. Write the categories and the lines in the language of the `language` key: `### Added`, `### Changed`, `### Fixed` and `### Removed` in English, their translation in another language (`### Ajouté`, `### Modifié`, `### Corrigé`, `### Retiré` in French). Take the material from the PRs merged into the main branch since the last tag (`gh pr list --state merged --limit 1000 --base <main branch> --search "merged:>=<tag date>"`, the tag date coming from `git log -1 --format=%cs <last tag>`). Leave out those the tag already contains, merged the same day before it. If there is no tag yet, first release, take all merged PRs. Also take the slice PRs, which target the milestone branch (`gh pr list --state merged --limit 1000 --base <milestone branch>`). Write one line per change visible to the project's user, under the category that fits it, without copying a commit title. Leave out empty categories. If `CHANGELOG.md` does not exist, create it with its header (`# Changelog`, or its translation, then a sentence saying the file follows Keep a Changelog). Show the section to the user, fix it per their remarks, then commit it on the milestone branch (`docs: changelog <version>`). `release.yml` fails without this section, and it must be on the merge commit before the tag.
+4. Read `CONTEXT.md` again: each term the milestone introduced is in it, defined by its meaning for the user. Commit if it changes.
+5. Do the vault's end of milestone (`docs/agents/vault.md`), which reads the journal.
+6. Start `izanagi:retro` with the Skill tool, on the milestone branch. It reads the journal, the reports of the plan folder, the hooks' refusals and the branch's git history, proposes rules to the user and commits those they accept on the milestone branch. Push the branch.
+7. Run `state.sh clear`, without `--commit`, and delete the journal with `git rm -f --ignore-unmatch`, which works even if a journal line is not committed or if the journal does not exist. Then run `git add -u -- .izanagi`: `clear` deletes `state.env` without removing it from the index, and without this command the state would go into the merge. The `-u` option only takes tracked files: another milestone's untracked journal stays out of the commit. Check that `git ls-files .izanagi` lists neither `state.env` nor the journal, then make a single commit `chore(izanagi): end of milestone <short name>` and push the milestone branch.
+8. Merge the PR into the main branch, with the user's agreement, once its CI is finished and green on the commit of step 7 ("Waiting for the CI", outside phases).
+9. Go back to the up-to-date main branch. Set the tag `vX.Y.Z` on the merge commit, then ask the user for their agreement before pushing it. After the push, say that `release.yml` publishes the release. `release.yml` builds the deliverable of the project's type and attaches the notes taken from `CHANGELOG.md`. If the `Déploiement` line of `docs/agents/harness.md` carries a command (and not "à préciser"), propose `gh workflow run deploiement.yml -f tag=vX.Y.Z` and only run it with the user's agreement.
+10. Delete the plan folder, the slice branches and the milestone branch, locally and on the remote.
+11. If a `## For the plugin` section (`## À proposer au plugin` in a project set up before 0.10) of `docs/standards/` has at least one rule, tell the user in one line, and propose `/izanagi:contribute <language>`. Do not start it yourself: only the user starts it.
 
-Fin de phase : tag poussé, vault clos, rétrospective faite, la branche principale sans état ni journal, branches du jalon supprimées.
+End of phase: tag pushed, vault closed, retrospective done, the main branch without state or journal, milestone branches deleted.
 
-## 8. Retours de test
+## 8. Test feedback
 
-Valable pour le test ciblé d'une tranche comme pour le test du jalon. Traite chaque retour selon sa nature :
+Applies to the targeted test of a slice as well as to the milestone test. Handle each piece of feedback according to its nature:
 
-- **Comportement cassé** : lance `izanagi:fix` depuis la branche testée, avec le geste, l'attendu et le constaté. Il crée une branche `fix/<nom>` depuis cette branche, y ajoute la clé `correctif` à l'état du jalon, prouve la cause par un test rouge, corrige, fait relire et ouvre une PR vers la branche testée. Il te rend la main une fois la PR fusionnée. S'il conclut que le comportement n'a jamais été cadré, il supprime sa branche et te rend la main : traite alors le retour comme une attente non cadrée.
-- **Attente non cadrée** : une courte ronde de `izanagi:grilling`, la décision au lieu des décisions, puis le changement par un sous-agent `izanagi:implementer` sur la branche testée.
-- **Tout retour** : la section Test manuel de la note du jalon dans le vault.
+- **Broken behaviour**: start `izanagi:fix` from the tested branch, with the action, the expected and the observed. It creates a `fix/<name>` branch from that branch, adds the `fix` key to the milestone's state, proves the cause with a red test, fixes, has it reviewed and opens a PR to the tested branch. It hands back to you once the PR is merged. If it concludes the behaviour was never framed, it deletes its branch and hands back: then handle the feedback as an unframed expectation.
+- **Unframed expectation**: a short round of `izanagi:grilling`, the decision in the place of the decisions, then the change by an `izanagi:implementer` subagent on the tested branch.
+- **Any feedback**: the Manual test section of the milestone's note in the vault.
 
-## Hors phases
+## Outside phases
 
-- **Conflit.** Un rebase ou une fusion en conflit passe par `izanagi:merge-conflicts`.
-- **Attente de la CI.** Avant de proposer la fusion d'une PR, attends la fin de sa CI : `bash "${CLAUDE_PLUGIN_ROOT}/scripts/wait-ci.sh" <numéro de la PR>`. Le script attend que les checks du dernier commit apparaissent, puis qu'ils finissent. Code 0 : propose la fusion. Code 1 : ne la propose pas, montre les checks rouges, corrige sur la branche de la PR, pousse, puis relance l'attente. Code 3 (aucun check) ou 4 (délai dépassé) : montre la sortie à l'utilisateur et ne fusionne que s'il le demande. « no checks reported » juste après un push ne veut pas dire que la CI est verte.
-- **Push refusé.** Un hook du plugin refuse un `git push` qui vise la branche principale. Ne le contourne pas : passe par une branche et une PR. Seul l'utilisateur change `hook_push` dans `.izanagi/config.env`.
-- **Étape humaine** (jeton de registre, secret de CI, réglage d'un compte) : avec `mattpocock-skills:wizard`, lance-le. Sinon, écris à l'utilisateur les étapes numérotées, avec l'adresse de chaque écran et la commande qui contrôle le résultat, et attends qu'il confirme chacune.
-- **Commandes de l'utilisateur**, à lui rappeler au bon moment s'il les a : `/wait-what` quand une de tes explications ne passe pas, `/handoff` pour emporter un travail dans un autre dossier ou outil, `/triage` pour les issues qu'il a ouvertes lui-même.
+- **Conflict.** A rebase or a merge in conflict goes through `izanagi:merge-conflicts`.
+- **Waiting for the CI.** Before proposing to merge a PR, wait for its CI to finish: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/wait-ci.sh" <PR number>`. The script waits for the checks of the last commit to appear, then to finish. Code 0: propose the merge. Code 1: do not propose it, show the red checks, fix on the PR's branch, push, then wait again. Code 3 (no check) or 4 (timeout): show the output to the user and only merge if they ask. "no checks reported" right after a push does not mean the CI is green.
+- **Push refused.** A plugin hook refuses a `git push` aimed at the main branch. Do not work around it: go through a branch and a PR. Only the user changes `hook_push` in `.izanagi/config.env`.
+- **Human step** (registry token, CI secret, account setting): with `mattpocock-skills:wizard`, start it. Otherwise, write the numbered steps for the user, with the address of each screen and the command that checks the result, and wait until they confirm each.
+- **User commands**, to remind them of at the right moment if they have them: `/wait-what` when one of your explanations does not land, `/handoff` to carry work into another folder or tool, `/triage` for the issues they opened themselves.

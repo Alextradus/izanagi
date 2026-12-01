@@ -1,37 +1,37 @@
-# Type : mobile
+# Type: mobile
 
-Application pour téléphone ou tablette (React Native, Flutter, Kotlin, Swift).
+An application for phone or tablet (React Native, Flutter, Kotlin, Swift).
 
-## Couches de test
+## Test layers
 
-- Unitaire : la logique (`vitest` ou Jest pour React Native, `flutter test`, JUnit).
-- Intégration : les modules avec leurs vraies dépendances (stockage local, client HTTP contre un serveur local), hors émulateur, avec les mêmes outils.
-- Fonctionnelle : sans objet par défaut, le test manuel en tient lieu. Les tests d'interface sur émulateur ou simulateur (Maestro, Detox, `flutter drive`) s'ajoutent plus tard, si la CI prévoit l'émulateur.
+- Unit: the logic (`vitest` or Jest for React Native, `flutter test`, JUnit).
+- Integration: the modules with their real dependencies (local storage, HTTP client against a local server), outside the emulator, with the same tools.
+- Functional: not applicable by default, the manual test stands in for it. Interface tests on an emulator or simulator (Maestro, Detox, `flutter drive`) are added later, if the CI provides the emulator.
 
-## Test manuel par défaut
+## Default manual test
 
-Lancer l'application sur un émulateur ou un appareil branché (`npx expo start`, `flutter run`), à la main.
+Run the application on an emulator or a plugged-in device (`npx expo start`, `flutter run`), by hand.
 
-## Sections de CODING_STANDARDS.md
+## CODING_STANDARDS.md sections
 
-- **Perte d'état en arrière-plan.** L'application oublie son état quand le système la suspend ou la tue.
-- **Fonctionnement hors ligne.** Un écran plante ou reste vide sans réseau.
-- **Permission refusée.** Un refus de caméra, de position ou de notification casse le parcours au lieu de le dégrader.
+- **State lost in the background.** The application forgets its state when the system suspends or kills it.
+- **Offline behaviour.** A screen crashes or stays empty without network.
+- **Permission denied.** A denied camera, location or notification permission breaks the flow instead of degrading it.
 
-## Sécurité
+## Security
 
-Classes de failles que le relecteur sécurité cherche dans le diff, au niveau de risque élevé.
+Vulnerability classes the security reviewer looks for in the diff, at the high risk level.
 
-- **Permission excessive.** L'application demande une permission (position, contacts, stockage) qu'aucune fonction du diff n'utilise.
-- **Stockage local en clair.** Un jeton ou une donnée personnelle est rangé hors du trousseau du système (Keychain, Keystore).
-- **Lien profond non validé.** Un lien entrant déclenche une action ou ouvre un écran protégé sans contrôle.
-- **Transport non chiffré.** Une requête part en HTTP, ou la vérification du certificat est désactivée.
-- **Secret dans le binaire.** Une clé privée ou un secret d'API est compilé dans l'application.
+- **Excessive permission.** The application asks for a permission (location, contacts, storage) that no feature in the diff uses.
+- **Plain local storage.** A token or personal data is stored outside the system keychain (Keychain, Keystore).
+- **Unvalidated deep link.** An incoming link triggers an action or opens a protected screen without a check.
+- **Unencrypted transport.** A request goes over HTTP, or certificate verification is disabled.
+- **Secret in the binary.** A private key or an API secret is compiled into the application.
 
-## Livrable
+## Deliverable
 
-Ce type n'a pas de livrable par défaut. Le projet écrit dans `release.yml` le job `livrable`, qui construit l'application mobile qu'il distribue. Tant que le projet ne l'a pas écrit, ce job échoue et la release ne se crée pas.
+This type has no default deliverable. The project writes the `livrable` job in `release.yml`, which builds the mobile application it distributes. As long as the project has not written it, this job fails and the release is not created.
 
-## Prérequis
+## Prerequisites
 
-La toolchain de la pile, le SDK Android (Android Studio) et un émulateur. Pour iOS, un Mac avec Xcode : un poste Windows ou Linux ne peut pas compiler pour iOS.
+The stack's toolchain, the Android SDK (Android Studio) and an emulator. For iOS, a Mac with Xcode: a Windows or Linux machine cannot build for iOS.

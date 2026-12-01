@@ -1,50 +1,52 @@
 ---
 name: doctor
-description: Contrôler le poste et le cadre Izanagi d'un projet (outils, navigateurs Playwright, outils de mutation, hooks, réglages, version du cadre, contrat de vérification, cohérence de l'état avec git) et proposer la correction de chaque écart. À lancer quand un flux se comporte de façon inattendue ou après un changement de poste.
+description: Check the machine and the Izanagi framework of a project (tools, Playwright browsers, mutation tools, hooks, settings, framework version, verification contract, consistency of the state with git) and propose the fix of each gap. Run it when a flow behaves unexpectedly or after changing machines.
 ---
 
 # Doctor
 
-Tu contrôles le poste et le cadre du projet courant, puis tu proposes la correction de chaque écart. Tu ne corriges rien sans l'accord de l'utilisateur, et tu ne désinstalles jamais rien.
+You check the machine and the framework of the current project, then you propose the fix of each gap. You fix nothing without the user's agreement, and you never uninstall anything.
 
-## 1. Lancer le contrôle
+**Language.** Speak to the user in the language of the `language` key of `.izanagi/config.env`, `en` when the key is missing. The script's lines are quoted as they are.
+
+## 1. Run the check
 
 ```bash
-bash "${CLAUDE_PLUGIN_ROOT}/scripts/doctor.sh" <racine du projet>
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/doctor.sh" <project root>
 ```
 
-Le script rend une ligne par contrôle, `ok      <contrôle>` ou `écart   <contrôle> : <détail>`, et sort avec 1 s'il y a un écart. S'il sort avec 2 et `pas un projet Izanagi`, renvoie à `/izanagi:init` et arrête-toi.
+The script returns one line per check, `ok      <check>` or `écart   <check> : <detail>`, and exits with 1 if there is a gap. If it exits with 2 and `pas un projet Izanagi`, point to `/izanagi:init` and stop.
 
-## 2. Ajouter ce que le script ne voit pas
+## 2. Add what the script does not see
 
-**Hooks du plugin.** Le script contrôle le réglage des clés `hook_push`, `hook_verification` et `hook_destructive`, pas le chargement des hooks par Claude Code. Dis à l'utilisateur que `/hooks` liste les hooks chargés, et qu'il doit y voir `session-start.sh`, `guard-push.sh`, `guard-destructive.sh` et `verify-implementer.sh`.
+**Plugin hooks.** The script checks the setting of the `hook_push`, `hook_verification` and `hook_destructive` keys, not the loading of the hooks by Claude Code. Tell the user that `/hooks` lists the loaded hooks, and that they should see `session-start.sh`, `guard-push.sh`, `guard-destructive.sh` and `verify-implementer.sh` there.
 
-**Skills en double.** Regarde ta liste de skills. Un skill d'un autre plugin qui a le rôle d'un skill d'Izanagi est un doublon : `superpowers:brainstorming`, `superpowers:writing-plans`, `superpowers:subagent-driven-development`, `superpowers:test-driven-development`, `superpowers:systematic-debugging`, `mattpocock-skills:grilling`, `mattpocock-skills:tdd`, `mattpocock-skills:code-review`, `mattpocock-skills:diagnosing-bugs`, `mattpocock-skills:domain-modeling`. Signale ceux que tu vois, en une ligne chacun. Le `CLAUDE.md` du projet dit déjà que les skills `izanagi:*` priment, donc un doublon n'est pas une panne. Si Superpowers est actif, dis que son hook de démarrage pousse ses propres skills à chaque session, et que l'utilisateur peut le désactiver pour ce projet.
+**Duplicate skills.** Look at your list of skills. A skill from another plugin that has the role of an Izanagi skill is a duplicate: `superpowers:brainstorming`, `superpowers:writing-plans`, `superpowers:subagent-driven-development`, `superpowers:test-driven-development`, `superpowers:systematic-debugging`, `mattpocock-skills:grilling`, `mattpocock-skills:tdd`, `mattpocock-skills:code-review`, `mattpocock-skills:diagnosing-bugs`, `mattpocock-skills:domain-modeling`. Report those you see, one line each. The project's `CLAUDE.md` already says the `izanagi:*` skills take precedence, so a duplicate is not a failure. If Superpowers is active, say that its startup hook pushes its own skills at each session, and that the user can disable it for this project.
 
-**Ligne de priorité.** Vérifie que `CLAUDE.md` contient la ligne qui dit que les skills `izanagi:*` priment. Si elle manque, c'est un écart.
+**Priority line.** Check that `CLAUDE.md` contains the line saying the `izanagi:*` skills take precedence. If it is missing, it is a gap.
 
-## 3. Rendre compte
+## 3. Report
 
-Rends la sortie du script dans un bloc de code, puis la liste des écarts. Pour chacun, donne la commande ou le geste qui le corrige :
+Return the script's output in a code block, then the list of gaps. For each, give the command or the action that fixes it:
 
-| Écart | Correction |
+| Gap | Fix |
 |---|---|
-| `outil <nom>` | la commande d'installation officielle de l'outil |
-| `gh connecté` | `gh auth login`, que l'utilisateur lance lui-même |
-| `wsl` | `wsl --install`, ou retirer `linux` des systèmes cibles de `docs/agents/harness.md` |
+| `outil <name>` | the tool's official install command |
+| `gh connecté` | `gh auth login`, which the user runs themselves |
+| `wsl` | `wsl --install`, or remove `linux` from the target systems of `docs/agents/harness.md` |
 | `hook pre-push` | `git config core.hooksPath .githooks` |
-| `config.env` | remplir les clés citées dans `.izanagi/config.env` |
+| `config.env` | fill the cited keys in `.izanagi/config.env` |
 | `version du cadre`, `jalon.md` | `/izanagi:upgrade` |
-| `hook_push`, `hook_verification` | remettre `block` dans `.izanagi/config.env`. C'est un choix de l'utilisateur : rappelle-le sans insister |
-| `hook_destructive` | remettre `ask` dans `.izanagi/config.env`. Même remarque |
-| `permissions` | ajouter les règles citées à la liste `permissions.deny` de `.claude/settings.json`, avec l'outil Edit, sans toucher aux autres clés |
-| `actions épinglées` | remplacer l'étiquette de chaque action citée par le SHA de son commit, l'étiquette en commentaire (`uses: <action>@<SHA> # v1.2.3`). Le SHA se lit avec `gh api repos/<propriétaire>/<action>/commits/<étiquette> --jq .sha` |
-| `outil gitleaks` | `winget install Gitleaks.Gitleaks` sous Windows, `brew install gitleaks` sous macOS, le binaire de https://github.com/gitleaks/gitleaks/releases sous Linux |
-| `navigateurs Playwright`, `navigateurs Playwright (WSL)` | `npx playwright install chromium`, lancé dans le dossier du composant TypeScript, ou dans WSL pour la seconde ligne. Le script lit `browser` dans `.izanagi/config.env` et ne contrôle rien tant que la clé manque ou vaut `no` |
-| `cargo-mutants`, `stryker`, `mutmut` | la commande que la ligne donne : `cargo install cargo-mutants`, `npm install --save-dev @stryker-mutator/core @stryker-mutator/vitest-runner` dans le dossier du composant, `uv add --dev mutmut` dans le dossier du composant. Le script lit `mutation` dans `.izanagi/config.env` et ne contrôle rien tant que la clé manque ou vaut `no` |
-| `contrat` | `bash "${CLAUDE_PLUGIN_ROOT}/scripts/check-contract.sh" <racine>` pour le détail, puis la correction de chaque règle |
-| `état` | git l'emporte. Sur une branche de flux, `/izanagi:milestone` corrige l'état. Sur la branche principale, supprimer `.izanagi/state.env` par une PR |
+| `hook_push`, `hook_verification` | set `block` again in `.izanagi/config.env`. It is the user's choice: remind them without insisting |
+| `hook_destructive` | set `ask` again in `.izanagi/config.env`. Same remark |
+| `permissions` | add the cited rules to the `permissions.deny` list of `.claude/settings.json`, with the Edit tool, without touching the other keys |
+| `actions épinglées` | replace the tag of each cited action with its commit's SHA, the tag as a comment (`uses: <action>@<SHA> # v1.2.3`). The SHA is read with `gh api repos/<owner>/<action>/commits/<tag> --jq .sha` |
+| `outil gitleaks` | `winget install Gitleaks.Gitleaks` on Windows, `brew install gitleaks` on macOS, the binary from https://github.com/gitleaks/gitleaks/releases on Linux |
+| `navigateurs Playwright`, `navigateurs Playwright (WSL)` | `npx playwright install chromium`, run in the TypeScript component's folder, or in WSL for the second line. The script reads `browser` in `.izanagi/config.env` and checks nothing as long as the key is missing or is `no` |
+| `cargo-mutants`, `stryker`, `mutmut` | the command the line gives: `cargo install cargo-mutants`, `npm install --save-dev @stryker-mutator/core @stryker-mutator/vitest-runner` in the component's folder, `uv add --dev mutmut` in the component's folder. The script reads `mutation` in `.izanagi/config.env` and checks nothing as long as the key is missing or is `no` |
+| `contrat` | `bash "${CLAUDE_PLUGIN_ROOT}/scripts/check-contract.sh" <root>` for the detail, then the fix of each rule |
+| `état` | git wins. On a flow branch, `/izanagi:milestone` fixes the state. On the main branch, delete `.izanagi/state.env` through a PR |
 
-Attends l'accord de l'utilisateur avant de lancer une correction.
+Wait for the user's agreement before running a fix.
 
-Propose enfin deux contrôles plus longs, que le script ne lance pas : `bash scripts/check.sh --host`, qui dit si la vérification passe sur ce poste, et `/izanagi:upgrade`, qui montre les écarts du projet au gabarit.
+Finally propose two longer checks, which the script does not run: `bash scripts/check.sh --host`, which says whether the verification passes on this machine, and `/izanagi:upgrade`, which shows the project's gaps to the template.

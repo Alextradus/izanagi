@@ -1,45 +1,45 @@
-# Type : api
+# Type: api
 
-API ou service réseau, sans interface graphique.
+An API or network service, without a graphical interface.
 
-## Couches de test
+## Test layers
 
-- Unitaire : la logique métier, sans réseau ni base (`cargo test`, `vitest`, `pytest`).
-- Intégration : les routes, par une requête HTTP réelle contre le service lancé sur un port local, avec une base de test que le test démarre lui-même (`reqwest` en Rust, `supertest` avec vitest, `httpx` avec pytest).
-- Fonctionnelle : un scénario HTTP de bout en bout contre le service lancé, sans accès à son code. Une fixture démarre le service sur un port libre et l'arrête à la fin (`reqwest` dans `tests/fonctionnel_*.rs`, `fetch` avec vitest, `httpx` avec pytest).
+- Unit: the business logic, without network or database (`cargo test`, `vitest`, `pytest`).
+- Integration: the routes, through a real HTTP request against the service started on a local port, with a test database the test starts itself (`reqwest` in Rust, `supertest` with vitest, `httpx` with pytest).
+- Functional: an end-to-end HTTP scenario against the running service, without access to its code. A fixture starts the service on a free port and stops it at the end (`reqwest` in `tests/fonctionnel_*.rs`, `fetch` with vitest, `httpx` with pytest).
 
-## Test manuel par défaut
+## Default manual test
 
-Lancer le service (`npm run dev`, `uv run fastapi dev`, `cargo run`), puis appeler une route avec `curl` depuis un second terminal.
+Start the service (`npm run dev`, `uv run fastapi dev`, `cargo run`), then call a route with `curl` from a second terminal.
 
-## Sections de CODING_STANDARDS.md
+## CODING_STANDARDS.md sections
 
-- **Entrée non validée.** Une route accepte un corps ou un paramètre sans contrôle de type ni de taille.
-- **Contrat cassé.** Un champ de réponse change de nom ou de type sans que les clients soient prévenus.
-- **Migration non rejouable.** Un changement de schéma échoue sur une base déjà migrée, ou perd des données.
-- **Secret dans le dépôt.** Une clé ou un mot de passe est écrit dans le code ou dans un fichier suivi.
+- **Unvalidated input.** A route accepts a body or a parameter without a type or size check.
+- **Broken contract.** A response field changes name or type without clients being told.
+- **Migration that cannot be replayed.** A schema change fails on an already migrated database, or loses data.
+- **Secret in the repository.** A key or a password is written in the code or in a tracked file.
 
-## Sécurité
+## Security
 
-Classes de failles que le relecteur sécurité cherche dans le diff, au niveau de risque élevé.
+Vulnerability classes the security reviewer looks for in the diff, at the high risk level.
 
-- **Injection.** Une entrée de la requête entre dans une requête SQL, une commande système ou un chemin de fichier sans paramètre lié ni validation.
-- **Contrôle d'accès absent.** Une route lit ou modifie une ressource sans vérifier que l'appelant y a droit, ou se fie à un identifiant fourni par le client.
-- **Authentification affaiblie.** Un jeton n'est pas vérifié (signature, expiration, audience), ou un mot de passe est stocké sans hachage lent.
-- **Fuite dans les réponses ou les journaux.** Une erreur renvoie une trace interne, ou un journal écrit un jeton, un mot de passe ou une donnée personnelle.
-- **Requête vers une adresse fournie.** Le service appelle une URL donnée par le client sans liste d'hôtes permis.
-- **Secret dans le dépôt.** Une clé ou un mot de passe est écrit dans le code ou dans un fichier suivi.
+- **Injection.** Request input enters an SQL query, a system command or a file path without a bound parameter or validation.
+- **Missing access control.** A route reads or changes a resource without checking that the caller is allowed to, or trusts an identifier the client provides.
+- **Weakened authentication.** A token is not verified (signature, expiry, audience), or a password is stored without a slow hash.
+- **Leak in responses or logs.** An error returns an internal trace, or a log writes a token, a password or personal data.
+- **Request to a supplied address.** The service calls a URL the client gives without an allow list of hosts.
+- **Secret in the repository.** A key or a password is written in the code or in a tracked file.
 
-## Livrable
+## Deliverable
 
-La release ne joint aucun fichier. Le tag et la release marquent la version, et `deploiement.yml` met cette version en service.
+The release attaches no file. The tag and the release mark the version, and `deploiement.yml` puts that version into service.
 
-## Déploiement
+## Deployment
 
-Izanagi ne choisit pas d'hébergeur. Le projet écrit la commande qui déploie un tag, dans l'entrée `deployment` de `docs/agents/harness.md`, et `deploiement.yml` la lance à la main sur un tag. Tant qu'elle vaut « à préciser », le workflow n'existe pas.
+Izanagi does not choose a host. The project writes the command that deploys a tag, in the `deployment` entry of `docs/agents/harness.md`, and `deploiement.yml` runs it by hand on a tag. As long as it is "à préciser", the workflow does not exist.
 
-La commande lit des secrets du dépôt, par exemple le jeton de l'hébergeur ou la chaîne de connexion à la base de production. GitHub ne les met pas dans son environnement. La commande les écrit donc en expression `${{ secrets.NOM }}`, par exemple `FLY_API_TOKEN=${{ secrets.FLY_API_TOKEN }} flyctl deploy`. Le skill `wizard` aide à poser ces secrets dans les réglages du dépôt.
+The command reads repository secrets, for example the host's token or the production database connection string. GitHub does not put them in its environment. The command therefore writes them as `${{ secrets.NAME }}` expressions, for example `FLY_API_TOKEN=${{ secrets.FLY_API_TOKEN }} flyctl deploy`. The `wizard` skill helps set these secrets in the repository settings.
 
-## Prérequis
+## Prerequisites
 
-La toolchain de la pile, et la base de données de test (service local, conteneur ou SQLite). Ajoute le port utilisé à la documentation du projet.
+The stack's toolchain, and the test database (local service, container or SQLite). Add the port used to the project's documentation.

@@ -91,18 +91,18 @@ for s in review planning milestone task fix; do
   grep -qF 'references/risk.md' "skills/$s/SKILL.md" || echoue "skills/$s ne renvoie pas à references/risk.md"
 done
 grep -qF 'scripts/risk.sh' skills/review/SKILL.md || echoue "skills/review ne lance pas scripts/risk.sh"
-grep -qF '**Risque :**' skills/planning/SKILL.md || echoue "le gabarit de plan n'a pas de ligne Risque"
+grep -qF '**Risk:**' skills/planning/SKILL.md || echoue "le gabarit de plan n'a pas de ligne Risque"
 # Décision 141 : la revue de jalon garde le relecteur Spec, même si toutes ses
 # tranches étaient de niveau faible.
 for f in skills/milestone/SKILL.md references/risk.md; do
-  grep -qF 'avec `normal` au minimum' "$f" || echoue "$f : la revue de jalon n'a pas le niveau normal au minimum"
+  grep -qF 'with `normal` at minimum' "$f" || echoue "$f : la revue de jalon n'a pas le niveau normal au minimum"
 done
 # Décision 142 (remplace la 39) : un Important au tour unique du niveau faible
 # fait monter le niveau retenu à normal.
 for f in skills/review/SKILL.md references/risk.md; do
-  grep -qF 'monte à `normal`' "$f" || echoue "$f : un Important au niveau faible ne monte pas le niveau"
+  grep -qF 'goes up to `normal`' "$f" || echoue "$f : un Important au niveau faible ne monte pas le niveau"
 done
-grep -qF 'les corrections n'"'"'ont pas été relues' skills/review/SKILL.md && echoue "skills/review laisse encore un Important du niveau faible sans relecture"
+grep -qF 'fixes were not reviewed' skills/review/SKILL.md && echoue "skills/review laisse encore un Important du niveau faible sans relecture"
 # Le niveau du milieu s'appelle normal, jamais moyen.
 for f in .github/pull_request_template.md templates/core/.github/pull_request_template.md; do
   grep -qF 'moyen' "$f" && echoue "$f : niveau « moyen » au lieu de normal"
@@ -111,62 +111,62 @@ done
 # La clôture met en index la suppression de l'état, que `state.sh clear` ne fait pas.
 grep -qF 'git add -u -- .izanagi' skills/milestone/SKILL.md || echoue "la clôture de jalon ne retire pas state.env de l'index"
 # `task` s'arrête au cadrage quand le changement est trop gros, et clôt comme `jalon`.
-grep -qF '**Garde-fou.**' skills/task/SKILL.md || echoue "skills/task n'a pas de garde-fou"
+grep -qF '**Guardrail.**' skills/task/SKILL.md || echoue "skills/task n'a pas de garde-fou"
 grep -qF '/izanagi:milestone' skills/task/SKILL.md || echoue "le garde-fou de task ne propose pas /izanagi:milestone"
 grep -qF '❓ **Q1** - ' skills/grilling/SKILL.md || echoue "le tour de grilling n'a pas le repère ❓ (#45)"
-grep -qF '➡️ <la réponse' skills/grilling/SKILL.md || echoue "le tour de grilling n'a pas le repère ➡️ (#45)"
+grep -qF '➡️ <the answer' skills/grilling/SKILL.md || echoue "le tour de grilling n'a pas le repère ➡️ (#45)"
 grep -qF 'git add -u -- .izanagi' skills/task/SKILL.md || echoue "la clôture de task ne retire pas state.env de l'index"
 # `fix` : `jalon` le lance par l'outil Skill, ce que `disable-model-invocation` interdit.
 # Lu le 2026-11-13 dans https://code.claude.com/docs/en/skills.md : avec ce champ,
 # Claude Code bloque l'appel du skill par le modèle.
 [[ -z $(champ skills/fix/SKILL.md disable-model-invocation) ]] || echoue "skills/fix porte disable-model-invocation : jalon ne pourrait pas le lancer"
 grep -qF 'izanagi:fix' skills/milestone/SKILL.md || echoue "les retours de test de jalon ne passent pas par izanagi:fix"
-grep -qF '**Hors jalon.**' skills/fix/SKILL.md && grep -qF '**Dans un jalon.**' skills/fix/SKILL.md || echoue "skills/fix ne nomme pas ses deux cas à la clôture"
+grep -qF '**Outside a milestone.**' skills/fix/SKILL.md && grep -qF '**In a milestone.**' skills/fix/SKILL.md || echoue "skills/fix ne nomme pas ses deux cas à la clôture"
 for s in task fix; do
   grep -qF '**Abandon.**' "skills/$s/SKILL.md" || echoue "skills/$s ne dit pas quoi faire d'un flux abandonné"
-  grep -qF 'ne la remonte pas' "skills/$s/SKILL.md" || echoue "skills/$s peut monter le patch deux fois"
+  grep -qF 'do not bump it again' "skills/$s/SKILL.md" || echoue "skills/$s peut monter le patch deux fois"
 done
-grep -qF 'Dans un flux' skills/review/SKILL.md || echoue "skills/review n'écrit le tour que dans un jalon"
+grep -qF 'In a flow' skills/review/SKILL.md || echoue "skills/review n'écrit le tour que dans un jalon"
 grep -qF 'izanagi:diagnostician' skills/fix/SKILL.md || echoue "skills/fix ne lance pas le diagnostiqueur"
-grep -qF 'set fix=<nom court> --commit' skills/fix/SKILL.md || echoue "skills/fix ne pose pas la clé correctif dans un jalon"
+grep -qF 'set fix=<short name> --commit' skills/fix/SKILL.md || echoue "skills/fix ne pose pas la clé correctif dans un jalon"
 grep -qF 'set fix= --commit' skills/fix/SKILL.md || echoue "skills/fix ne retire pas la clé correctif"
 grep -qF 'git add -u -- .izanagi' skills/fix/SKILL.md || echoue "la clôture de fix ne retire pas state.env de l'index"
 # `upgrade` crée sa branche avant la section des migrations, qu'un cadre à jour saute.
-awk '/^## 2\. Migrer/ { exit } /crée `task\/izanagi-upgrade`/ { vu = 1 } END { exit !vu }' skills/upgrade/SKILL.md ||
+awk '/^## 2\. Migrate/ { exit } /create `task\/izanagi-upgrade`/ { vu = 1 } END { exit !vu }' skills/upgrade/SKILL.md ||
   echoue "upgrade ne crée pas sa branche avant la section Migrer"
 
 # Relecteur sécurité : chaque fiche de type a sa section, et `review` le lance au
 # niveau élevé.
 for t in references/types/*.md; do
-  grep -qx '## Sécurité' "$t" || echoue "$t : pas de section ## Sécurité"
+  grep -qx '## Security' "$t" || echoue "$t : pas de section ## Security"
 done
 # Couches de test (décision 93) : chaque fiche de type a les trois puces dans sa
 # section, et la couche fonctionnelle d'un front emploie Playwright.
 for t in references/types/*.md; do
-  section="$(awk '/^## / { dedans = ($0 == "## Couches de test") ; next } dedans' "$t")"
-  for couche in Unitaire Intégration Fonctionnelle; do
-    grep -q "^- $couche : " <<<"$section" || echoue "$t : pas de puce « $couche » dans la section Couches de test"
+  section="$(awk '/^## / { dedans = ($0 == "## Test layers") ; next } dedans' "$t")"
+  for couche in Unit Integration Functional; do
+    grep -q "^- $couche: " <<<"$section" || echoue "$t : pas de puce « $couche » dans la section Test layers"
   done
 done
-grep -qE '^- Fonctionnelle : .*Playwright' references/types/web-frontend.md || echoue "web-frontend : la couche fonctionnelle ne nomme pas Playwright"
+grep -qE '^- Functional: .*Playwright' references/types/web-frontend.md || echoue "web-frontend : la couche fonctionnelle ne nomme pas Playwright"
 # Livrable (décision 126) : chaque fiche dit ce que la release publie. Les fiches
 # d'un type à registre renvoient à `wizard` pour la publication de confiance, et
 # `api` et `web-frontend` ont une section Déploiement (décision 128).
 for t in references/types/*.md; do
-  grep -qx '## Livrable' "$t" || echoue "$t : pas de section ## Livrable"
+  grep -qx '## Deliverable' "$t" || echoue "$t : pas de section ## Deliverable"
 done
 for t in library cli; do
-  section="$(awk '/^## / { dedans = ($0 == "## Livrable") ; next } dedans' "references/types/$t.md")"
-  grep -qF 'publication de confiance' <<<"$section" || echoue "$t : le livrable ne parle pas de la publication de confiance"
+  section="$(awk '/^## / { dedans = ($0 == "## Deliverable") ; next } dedans' "references/types/$t.md")"
+  grep -qF 'trusted publishing' <<<"$section" || echoue "$t : le livrable ne parle pas de la publication de confiance"
   grep -qF 'wizard' <<<"$section" || echoue "$t : le livrable ne nomme pas wizard"
 done
 for t in api web-frontend; do
-  grep -qx '## Déploiement' "references/types/$t.md" || echoue "$t : pas de section ## Déploiement"
-  section="$(awk '/^## / { dedans = ($0 == "## Déploiement") ; next } dedans' "references/types/$t.md")"
-  grep -qF 'secrets du dépôt' <<<"$section" || echoue "$t : le déploiement ne nomme pas les secrets du dépôt"
+  grep -qx '## Deployment' "references/types/$t.md" || echoue "$t : pas de section ## Deployment"
+  section="$(awk '/^## / { dedans = ($0 == "## Deployment") ; next } dedans' "references/types/$t.md")"
+  grep -qF 'repository secrets' <<<"$section" || echoue "$t : le déploiement ne nomme pas les secrets du dépôt"
 done
 for t in desktop mobile game data-ml; do
-  section="$(awk '/^## / { dedans = ($0 == "## Livrable") ; next } dedans' "references/types/$t.md")"
+  section="$(awk '/^## / { dedans = ($0 == "## Deliverable") ; next } dedans' "references/types/$t.md")"
   grep -qF 'release.yml' <<<"$section" || echoue "$t : le livrable ne renvoie pas à release.yml"
 done
 # L'entretien et `init` nomment les clés de la 0.8.
@@ -174,46 +174,46 @@ for cle in language deployment version_component; do
   grep -qF "$cle" references/interview.md || echoue "references/interview.md ne nomme pas $cle"
   grep -qF "| \`$cle\` |" skills/init/SKILL.md || echoue "skills/init : pas de ligne $cle dans le tableau des valeurs"
 done
-grep -qF 'publication de confiance' skills/init/SKILL.md || echoue "skills/init : pas de rappel de la publication de confiance"
+grep -qF 'trusted publishing' skills/init/SKILL.md || echoue "skills/init : pas de rappel de la publication de confiance"
 # L'entretien et `init` suivent les couches : plus de clé `couches`, le cinquième
 # champ de `component=`, la vérification complète à la fin de la pose.
 grep -qF 'couches=' references/interview.md && echoue "references/interview.md garde la clé couches="
 grep -qF '| `couches` |' skills/init/SKILL.md && echoue "skills/init garde la clé couches"
-for mot in '<lancement>|<couches>' 'browser=yes' 'fonctionnel_projet=' 'test:unitaire' 'test:integration' 'test:fonctionnel' '@vitest/coverage-v8' 'required-features = ["fonctionnel"]' 'tests/unitaires' 'tests/fonctionnels'; do
+for mot in '<launch>|<layers>' 'browser=yes' 'fonctionnel_projet=' 'test:unitaire' 'test:integration' 'test:fonctionnel' '@vitest/coverage-v8' 'required-features = ["fonctionnel"]' 'tests/unitaires' 'tests/fonctionnels'; do
   grep -qF -- "$mot" references/interview.md || echoue "references/interview.md ne nomme pas « $mot »"
 done
-for mot in '`browser`' '`fonctionnel_projet`' '<lancement>\|<couches>' 'check.sh --host --full'; do
+for mot in '`browser`' '`fonctionnel_projet`' '<launch>\|<layers>' 'check.sh --host --full'; do
   grep -qF -- "$mot" skills/init/SKILL.md || echoue "skills/init ne nomme pas « $mot »"
 done
 grep -qF 'izanagi:reviewer-security' skills/review/SKILL.md || echoue "skills/review ne lance pas izanagi:reviewer-security"
-grep -qF 'Standards, Spec et Sécurité' references/risk.md || echoue "references/risk.md : pas de relecteur Sécurité au niveau élevé"
+grep -qF 'Standards, Spec and Security' references/risk.md || echoue "references/risk.md : pas de relecteur Sécurité au niveau élevé"
 
 # Règles générales par langage : chaque fichier que l'index nomme existe, et chaque
 # règle (`## R<n>. …`) a sa ligne `Source : …`.
-[[ -f references/langages/index.md ]] || echoue "references/langages/index.md absent"
-fichiers_langage="$(grep -oE '`[a-z-]+\.md`' references/langages/index.md | tr -d '`' | sort -u)"
-[[ -n $fichiers_langage ]] || echoue "references/langages/index.md ne nomme aucun fichier"
+[[ -f references/languages/index.md ]] || echoue "references/languages/index.md absent"
+fichiers_langage="$(grep -oE '`[a-z-]+\.md`' references/languages/index.md | tr -d '`' | sort -u)"
+[[ -n $fichiers_langage ]] || echoue "references/languages/index.md ne nomme aucun fichier"
 for f in $fichiers_langage; do
-  [[ -f references/langages/$f ]] || echoue "references/langages/$f nommé par l'index et absent"
-  regles="$(grep -cE '^## R[0-9]+\. ' "references/langages/$f" || true)"
-  sources="$(grep -cE '^Source : ' "references/langages/$f" || true)"
-  ((regles >= 8)) || echoue "references/langages/$f : $regles règles, huit au moins attendues"
-  ((regles == sources)) || echoue "references/langages/$f : $regles règles pour $sources sources"
+  [[ -f references/languages/$f ]] || echoue "references/languages/$f nommé par l'index et absent"
+  regles="$(grep -cE '^## R[0-9]+\. ' "references/languages/$f" || true)"
+  sources="$(grep -cE '^Source: ' "references/languages/$f" || true)"
+  ((regles >= 8)) || echoue "references/languages/$f : $regles règles, huit au moins attendues"
+  ((regles == sources)) || echoue "references/languages/$f : $regles règles pour $sources sources"
 done
 
 # Les deux couches de règles par langage : le relecteur Standards et l'implémenteur
 # les lisent, et les flux qui les lancent leur passent le chemin de l'index.
 for a in reviewer-standards implementer; do
   grep -qF 'docs/standards/' "agents/$a.md" || echoue "agents/$a.md ne lit pas docs/standards/"
-  grep -qF 'langages/index.md' "agents/$a.md" || echoue "agents/$a.md ne lit pas l'index des langages"
+  grep -qF 'languages/index.md' "agents/$a.md" || echoue "agents/$a.md ne lit pas l'index des langages"
 done
 for s in review task-loop task fix; do
-  grep -qF 'references/langages/index.md' "skills/$s/SKILL.md" || echoue "skills/$s ne passe pas references/langages/index.md"
+  grep -qF 'references/languages/index.md' "skills/$s/SKILL.md" || echoue "skills/$s ne passe pas references/languages/index.md"
 done
 
 # Les flux notent au journal les corrections de l'utilisateur, que la rétrospective lit.
 for s in task-loop task fix; do
-  grep -qF 'Correction : ' "skills/$s/SKILL.md" || echoue "skills/$s ne note pas les corrections au journal"
+  grep -qF 'Correction: ' "skills/$s/SKILL.md" || echoue "skills/$s ne note pas les corrections au journal"
 done
 
 # Rétrospective : `jalon` la lance à la clôture (par l'outil Skill, donc sans
@@ -224,24 +224,24 @@ grep -qF '/retro' skills/milestone/SKILL.md && echoue "la clôture de jalon prop
 awk '/izanagi:retro/ { r = NR } /git rm -f --ignore-unmatch/ { s = NR } END { exit !(r && s && r < s) }' skills/milestone/SKILL.md ||
   echoue "la clôture de jalon supprime le journal avant la rétrospective"
 for s in task fix; do
-  grep -qF 'une leçon à garder ?' "skills/$s/SKILL.md" || echoue "skills/$s ne pose pas la question de la leçon"
+  grep -qF 'a lesson to keep?' "skills/$s/SKILL.md" || echoue "skills/$s ne pose pas la question de la leçon"
 done
-for mot in 'scripts/refusals.sh' 'scripts/history.sh' 'chore(izanagi)' 'Correction : ' 'docs/standards/' '## À proposer au plugin' 'sensitive_paths' 'gh issue create'; do
+for mot in 'scripts/refusals.sh' 'scripts/history.sh' 'chore(izanagi)' 'Correction: ' 'docs/standards/' '## For the plugin' 'sensitive_paths' 'gh issue create'; do
   grep -qF -- "$mot" skills/retro/SKILL.md || echoue "skills/retro ne nomme pas « $mot »"
 done
 
 # Remontée des règles au plugin : jamais sans l'utilisateur. `contribuer` ne se lance
 # que sur sa demande, montre le diff et attend son accord avant de pousser.
 [[ $(champ skills/contribute/SKILL.md disable-model-invocation) == true ]] || echoue "skills/contribuer peut être lancé par le modèle"
-for mot in '## À proposer au plugin' 'repository' 'gh repo fork' 'langage/<langage>-' 'gh pr create' '**Accord.**'; do
+for mot in '## For the plugin' 'repository' 'gh repo fork' 'language/<language>-' 'gh pr create' '**Agreement.**'; do
   grep -qF -- "$mot" skills/contribute/SKILL.md || echoue "skills/contribuer ne nomme pas « $mot »"
 done
-awk '/\*\*Accord\.\*\*/ { a = NR } /git push/ { if (!p) p = NR } END { exit !(a && p && a < p) }' skills/contribute/SKILL.md ||
+awk '/\*\*Agreement\.\*\*/ { a = NR } /git push/ { if (!p) p = NR } END { exit !(a && p && a < p) }' skills/contribute/SKILL.md ||
   echoue "skills/contribuer pousse avant l'étape d'accord"
-awk '/\*\*Accord\.\*\*/ { a = NR } /gh repo fork <dépôt>/ { if (!f) f = NR } END { exit !(a && f && a < f) }' skills/contribute/SKILL.md ||
+awk '/\*\*Agreement\.\*\*/ { a = NR } /gh repo fork <repository>/ { if (!f) f = NR } END { exit !(a && f && a < f) }' skills/contribute/SKILL.md ||
   echoue "skills/contribuer crée le fork avant l'étape d'accord"
 grep -qF '/izanagi:contribute' skills/milestone/SKILL.md || echoue "la clôture de jalon ne propose pas /izanagi:contribute"
-grep -qF '## À proposer au plugin' skills/upgrade/SKILL.md || echoue "upgrade ne retire pas les règles reprises par le plugin"
+grep -qF '## For the plugin' skills/upgrade/SKILL.md || echoue "upgrade ne retire pas les règles reprises par le plugin"
 
 # Chaque renvoi `izanagi:<nom>` désigne un skill ou un sous-agent du plugin.
 while IFS= read -r nom; do
@@ -251,15 +251,15 @@ done < <(grep -rhoE 'izanagi:[a-z][a-z-]*' skills agents references templates RE
 # Couches de test (0.7) : le plan donne une couche à chaque couture et une ligne
 # d'acceptation à la couche fonctionnelle ; `tdd` décrit les couches, la double boucle
 # et les propriétés.
-for mot in '- couche :' '<interface> (<couche>)' '**Acceptation :**' 'fonctionnelle' 'harness.md'; do
+for mot in '- couche :' '<interface> (<layer>)' '**Acceptance:**' 'fonctionnelle' 'harness.md'; do
   grep -qF -- "$mot" skills/planning/SKILL.md || echoue "skills/planning ne nomme pas « $mot »"
 done
-grep -qF 'couche de chaque couture' skills/planning/SKILL.md || echoue "la relecture du plan ne contrôle pas la couche de chaque couture"
-grep -qF 'couche à chaque couture' skills/milestone/SKILL.md || echoue "la phase plan de jalon n'exige pas une couche à chaque couture"
-for titre in '## Couches' '## Double boucle' '## Propriétés'; do
+grep -qF 'layer of each seam' skills/planning/SKILL.md || echoue "la relecture du plan ne contrôle pas la couche de chaque couture"
+grep -qF 'layer at each seam' skills/milestone/SKILL.md || echoue "la phase plan de jalon n'exige pas une couche à chaque couture"
+for titre in '## Layers' '## Double loop' '## Properties'; do
   grep -qxF -- "$titre" skills/tdd/SKILL.md || echoue "skills/tdd n'a pas la section « $titre »"
 done
-for mot in 'check.sh --full' 'proptest' 'fast-check' 'hypothesis' 'tests/fonctionnels' 'premier besoin'; do
+for mot in 'check.sh --full' 'proptest' 'fast-check' 'hypothesis' 'tests/fonctionnels' 'first need'; do
   grep -qF -- "$mot" skills/tdd/SKILL.md || echoue "skills/tdd ne nomme pas « $mot »"
 done
 
@@ -267,14 +267,14 @@ done
 for s in task-loop task fix; do
   grep -qF -- '--full' "skills/$s/SKILL.md" || echoue "skills/$s ne nomme pas --full"
 done
-grep -qF 'scénario d'"'"'acceptation' skills/task-loop/SKILL.md || echoue "task-loop ne commence pas par le scénario d'acceptation"
+grep -qF 'acceptance scenario' skills/task-loop/SKILL.md || echoue "task-loop ne commence pas par le scénario d'acceptation"
 grep -qF -- '- couche :' agents/reviewer-spec.md || echoue "reviewer-spec ne lit pas les lignes « - couche : »"
-grep -qF 'couche la plus basse' agents/diagnostician.md || echoue "diagnostician ne nomme pas la couche la plus basse"
-grep -qF 'couche de ta couture' agents/implementer.md || echoue "implementer ne lit pas la couche de sa couture"
+grep -qF 'lowest layer' agents/diagnostician.md || echoue "diagnostician ne nomme pas la couche la plus basse"
+grep -qF 'layer of your seam' agents/implementer.md || echoue "implementer ne lit pas la couche de sa couture"
 # Hors jalon, la couche vient du brief : task la nomme au cadrage et la recopie.
-grep -qF 'Lis dans le plan ou le brief la couche de ta couture' agents/implementer.md || echoue "implementer ne lit la couche que dans le plan"
-grep -E '^- \*\*la couture\*\*' skills/task/SKILL.md | grep -qF 'sa couche' || echoue "le cadrage de task ne nomme pas la couche de la couture"
-grep -E "^2\. Écris le brief de l'implémenteur" skills/task/SKILL.md | grep -qF 'la couture et sa couche' || echoue "le brief de task ne donne pas la couche de la couture"
+grep -qF 'Read the layer of your seam in the plan or the brief' agents/implementer.md || echoue "implementer ne lit la couche que dans le plan"
+grep -E '^- \*\*the seam\*\*' skills/task/SKILL.md | grep -qF 'its layer' || echoue "le cadrage de task ne nomme pas la couche de la couture"
+grep -E "^2\. Write the implementer's brief" skills/task/SKILL.md | grep -qF 'the seam and its layer' || echoue "le brief de task ne donne pas la couche de la couture"
 
 # Mutation dans la revue (0.7).
 grep -qF 'mutation.txt' skills/review/SKILL.md || echoue "review ne nomme pas mutation.txt"
@@ -297,20 +297,20 @@ done
 for mot in 'CHANGELOG.md' 'deploiement.yml'; do
   grep -qF "$mot" skills/fix/SKILL.md || echoue "fix ne nomme pas « $mot »"
 done
-grep -qF 'publier ce correctif ?' skills/fix/SKILL.md || echoue "fix ne pose pas la question « publier ce correctif ? »"
-grep -qF 'ne publie jamais' skills/task/SKILL.md || echoue "task ne dit pas qu'il ne publie pas"
+grep -qF 'publish this fix?' skills/fix/SKILL.md || echoue "fix ne pose pas la question « publier ce correctif ? »"
+grep -qF 'never publishes' skills/task/SKILL.md || echoue "task ne dit pas qu'il ne publie pas"
 for s in milestone fix task; do
-  grep -qF '## Quoi' "skills/$s/SKILL.md" || echoue "skills/$s ne nomme pas le titre « ## Quoi » du template de PR"
+  grep -qF '.github/pull_request_template.md' "skills/$s/SKILL.md" || echoue "skills/$s ne renvoie pas au template de PR"
 done
 grep -qF 'Release' references/versions.md || echoue "versions.md n'a pas de paragraphe « Release »"
 
 # Ordre : le changelog avant la fusion, le tag après (0.8).
-awk '/^[0-9]+\. Écris la section de la version dans `CHANGELOG\.md`/ { c = NR } /^[0-9]+\. Fusionne la PR dans la branche principale/ { m = NR } /^[0-9]+\. Reviens sur la branche principale à jour\. Pose le tag/ { t = NR } END { exit !(c && m && t && c < m && m < t) }' skills/milestone/SKILL.md ||
+awk '/^[0-9]+\. Write the version section in `CHANGELOG\.md`/ { c = NR } /^[0-9]+\. Merge the PR into the main branch/ { m = NR } /^[0-9]+\. Go back to the up-to-date main branch\. Set the tag/ { t = NR } END { exit !(c && m && t && c < m && m < t) }' skills/milestone/SKILL.md ||
   echoue "jalon n'écrit pas le changelog avant la fusion et le tag après"
-awk '/^[0-9]+\. \*\*Publication\.\*\*/ { c = NR } /^[0-9]+\. Fusionne la PR dans la branche principale/ { m = NR } /^[0-9]+\. Si l.utilisateur a voulu publier, pose le tag/ { t = NR } END { exit !(c && m && t && c < m && m < t) }' skills/fix/SKILL.md ||
+awk '/^[0-9]+\. \*\*Publishing\.\*\*/ { c = NR } /^[0-9]+\. Merge the PR into the main branch/ { m = NR } /^[0-9]+\. If the user wanted to publish, set the tag/ { t = NR } END { exit !(c && m && t && c < m && m < t) }' skills/fix/SKILL.md ||
   echoue "fix n'écrit pas le changelog avant la fusion et le tag après"
-grep -F 'Sur un non' skills/fix/SKILL.md | grep -qF "l'étape 8 se saute" || echoue "fix ne saute pas l'étape du tag sur un non"
-if grep -F 'Sur un non' skills/fix/SKILL.md | grep -qE 'étapes? 4'; then echoue "fix saute l'étape 4 sur un non"; fi
+grep -F 'On a no' skills/fix/SKILL.md | grep -qF 'step 8 is skipped' || echoue "fix ne saute pas l'étape du tag sur un non"
+if grep -F 'On a no' skills/fix/SKILL.md | grep -qE 'steps? 4'; then echoue "fix saute l'étape 4 sur un non"; fi
 
 [[ -f NOTICE ]] || echoue "NOTICE absent"
 for mot in 'Matt Pocock' 'Jesse Vincent' 'MIT'; do
@@ -321,8 +321,14 @@ done
 # renvoie à la règle « Attente de la CI », qui lance scripts/wait-ci.sh.
 for s in milestone task fix; do
   grep -qF 'scripts/wait-ci.sh' "skills/$s/SKILL.md" || echoue "skills/$s n'attend pas la CI avant la fusion"
-  awk '/^[0-9]+\. .*[Ff]usionne la PR/ && !/Attente de la CI/ { bad = 1 } END { exit bad }' "skills/$s/SKILL.md" ||
+  awk '/^[0-9]+\. .*[Mm]erge the PR/ && !/Waiting for the CI/ { bad = 1 } END { exit bad }' "skills/$s/SKILL.md" ||
     echoue "skills/$s : une étape fusionne une PR sans attendre la CI"
+done
+
+# Décision 156 : chaque skill et chaque sous-agent parle et écrit dans la langue de
+# la clé `language`.
+for f in skills/*/SKILL.md agents/*.md; do
+  grep -qF '`language`' "$f" || echoue "$f ne renvoie pas à la clé language"
 done
 
 echo "skills.sh : tous les cas passent"
