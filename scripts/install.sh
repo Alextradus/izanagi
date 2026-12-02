@@ -22,6 +22,8 @@
 # it. `version_component` names the component whose version release.yml reads
 # (empty: the first one); an unknown name exits with 1.
 # config.env carries the effective value, `language` (`en` by default) and it.
+# `team` is `solo` (default) or `group`; another value exits with 2. `group` also
+# sets up templates/group/ (CONTRIBUTING.md).
 #
 # For each template, one line:
 #   created    <path>   the file was missing, it is set up
@@ -273,6 +275,7 @@ sources=("$racine/templates/core")
 [[ ${#composants[@]} -gt 0 ]] && sources+=("$racine/templates/code")
 [[ ${#composants[@]} -ge 2 ]] && sources+=("$racine/templates/multi")
 [[ ${valeurs[vault]:-no} != no ]] && sources+=("$racine/templates/vault")
+[[ ${valeurs[team]} == group ]] && sources+=("$racine/templates/group")
 
 # Renders a template on standard output. A line reduced to a `{{key}}` with an
 # empty value disappears entirely.
@@ -592,6 +595,10 @@ if [[ -z ${valeurs[mutation]:-} ]]; then
 fi
 if [[ ! ${valeurs[mutation]} =~ ^(yes|no)$ ]]; then
   echo "install.sh: mutation \"${valeurs[mutation]}\" refused: yes or no" >&2
+  exit 2
+fi
+if [[ ! ${valeurs[team]} =~ ^(solo|group)$ ]]; then
+  echo "install.sh: team must be solo or group, not ${valeurs[team]}" >&2
   exit 2
 fi
 

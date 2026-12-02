@@ -126,7 +126,7 @@ config="$tmp/p03/.izanagi/config.env"
 # The setup run again with these values finds config.env identical to the template.
 { echo pile=rust; valeurs_de "$tmp/p03"; } >"$tmp/p03v2"
 sortie="$(poser_actuel "$tmp/p03" "$tmp/p03v2")"
-controle_config_08 "migration 0.4.0" $'-version_component=\n+version_component=rust'
+controle_config_08 "migration 0.4.0" $'-version_component=\n+team=solo\n+version_component=rust'
 grep -qxF 'identical  .izanagi/.gitignore' <<<"$sortie" || echoue "migrated .gitignore differs from the template: $sortie"
 # The setup moved harness.md, check.sh and ci.yml to the 0.10 format. The 0.5 to 0.8
 # migrations, chained below on this project, read the earlier format: it comes back.
@@ -195,7 +195,7 @@ for f in .izanagi/.gitignore .claude/settings.json; do
 done
 rapport06="$(sed -n 's/^report: //p' <<<"$sortie")"
 ecarts06="$(grep -E '^[-+][^-+]' "$rapport06/diff/.izanagi/config.env.diff" 2>/dev/null || true)"
-[[ $ecarts06 == $'+browser=no\n+mutation=yes\n+mutation_timeout=15\n+language=en\n+version_component=rust' ]] ||
+[[ $ecarts06 == $'+browser=no\n+mutation=yes\n+mutation_timeout=15\n+language=en\n+team=solo\n+version_component=rust' ]] ||
   echoue "migration 0.6.0: config.env differs from the template outside the keys of 0.7: $ecarts06"
 [[ $(bash "$migration06" "$tmp/p04") == 'already migrated' ]] || echoue "migration 0.6.0 run again"
 
@@ -292,11 +292,11 @@ if git -C "$racine" cat-file -e '5bb1144^{commit}' 2>/dev/null; then
     esac
     grep -qxF "$etat  $f" <<<"$sortie" || echoue "0.1.1: $f is not $etat: $sortie"
   done
-  for f in docs/agents/harness.md AGENTS.md .claude/settings.json .gitleaks.toml .github/dependabot.yml .github/workflows/security.yml docs/standards/rust.md scripts/release-notes.sh .github/workflows/release.yml .github/pull_request_template.md; do
+  for f in docs/agents/harness.md AGENTS.md .claude/settings.json .claude/.gitignore .gitleaks.toml .github/dependabot.yml .github/workflows/security.yml docs/standards/rust.md scripts/release-notes.sh .github/workflows/release.yml .github/pull_request_template.md; do
     grep -qxF "created    $f" <<<"$sortie" || echoue "0.1.1: $f not created: $sortie"
   done
-  [[ $(grep -c '^created' <<<"$sortie") -eq 10 ]] || echoue "0.1.1: too many creations: $sortie"
-  controle_config_08 "0.1.1" $'-version_component=\n+version_component=rust'
+  [[ $(grep -c '^created' <<<"$sortie") -eq 11 ]] || echoue "0.1.1: too many creations: $sortie"
+  controle_config_08 "0.1.1" $'-version_component=\n+team=solo\n+version_component=rust'
 else
   echo "0.1.1: commit 5bb1144 missing from the repository, case skipped"
 fi
@@ -385,7 +385,7 @@ git -C "$tmp/r06" add -A && git -C "$tmp/r06" commit -q -m migration
 valeurs_upgrade "$tmp/r06" >"$tmp/r06v7"
 grep -qxF 'composant=outil|.|rust|cargo run|unitaire,integration|' "$tmp/r06v7" || echoue "upgrade 0.7: component: $(cat "$tmp/r06v7")"
 sortie="$(poser_actuel "$tmp/r06" "$tmp/r06v7")"
-controle_config_08 "migration 0.7.0" $'+language=en\n+version_component=outil'
+controle_config_08 "migration 0.7.0" $'+language=en\n+team=solo\n+version_component=outil'
 for f in scripts/check.sh .github/workflows/ci.yml docs/agents/harness.md; do
   grep -qxF "different  $f" <<<"$sortie" || echoue "upgrade 0.7: $f not different: $sortie"
 done
@@ -568,6 +568,8 @@ git -C "$racine" archive v0.7.0 scripts templates .claude-plugin | tar -x -C "$t
 # set up again: only config.env must come out identical.
 pose_upgrade_08() {
   local rap f
+  # The `team` key comes with the 0.11.0 migration: the project here is from before.
+  grep -q '^team=' "$2/.izanagi/config.env" || sed -Ei '/^(language|langue_publique)=/a team=solo' "$2/.izanagi/config.env"
   valeurs_upgrade "$2" >"$tmp/valeurs08"
   sortie="$(poser_actuel "$2" "$tmp/valeurs08")" || echoue "$1: setup: $sortie"
   grep -qxF "identical  .izanagi/config.env" <<<"$sortie" || echoue "$1: config.env not identical: $sortie"
@@ -964,7 +966,7 @@ else
   code=0
   sortie="$(cd "$tmp/sec" && bash scripts/check.sh --host 2>&1)" || code=$?
   [[ $code -ne 0 ]] || echoue "secrets: missing gitleaks accepted"
-  grep -qF -- '-- secrets: gitleaks missing, see /izanagi:doctor' <<<"$sortie" || echoue "secrets: missing gitleaks: $sortie"
+  grep -qF -- '-- secrets: gitleaks missing, install it: ' <<<"$sortie" || echoue "secrets: missing gitleaks: $sortie"
 fi
 
 # ============ refusals.sh ============

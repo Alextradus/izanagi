@@ -20,7 +20,7 @@ decisions=section 14 of the spec
 FIN
 
 sortie="$("$install" "$tmp/p" "$tmp/v")"
-[[ $(grep -c '^created' <<<"$sortie") -eq 21 ]] || echoue "first setup: $sortie"
+[[ $(grep -c '^created' <<<"$sortie") -eq 22 ]] || echoue "first setup: $sortie"
 grep -qxF 'useDefault = true' "$tmp/p/.gitleaks.toml" || echoue ".gitleaks.toml does not extend the default configuration"
 grep -qF 'gitleaks git' "$tmp/p/scripts/check.sh" || echoue "check.sh does not run gitleaks"
 for f in .izanagi/config.env .izanagi/.gitignore .claude/settings.json AGENTS.md .github/pull_request_template.md; do
@@ -68,11 +68,43 @@ grep -qF 'The decisions are in section 14 of the spec.' "$tmp/p/docs/agents/doma
 grep -q 'github.workflow' "$tmp/p/.github/workflows/ci.yml" || echoue "ci.yml lost its expressions"
 [[ -e $tmp/p/docs/agents/vault.md ]] && echoue "vault.md set up without a vault"
 
+# 0.11, decisions 162 to 164: the plugin is declared, the team key, CONTRIBUTING.md in group.
+for cle in extraKnownMarketplaces enabledPlugins; do
+  grep -qF "\"$cle\"" "$tmp/p/.claude/settings.json" || echoue ".claude/settings.json: $cle missing"
+done
+grep -qF '"repo": "Alextradus/izanagi"' "$tmp/p/.claude/settings.json" || echoue ".claude/settings.json: marketplace source"
+grep -qF '"izanagi@izanagi": true' "$tmp/p/.claude/settings.json" || echoue ".claude/settings.json: enabledPlugins"
+ordre="$(grep -o '"permissions"\|"extraKnownMarketplaces"\|"enabledPlugins"' "$tmp/p/.claude/settings.json" | tr '\n' ' ')"
+[[ $ordre == '"permissions" "extraKnownMarketplaces" "enabledPlugins" ' ]] || echoue ".claude/settings.json: key order: $ordre"
+[[ $(cat "$tmp/p/.claude/.gitignore") == settings.local.json ]] || echoue ".claude/.gitignore"
+grep -qF '/plugin marketplace add Alextradus/izanagi, then /plugin install izanagi@izanagi' "$tmp/p/CLAUDE.md" || echoue "CLAUDE.md: install rule"
+[[ $(kv_get "$config" team) == solo ]] || echoue "config.env: default team"
+[[ -e $tmp/p/CONTRIBUTING.md ]] && echoue "CONTRIBUTING.md set up in solo"
+printf '%s\n' team=group >"$tmp/tv"
+cat "$tmp/v" >>"$tmp/tv"
+mkdir "$tmp/tg"
+sortie="$("$install" "$tmp/tg" "$tmp/tv")"
+grep -qxF 'created    CONTRIBUTING.md' <<<"$sortie" || echoue "team=group: CONTRIBUTING.md not set up: $sortie"
+[[ $(kv_get "$tmp/tg/.izanagi/config.env" team) == group ]] || echoue "config.env: team=group"
+grep -qxF '## Preparing a machine' "$tmp/tg/CONTRIBUTING.md" || echoue "CONTRIBUTING.md: section"
+for mot in '/plugin marketplace add Alextradus/izanagi' '/plugin install izanagi@izanagi' '/izanagi:doctor' 'core.hooksPath .githooks'; do
+  grep -qF -- "$mot" "$tmp/tg/CONTRIBUTING.md" || echoue "CONTRIBUTING.md: $mot missing"
+done
+grep -q '{{' "$tmp/tg/CONTRIBUTING.md" && echoue "CONTRIBUTING.md keeps a {{"
+printf '%s\n' team=duo >"$tmp/tv2"
+cat "$tmp/v" >>"$tmp/tv2"
+mkdir "$tmp/td"
+code=0
+sortie="$("$install" "$tmp/td" "$tmp/tv2" 2>&1)" || code=$?
+[[ $code -eq 2 ]] || echoue "team=duo: code $code"
+[[ $sortie == 'install.sh: team must be solo or group, not duo' ]] || echoue "team=duo: message: $sortie"
+[[ -z $(ls -A "$tmp/td") ]] || echoue "team=duo: wrote files"
+
 echo "règle du projet" >>"$tmp/p/docs/CODING_STANDARDS.md"
 avant="$(cat "$tmp/p/docs/CODING_STANDARDS.md")"
 sortie="$("$install" "$tmp/p" "$tmp/v")"
 grep -q '^different  docs/CODING_STANDARDS.md' <<<"$sortie" || echoue "gap not reported: $sortie"
-[[ $(grep -c '^identical' <<<"$sortie") -eq 20 ]] || echoue "rerun: $sortie"
+[[ $(grep -c '^identical' <<<"$sortie") -eq 21 ]] || echoue "rerun: $sortie"
 [[ $(cat "$tmp/p/docs/CODING_STANDARDS.md") == "$avant" ]] || echoue "file overwritten"
 rapport="$(sed -n 's/^report: //p' <<<"$sortie")"
 grep -q '^-règle du projet' "$rapport/diff/docs/CODING_STANDARDS.md.diff" || echoue "diff without the project's addition"
@@ -319,6 +351,30 @@ lancer_fx windows,linux --host >/dev/null || echoue "windows,linux --host: failu
 [[ -e $tmp/fx/appels ]] && echoue "windows,linux --host: WSL started"
 lancer_fx windows,linux >/dev/null || echoue "windows,linux: failure"
 [[ -e $tmp/hc/lance && -e $tmp/fx/appels ]] || echoue "windows,linux: Windows and WSL expected"
+
+# gitleaks missing: the message gives the install command of the current system.
+# The PATH loses every folder that holds gitleaks.
+chemin_sans=""
+IFS=: read -r -a dossiers <<<"$PATH"
+for d in "${dossiers[@]}"; do
+  [[ -e $d/gitleaks || -e $d/gitleaks.exe ]] || chemin_sans+="$d:"
+done
+mkdir "$tmp/fxs"
+cp "$tmp/fx/uname" "$tmp/fx/wsl.exe" "$tmp/fxs/"
+sed -i "s/^targets=.*/targets=\"windows,linux\"/" "$tmp/hc/scripts/check.sh"
+code=0
+sortie="$(cd "$tmp/hc" && PATH="$tmp/fxs:$chemin_sans" bash scripts/check.sh --host 2>&1)" || code=$?
+[[ $code -ne 0 ]] || echoue "gitleaks missing: check.sh passes"
+grep -qxF -- '-- secrets: gitleaks missing, install it: winget install gitleaks.gitleaks' <<<"$sortie" || echoue "gitleaks missing on Windows: $sortie"
+printf '#!/bin/sh\necho Darwin\n' >"$tmp/fxs/uname"
+sed -i "s/^targets=.*/targets=\"macos\"/" "$tmp/hc/scripts/check.sh"
+sortie="$(cd "$tmp/hc" && PATH="$tmp/fxs:$chemin_sans" bash scripts/check.sh --host 2>&1)" || true
+grep -qxF -- '-- secrets: gitleaks missing, install it: brew install gitleaks' <<<"$sortie" || echoue "gitleaks missing on macOS: $sortie"
+printf '#!/bin/sh\necho Linux\n' >"$tmp/fxs/uname"
+sed -i "s/^targets=.*/targets=\"linux\"/" "$tmp/hc/scripts/check.sh"
+sortie="$(cd "$tmp/hc" && PATH="$tmp/fxs:$chemin_sans" bash scripts/check.sh --host 2>&1)" || true
+grep -qF -- '-- secrets: gitleaks missing, install it: ' <<<"$sortie" || echoue "gitleaks missing on Linux: $sortie"
+grep -qF 'github.com/gitleaks/gitleaks/releases' <<<"$sortie" || echoue "gitleaks missing on Linux: no release link: $sortie"
 
 # --- check.sh arguments: --host, --full, --clean ---
 # Fake cargo and npm: they note their arguments in `journal` and succeed.

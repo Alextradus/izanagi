@@ -4,6 +4,7 @@
 - Verify before pushing or handing in a task: `{{verification}}`. The `.githooks/pre-push` hook runs `scripts/check.sh --host` (enable it once per clone: `git config core.hooksPath .githooks`).
 - Review: `docs/CODING_STANDARDS.md` for every language, and `docs/standards/<language>.md` for each language.
 - Milestones: `/izanagi:milestone`, set by `.izanagi/config.env`.
+- If no izanagi:* skill is available in this session, say so in your first message and give the install commands: /plugin marketplace add Alextradus/izanagi, then /plugin install izanagi@izanagi.
 - In this project, the `izanagi:*` skills take precedence over any other skill with the same role (framing, plan, TDD, review, diagnosis). Do not run a skill from another plugin in their place.
 {{vault_line}}
 
