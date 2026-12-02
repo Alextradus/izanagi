@@ -96,8 +96,6 @@ The details of each flow are in [Flows](docs/guide/flows.md).
 | `/izanagi:status` | lists the open flows, with their phase, slice and review round |
 | `/izanagi:doctor` | checks the machine and the framework, and suggests a fix for each gap |
 
-In 0.10 only, `/izanagi:jalon` and `/izanagi:contribuer` remain as aliases of `/izanagi:milestone` and `/izanagi:contribute`.
-
 The flows also use eight internal skills (spec, glossary, plan, task loop, TDD, review, diagnosis, merge conflicts) and five subagents (an implementer, three read-only reviewers, a diagnostician). [Flows](docs/guide/flows.md#internal-skills-and-subagents) describes them.
 
 ## Documentation
