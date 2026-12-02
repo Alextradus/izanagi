@@ -1,121 +1,121 @@
-# Journal des modifications
+# Changelog
 
-Ce fichier suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le projet suit le [versionnage sémantique](https://semver.org/lang/fr/).
+This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project follows [semantic versioning](https://semver.org/spec/v2.0.0.html). Each entry names the commands, scripts and keys as they were in that version.
 
 ## [0.9.0] - 2026-11-26
 
-### Ajouté
+### Added
 
-- Le critère de sortie de la 1.0 (`docs/specs/2026-11-26-izanagi-1.0-critere.md`, décisions 143 à 148) : un projet témoin Rust posé en 0.8.0 ou plus, qui a mené avec le plugin un jalon, un `task`, un `fix` et une première release dont le livrable tourne sans la toolchain. Quinze des dix-neuf issues de réception sont exigées, quatre passent en 1.x.
-- `scripts/attendre-ci.sh` attend que les checks d'une PR apparaissent puis finissent. `/izanagi:jalon`, `/izanagi:task` et `/izanagi:fix` ne proposent plus la fusion avant la fin de la CI : « no checks reported » juste après un push ne passe plus pour une CI verte.
-- `scripts/historique.sh` compte les commits d'un flux par type. `/izanagi:retro` le lit en plus du journal, et propose une leçon sur le harnais quand plus d'un quart des commits sont des `chore(izanagi)`.
-- Un guide détaillé dans `docs/guide/` : démarrer, les flux phase par phase, les tests, les garde-fous, la release. Le README se limite aux bases, avec un schéma du workflow.
+- The 1.0 exit criterion (`docs/specs/2026-11-26-izanagi-1.0-criterion.md`, decisions 143 to 148): a Rust reference project set up in 0.8.0 or later, which ran with the plugin a milestone, a `task`, a `fix` and a first release whose deliverable runs without the toolchain. Fifteen of the nineteen reception issues are required, four move to 1.x.
+- `scripts/attendre-ci.sh` waits for a pull request's checks to appear, then to finish. `/izanagi:jalon`, `/izanagi:task` and `/izanagi:fix` no longer offer the merge before the CI ends: "no checks reported" right after a push no longer passes for a green CI.
+- `scripts/historique.sh` counts a flow's commits by type. `/izanagi:retro` reads it in addition to the journal, and suggests a lesson about the harness when more than a quarter of the commits are `chore(izanagi)`.
+- A detailed guide in `docs/guide/`: getting started, the flows phase by phase, the tests, the guardrails, the release. The README sticks to the basics, with a diagram of the workflow.
 
-### Modifié
+### Changed
 
-- La fiche `game` déclare une couche fonctionnelle : le binaire du jeu lancé par ses entrées hors partie (`--version`, un fichier en argument), sans fenêtre. `init` y écrit un premier test `--version`. Une tranche qui ne se voit qu'en jouant n'a pas de scénario d'acceptation, et le plan dit pourquoi. Un jeu déjà posé garde ses couches. Pour ajouter celle-ci : déplace ses tests qui lancent le binaire dans `tests/fonctionnel_<nom>.rs`, déclarés dans `Cargo.toml` avec la feature `fonctionnel`, ajoute à `docs/agents/harness.md` la ligne `- couche : <composant> | fonctionnelle | tests/fonctionnel_*.rs | …`, puis lance `/izanagi:upgrade`, qui montre l'étape à ajouter à `check.sh`.
+- The `game` sheet declares a functional layer: the game binary launched through its inputs outside play (`--version`, a file as an argument), without a window. `init` writes a first `--version` test there. A slice that can only be seen by playing has no acceptance scenario, and the plan says why. A game already set up keeps its layers. To add this one: move its tests that launch the binary into `tests/fonctionnel_<name>.rs`, declared in `Cargo.toml` with the `fonctionnel` feature, add to `docs/agents/harness.md` the line `- couche : <component> | fonctionnelle | tests/fonctionnel_*.rs | …`, then run `/izanagi:upgrade`, which shows the step to add to `check.sh`.
 
 ## [0.8.2] - 2026-11-24
 
-### Modifié
+### Changed
 
-- Au niveau de risque faible, un constat Important fait monter le niveau à normal : la correction est relue par les relecteurs Standards et Spec, puis testée à la main. Avant, elle partait sans relecture ni test manuel (décision 142, qui remplace la décision 39).
+- At the low risk level, an Important finding raises the level to normal: the Standards and Spec reviewers review the fix, then you test it by hand. Before, it went out without a review or a manual test (decision 142, which replaces decision 39).
 
-### Corrigé
+### Fixed
 
-- La revue de jalon prend le niveau normal au minimum. Un jalon dont toutes les tranches étaient de niveau faible était relu par le seul relecteur Standards, sans relecteur Spec (décision 141).
-- `install.sh` refuse une pile réservée (`vault`, `core`, `code`, `multi`) même quand le fichier de valeurs a une ligne `composant=` (#47). Avant, `pile=vault` posait `docs/agents/vault.md` avec « Le vault `non` ».
-- Le template de PR, celui du dépôt et celui posé dans un projet, nommait le niveau du milieu « moyen » au lieu de « normal ». Un projet déjà posé garde son template : corrige la ligne à la main.
+- The milestone review takes the normal level at least. A milestone whose slices were all at the low level was reviewed by the Standards reviewer alone, without the Spec reviewer (decision 141).
+- `install.sh` refuses a reserved stack (`vault`, `core`, `code`, `multi`) even when the values file has a `composant=` line (#47). Before, `pile=vault` set up `docs/agents/vault.md` with "Le vault `non`".
+- The PR template, the repository's and the one set up in a project, named the middle level "moyen" instead of "normal". A project already set up keeps its template: fix the line by hand.
 
 ## [0.8.1] - 2026-11-21
 
-### Modifié
+### Changed
 
-- `izanagi:grilling` remet `❓` devant chaque question et `➡️` devant chaque recommandation, pour repérer les questions d'un long tour.
+- `izanagi:grilling` puts `❓` back in front of each question and `➡️` in front of each recommendation, to spot the questions of a long round.
 
-### Corrigé
+### Fixed
 
-- La migration 0.7.0 trouve les tests d'intégration des membres d'un espace de travail Cargo (`crates/<membre>/tests/`). Avant, elle ne cherchait que dans `tests/` et déclarait la couche intégration « sans objet », ce qui sortait ces tests de `check.sh --complet`. Un projet déjà migré garde sa section « Couches de test ». S'il lui manque la ligne `- couche : <composant> | integration | tests | …`, ajoute-la à la main.
+- The 0.7.0 migration finds the integration tests of the members of a Cargo workspace (`crates/<member>/tests/`). Before, it only looked in `tests/` and declared the integration layer "sans objet", which took these tests out of `check.sh --complet`. A project already migrated keeps its "Couches de test" section. If it lacks the line `- couche : <component> | integration | tests | …`, add it by hand.
 
 ## [0.8.0] - 2026-11-21
 
-### Ajouté
+### Added
 
-- `/izanagi:jalon` et `/izanagi:fix` écrivent la section de la version dans `CHANGELOG.md` à la clôture, dans la langue de la clé `langue_publique`.
-- Un projet posé reçoit `release.yml`, qui crée la release GitHub avec les notes du changelog et le livrable du type d'application, et `deploiement.yml`, qui lance à la main la commande de déploiement d'un tag.
-- Le projet reçoit aussi un template de PR, un `dependabot.yml` qui suit les dépendances de chaque composant et une analyse Semgrep en CI et chaque semaine.
-- Le contrat de vérification compte deux règles de plus (12 et 13), et `/izanagi:upgrade` migre un projet vers la 0.8.0.
+- `/izanagi:jalon` and `/izanagi:fix` write the version's section in `CHANGELOG.md` at closing, in the language of the `langue_publique` key.
+- A set-up project gets `release.yml`, which creates the GitHub release with the changelog notes and the deliverable of the application type, and `deploiement.yml`, which runs the deployment command of a tag by hand.
+- The project also gets a PR template, a `dependabot.yml` that follows each component's dependencies, and a Semgrep analysis in CI and every week.
+- The verification contract has two more rules (12 and 13), and `/izanagi:upgrade` migrates a project to 0.8.0.
 
 ## [0.7.0] - 2026-11-19
 
-### Ajouté
+### Added
 
-- Trois couches de test (unitaire, intégration, fonctionnelle), avec une étape de `check.sh` par couche et l'option `--complet`.
-- La mutation sur le diff montre au relecteur les tests qui ne vérifient rien.
-- Les skills `tdd`, `planning` et `review` donnent à chaque test sa couche et la vérifient en revue.
+- Three test layers (unit, integration, functional), with one `check.sh` step per layer and the `--complet` option.
+- Mutation testing on the diff shows the reviewer the tests that check nothing.
+- The `tdd`, `planning` and `review` skills give each test its layer and check it in review.
 
 ## [0.6.0] - 2026-11-19
 
-### Ajouté
+### Added
 
-- `check.sh` cherche les secrets avec `gitleaks`, et la CI audite les dépendances chaque semaine puis ouvre une issue `securite` en cas d'échec.
-- Un hook demande confirmation avant une commande destructrice ou la lecture d'un fichier de secrets, et `init` écrit les règles `permissions.deny` des fichiers de secrets.
-- Le sous-agent `reviewer-security` relit les changements à risque élevé.
-- `/izanagi:retro` tire des règles de chaque flux, et `/izanagi:contribuer` remonte les règles d'un langage au plugin.
+- `check.sh` looks for secrets with `gitleaks`, and the CI audits the dependencies every week then opens a `securite` issue on failure.
+- A hook asks for confirmation before a destructive command or the reading of a secrets file, and `init` writes the `permissions.deny` rules of the secrets files.
+- The `reviewer-security` subagent reviews the high-risk changes.
+- `/izanagi:retro` draws rules from each flow, and `/izanagi:contribuer` sends a language's rules up to the plugin.
 
-### Modifié
+### Changed
 
-- Les actions de la CI sont épinglées par SHA.
+- The CI's actions are pinned by SHA.
 
 ## [0.5.0] - 2026-11-13
 
-### Ajouté
+### Added
 
-- Un niveau de risque (faible, normal, élevé) règle la profondeur de revue d'une tranche, calculé par `risk.sh` sur le diff.
-- `/izanagi:task` conduit un petit changement et `/izanagi:fix` un correctif, avec une cause prouvée par un test rouge.
+- A risk level (low, normal, high) sets the review depth of a slice, computed by `risk.sh` on the diff.
+- `/izanagi:task` drives a small change and `/izanagi:fix` a fix, with a cause proven by a red test.
 
 ## [0.4.1] - 2026-11-13
 
-### Corrigé
+### Fixed
 
-- Le hook de push laisse passer, avec un avertissement, une commande de plus de 20 000 caractères au lieu de la découper pendant plusieurs secondes.
-- `status` nomme la branche de cadrage, et `doctor` contrôle les hooks.
+- The push hook lets through, with a warning, a command of more than 20,000 characters instead of splitting it for several seconds.
+- `status` names the framing branch, and `doctor` checks the hooks.
 
 ## [0.4.0] - 2026-11-13
 
-### Ajouté
+### Added
 
-- L'état d'un jalon vit dans `.izanagi/state.env` et un journal versionné, lus par `/izanagi:status` et `/izanagi:doctor`.
-- Trois hooks appliquent les règles du cadre, dont le contrôle du push vers la branche principale.
-- `/izanagi:upgrade` met à jour un projet posé, et `init` pose un `AGENTS.md`.
+- A milestone's state lives in `.izanagi/state.env` and a versioned journal, read by `/izanagi:status` and `/izanagi:doctor`.
+- Three hooks enforce the framework's rules, including the check of the push to the main branch.
+- `/izanagi:upgrade` updates a set-up project, and `init` sets up an `AGENTS.md`.
 
 ## [0.3.0] - 2026-11-12
 
-### Ajouté
+### Added
 
-- Neuf skills et quatre sous-agents du plugin remplacent les skills externes et conduisent un jalon du cadrage au tag.
+- Nine skills and four subagents of the plugin replace the external skills and drive a milestone from framing to tag.
 
-### Retiré
+### Removed
 
-- Les prérequis de skills externes (Superpowers, skills de Matt Pocock).
+- The external skill prerequisites (Superpowers, Matt Pocock's skills).
 
 ## [0.2.0] - 2026-11-09
 
-### Ajouté
+### Added
 
-- `init` démarre un projet sur un dossier vide, après un entretien qui choisit la pile et le type d'application.
-- Gabarits testés pour Rust, TypeScript et Python, et une fiche par type d'application.
-- Le contrat de vérification fixe ce que fait `check.sh`, y compris la vérification sous WSL depuis Windows.
+- `init` starts a project in an empty folder, after an interview that chooses the stack and the application type.
+- Tested templates for Rust, TypeScript and Python, and one sheet per application type.
+- The verification contract sets what `check.sh` does, including the verification under WSL from Windows.
 
 ## [0.1.1] - 2026-11-07
 
-### Corrigé
+### Fixed
 
-- Trois défauts relevés en migrant un projet réel. Le nom du cache WSL est filtré, le chemin du vault est cité et `pose.sh` refuse une branche qui contient `"` ou `\`.
+- Three defects found while migrating a real project. The name of the WSL cache is filtered, the vault's path is quoted and `pose.sh` refuses a branch that contains `"` or `\`.
 
 ## [0.1.0] - 2026-11-07
 
-### Ajouté
+### Added
 
-- `/izanagi:init` pose `CLAUDE.md`, `docs/agents/`, le hook `pre-push`, et pour Rust `check.sh` et la CI.
-- `/izanagi:jalon` conduit un jalon, avec une revue convergente de trois tours au plus pour chaque tranche.
+- `/izanagi:init` sets up `CLAUDE.md`, `docs/agents/`, the `pre-push` hook, and for Rust `check.sh` and the CI.
+- `/izanagi:jalon` drives a milestone, with a convergent review of three rounds at most for each slice.
