@@ -1,6 +1,6 @@
 {
   "name": "izanagi",
-  "description": "Marketplace du plugin Izanagi",
+  "description": "Marketplace of the Izanagi plugin",
   "owner": {
     "name": "Alextradus"
   },
@@ -9,7 +9,7 @@
       "name": "izanagi",
       "source": "./",
       "version": "0.9.0",
-      "description": "Cadre de projet : init d'un projet de toute pile (conventions, vérifications, CI), conduite des jalons, des petits changements et des correctifs, hooks, mise à jour du cadre"
+      "description": "Project framework: init of a project in any stack (conventions, checks, CI), driving milestones, small changes and fixes, hooks, framework updates"
     }
   ]
 }

@@ -1,41 +1,41 @@
 name: Bug
-description: Un skill, un hook ou un script ne fait pas ce que la documentation dit.
+description: A skill, a hook or a script does not do what the documentation says.
 labels: ["bug"]
 body:
   - type: input
     id: version
     attributes:
-      label: Version du plugin
-      description: La valeur `version` de `.claude-plugin/plugin.json`, ou `izanagi_version` dans `.izanagi/config.env` du projet.
-      placeholder: 0.9.0
+      label: Plugin version
+      description: The `version` value of `.claude-plugin/plugin.json`, or `izanagi_version` in the project's `.izanagi/config.env`.
+      placeholder: 0.10.0
     validations:
       required: true
   - type: input
-    id: poste
+    id: system
     attributes:
-      label: Système et shell
-      placeholder: Windows 11 avec Git Bash, macOS 15, Ubuntu 24.04
+      label: System and shell
+      placeholder: Windows 11 with Git Bash, macOS 15, Ubuntu 24.04
     validations:
       required: true
   - type: textarea
-    id: geste
+    id: action
     attributes:
-      label: Ce que tu as lancé
-      description: La commande ou le skill, et la phase du flux s'il y en a une.
-      placeholder: /izanagi:task 12, à la phase revue
+      label: What you ran
+      description: The command or the skill, and the flow's phase if there is one.
+      placeholder: /izanagi:task 12, in the review phase
     validations:
       required: true
   - type: textarea
-    id: attendu
+    id: expected
     attributes:
-      label: Ce que tu attendais
+      label: What you expected
     validations:
       required: true
   - type: textarea
-    id: constate
+    id: observed
     attributes:
-      label: Ce que tu as vu
-      description: Le message d'erreur ou la sortie, tels quels. Retire les chemins de ton poste et tout secret.
+      label: What you saw
+      description: The error message or the output, as is. Remove the paths of your machine and any secret.
       render: text
     validations:
       required: true

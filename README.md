@@ -4,21 +4,21 @@
 
 # Izanagi
 
-*[English version](README.en.md)*
+A Claude Code plugin that sets up a project's working framework, drives each change from the idea to the merged pull request, and enforces its rules with hooks.
 
-Plugin Claude Code qui pose le cadre de travail d'un projet, conduit chaque changement de l'idée à la PR fusionnée, et applique ses règles par des hooks.
+Izanagi does three things:
 
-Concrètement, Izanagi fait trois choses :
+- **It sets up the framework** of a project, in any stack: conventions, settings, one verification script (`scripts/check.sh`), CI, release and hooks.
+- **It drives the work** through three flows: a milestone for a feature, `task` for a small change, `fix` for a bug. Each flow goes through tests written first, a review by independent reviewers, a pull request and your own manual test.
+- **It learns.** At the end of a flow, the retrospective turns what was costly (review rounds, hook refusals, your corrections) into project rules, which you accept one by one.
 
-- **Il pose le cadre** d'un projet de toute pile : conventions, réglages, une vérification (`scripts/check.sh`), la CI, la release et les hooks.
-- **Il conduit le travail** par trois flux : le jalon pour une fonctionnalité, `task` pour un petit changement, `fix` pour un bug. Chaque flux passe par des tests écrits d'abord, une revue par des relecteurs indépendants, une PR et ton test à la main.
-- **Il apprend** : à la fin d'un flux, la rétrospective transforme ce qui a coûté (tours de revue, refus des hooks, reprises de ta part) en règles du projet, que tu acceptes une à une.
+You stay in control: nothing is merged, published or opened on GitHub without your approval.
 
-Tu restes aux commandes : rien ne fusionne, ne se publie ni ne s'ouvre sur GitHub sans ton accord.
+**Language.** Izanagi is written in English. `/izanagi:init` asks first which language you want: Claude then speaks it during the flows and writes the project's files in it (spec, plan, project rules, commit messages, pull requests, changelog). The setting is the `language` key of `.izanagi/config.env`, an ISO 639-1 code (`en`, `fr`…).
 
 ## Installation
 
-Il te faut le CLI `gh` connecté à ton compte, bash 4 ou plus (Git Bash sous Windows, `brew install bash` sous macOS), et les outils de ta pile. Le détail est dans [Démarrer](docs/guide/demarrer.md#prérequis).
+You need the `gh` CLI logged in to your account, bash 4 or later (Git Bash on Windows, `brew install bash` on macOS), and the tools of your stack. The details are in [Getting started](docs/guide/getting-started.md#prerequisites).
 
 ```bash
 claude plugin marketplace add Alextradus/izanagi
@@ -28,102 +28,104 @@ claude plugin marketplace add Alextradus/izanagi
 claude plugin install izanagi@izanagi
 ```
 
-## Démarrer un projet
+## Starting a project
 
-Dans le dossier du projet, vide ou non, lance :
+In the project folder, empty or not, run:
 
 ```
 /izanagi:init
 ```
 
-- **Dans un dossier vide**, `init` te pose quelques questions (ce que tu construis, pour qui, sur quels systèmes), recommande une pile, lance son créateur officiel et pose le cadre avec un premier test par couche. Il propose ensuite de créer le dépôt GitHub.
-- **Dans un projet existant**, il détecte les composants et pose le cadre sans toucher au code.
+- **In an empty folder**, `init` asks a few questions (what you are building, for whom, on which systems), recommends a stack, runs its official generator and sets up the framework with a first test per test layer. It then offers to create the GitHub repository.
+- **In an existing project**, it detects the components and sets up the framework without touching the code.
 
-Ensuite, `/izanagi:doctor` contrôle que le poste et le cadre sont prêts. Le projet a maintenant :
+Then `/izanagi:doctor` checks that the machine and the framework are ready. The project now has:
 
-- `.izanagi/config.env`, ses réglages : branche principale, vérification, test manuel, chemins sensibles… ;
-- `scripts/check.sh`, la vérification : format, lint, puis les tests couche par couche ;
-- la CI GitHub, la release, Dependabot et l'analyse de sécurité ;
-- `CLAUDE.md`, `docs/CODING_STANDARDS.md` et `docs/agents/`, les conventions que l'agent lit.
+- `.izanagi/config.env`, its settings: language, main branch, verification, manual test, sensitive paths;
+- `scripts/check.sh`, the verification: format, lint, then the tests layer by layer;
+- GitHub CI, release, Dependabot and security analysis;
+- `CLAUDE.md`, `docs/CODING_STANDARDS.md` and `docs/agents/`, the conventions the agent reads.
 
-## Le workflow de base
+## The basic workflow
 
 ```mermaid
 flowchart TD
-    I["/izanagi:init<br/>pose le cadre"] --> Q{"Quel changement ?"}
-    Q -->|"une fonctionnalité"| J1
-    Q -->|"un petit changement"| T["/izanagi:task<br/>cadrage court, code testé,<br/>revue, PR"]
-    Q -->|"un bug"| F["/izanagi:fix<br/>test rouge, correctif,<br/>revue, PR"]
+    I["/izanagi:init<br/>sets up the framework"] --> Q{"Which change?"}
+    Q -->|"a feature"| J1
+    Q -->|"a small change"| T["/izanagi:task<br/>short framing, tested code,<br/>review, PR"]
+    Q -->|"a bug"| F["/izanagi:fix<br/>red test, fix,<br/>review, PR"]
 
     subgraph J["/izanagi:milestone"]
-        J1["Cadrage"] --> J2["Plan en tranches"]
-        J2 --> J3["Tranches<br/>code testé, revue, PR, ton test"]
-        J3 --> J4["Revue du jalon"]
-        J4 --> J5["Ton test du jalon"]
-        J5 --> J6["Clôture<br/>changelog, rétro, fusion, tag"]
+        J1["Framing"] --> J2["Plan in slices"]
+        J2 --> J3["Slices<br/>tested code, review, PR, your test"]
+        J3 --> J4["Milestone review"]
+        J4 --> J5["Your milestone test"]
+        J5 --> J6["Closing<br/>changelog, retro, merge, tag"]
     end
 
-    J3 -. "bug trouvé" .-> F
-    J6 --> R["Release GitHub<br/>et livrable"]
+    J3 -. "bug found" .-> F
+    J6 --> R["GitHub release<br/>and deliverable"]
     J6 --> RE["/izanagi:retro"]
-    T -. "une leçon ?" .-> RE
-    F -. "une leçon ?" .-> RE
-    RE -->|"nouvelles règles"| Q
+    T -. "a lesson?" .-> RE
+    F -. "a lesson?" .-> RE
+    RE -->|"new rules"| Q
 ```
 
-1. **Choisis le flux** d'après la taille du changement. Un changement qui tient dans une PR et se teste à un seul endroit est un `task`. Plusieurs PR, c'est un jalon. Un comportement cassé, c'est un `fix`.
-2. **Le jalon** commence par un cadrage : Claude t'interroge jusqu'à ce que chaque décision soit tranchée, et les écrit dans la spec. Il écrit ensuite un plan en tranches, que tu valides. Chaque tranche est codée en TDD par un sous-agent, relue, ouverte en PR, puis testée par toi avant de fusionner dans la branche du jalon. Une revue de tout le jalon, ton test final, puis la clôture : changelog, rétrospective, fusion et tag, qui déclenche la release.
-3. **`task` et `fix`** suivent le même chemin en plus court : une branche, quelques questions, le code testé (pour `fix`, un test qui montre le bug d'abord), la revue, la PR, ton test, la fusion.
-4. **Chaque PR attend sa CI** : le flux ne te propose la fusion qu'une fois les checks verts.
-5. **La rétrospective** clôt un jalon, et `task` et `fix` te la proposent quand ils ont coûté. Ses règles, une fois acceptées, sont lues par les flux suivants.
+1. **Pick the flow** from the size of the change. A change that fits in one pull request and is tested in one place is a `task`. Several pull requests make a milestone. Broken behaviour is a `fix`.
+2. **A milestone** starts with framing: Claude questions you until every decision is settled, and writes the decisions into the spec. It then writes a plan in slices, which you approve. A subagent codes each slice test-first. The slice is reviewed, opened as a pull request, then tested by you before it merges into the milestone branch. Then come a review of the whole milestone, your final test, and the closing: changelog, retrospective, merge and tag, which triggers the release.
+3. **`task` and `fix`** follow the same path, shorter: a branch, a few questions, the tested code (for `fix`, a test that shows the bug first), the review, the pull request, your test, the merge.
+4. **Each pull request waits for its CI**: the flow offers the merge only once the checks are green.
+5. **The retrospective** closes a milestone, and `task` and `fix` offer it when they were costly. Once you accept its rules, the next flows read them.
 
-Le niveau de risque de chaque changement (faible, normal ou élevé) règle la profondeur de la revue et dit si tu testes à la main. Les hooks, eux, refusent un push sur la branche principale et te demandent confirmation avant un geste destructeur.
+Each change gets a risk level (low, normal or high), which sets the depth of the review and whether you test by hand. The hooks refuse a push to the main branch and ask for confirmation before a destructive command.
 
-Le détail de chaque flux est dans [Les flux](docs/guide/flux.md).
+The details of each flow are in [Flows](docs/guide/flows.md).
 
-## Les skills
+## Skills
 
-| Commande | Ce qu'elle fait |
+| Command | What it does |
 |---|---|
-| `/izanagi:init` | pose le cadre d'un projet, dans un dossier vide ou un projet existant |
-| `/izanagi:milestone [phase]` | conduit un jalon : cadrage, plan, tranches, revue de jalon, test, clôture. `/izanagi:milestone convergent` lance la seule revue, pour une PR hors flux |
-| `/izanagi:task [issue]` | conduit un petit changement, de l'issue à la PR, sans spec ni plan. S'il est trop gros, il s'arrête et propose un jalon |
-| `/izanagi:fix [issue]` | conduit un correctif : la cause prouvée par un test rouge, puis le correctif, la revue et la PR. Lancé pendant un jalon, il part de sa branche et y revient |
-| `/izanagi:retro [branche]` | tire les leçons d'un flux (journal, revues, refus des hooks, historique git) et te propose une règle par leçon |
-| `/izanagi:grilling [sujet]` | t'interroge par tours sur un plan ou une décision, jusqu'à ce que chaque point soit tranché |
-| `/izanagi:contribute [langage]` | propose au plugin, par une PR, les règles de langage que la rétrospective a jugées générales |
-| `/izanagi:upgrade` | met à jour le cadre d'un projet déjà posé, par une PR |
-| `/izanagi:status` | liste les flux ouverts, avec leur phase, leur tranche et leur tour de revue |
-| `/izanagi:doctor` | contrôle le poste et le cadre, et propose la correction de chaque écart |
+| `/izanagi:init` | sets up the framework of a project, in an empty folder or an existing project |
+| `/izanagi:milestone [phase]` | drives a milestone: framing, plan, slices, milestone review, test, closing. `/izanagi:milestone convergent` runs the review alone, for a pull request outside any flow |
+| `/izanagi:task [issue]` | drives a small change, from the issue to the pull request, with no spec or plan. If the change is too big, it stops and suggests a milestone |
+| `/izanagi:fix [issue]` | drives a fix: the cause proven by a red test, then the fix, the review and the pull request. Started during a milestone, it branches from it and returns to it |
+| `/izanagi:retro [branch]` | draws the lessons of a flow (journal, reviews, hook refusals, git history) and suggests one rule per lesson |
+| `/izanagi:grilling [topic]` | questions you in rounds about a plan or a decision, until every point is settled |
+| `/izanagi:contribute [language]` | proposes to the plugin, as a pull request, the language rules that the retrospective judged general |
+| `/izanagi:upgrade` | updates the framework of a project already set up, as a pull request |
+| `/izanagi:status` | lists the open flows, with their phase, slice and review round |
+| `/izanagi:doctor` | checks the machine and the framework, and suggests a fix for each gap |
 
-Les flux s'appuient aussi sur huit skills internes (spec, glossaire, plan, boucle des tâches, TDD, revue, diagnostic, conflits) et cinq sous-agents (un implémenteur, trois relecteurs en lecture seule, un diagnosticien). Ils sont décrits dans [Les flux](docs/guide/flux.md#les-skills-internes-et-les-sous-agents).
+In 0.10 only, `/izanagi:jalon` and `/izanagi:contribuer` remain as aliases of `/izanagi:milestone` and `/izanagi:contribute`.
+
+The flows also use eight internal skills (spec, glossary, plan, task loop, TDD, review, diagnosis, merge conflicts) and five subagents (an implementer, three read-only reviewers, a diagnostician). [Flows](docs/guide/flows.md#internal-skills-and-subagents) describes them.
 
 ## Documentation
 
-Le [guide](docs/guide/README.md) entre dans le détail :
+The [guide](docs/guide/README.md) goes into the details:
 
-- [Démarrer](docs/guide/demarrer.md) : prérequis, `init`, les fichiers posés, les piles, `upgrade`, `doctor` et `status` ;
-- [Les flux](docs/guide/flux.md) : le jalon phase par phase, `task`, `fix`, la revue convergente, les niveaux de risque, la rétrospective ;
-- [Tests](docs/guide/tests.md) : les couches de test, la double boucle, la mutation, les règles par langage ;
-- [Garde-fous](docs/guide/garde-fous.md) : les hooks et la sécurité du projet ;
-- [Release](docs/guide/release.md) : changelog, release, livrable et déploiement.
+- [Getting started](docs/guide/getting-started.md): prerequisites, `init`, the files set up, the stacks, `upgrade`, `doctor` and `status`;
+- [Flows](docs/guide/flows.md): the milestone phase by phase, `task`, `fix`, the convergent review, the risk levels, the retrospective;
+- [Tests](docs/guide/tests.md): the test layers, the double loop, mutation testing, the rules per language;
+- [Guardrails](docs/guide/guardrails.md): the hooks and the project's security;
+- [Release](docs/guide/release.md): changelog, release, deliverable and deployment.
 
-Les décisions qui fondent chaque comportement sont dans `docs/specs/`, et les plans de chaque version dans `docs/plans/`.
+The decisions behind each behaviour are in `docs/specs/`, and the plans of each version in `docs/plans/`.
 
-## Feuille de route
+## Roadmap
 
-La 0.5 clôt le chantier que fixe `docs/specs/2026-11-12-izanagi-harness-design.md`. La 0.6 ajoute la sécurité et l'auto-amélioration, la 0.7 les couches de test, la couverture et la mutation, la 0.8 le changelog, la release, le livrable, le déploiement, Dependabot et l'analyse Semgrep. La 0.9 fixe le critère de la 1.0, fait attendre la CI aux flux avant une fusion et fait lire l'historique git à la rétrospective. Chaque version a sa spec dans `docs/specs/`.
+0.5 closes the work set by `docs/specs/2026-11-12-izanagi-harness-design.md`. 0.6 adds security and self-improvement, 0.7 the test layers, coverage and mutation testing, 0.8 the changelog, release, deliverable, deployment, Dependabot and Semgrep analysis. 0.9 sets the 1.0 criterion, makes the flows wait for the CI before a merge and has the retrospective read the git history. 0.10 makes English the plugin's source language, with the `language` setting for the language of each project. Each version has its spec in `docs/specs/`.
 
-La 1.0 est la version où le harnais mène un projet de son cadrage jusqu'à une version publiée et livrée. Elle sort quand un projet témoin réel, posé en 0.8.0 ou plus sur la pile Rust, a mené avec le plugin un jalon complet, un `task`, un `fix` et une première release dont le livrable a tourné sur un système sans la toolchain. Quinze des dix-neuf issues de réception sont exigées, ainsi que la correction de #13 et #49 à #52. La liste, et la raison de chaque choix, est dans [`docs/specs/2026-11-26-izanagi-1.0-critere.md`](docs/specs/2026-11-26-izanagi-1.0-critere.md).
+1.0 is the version where the harness takes a project from its framing to a published, delivered release. It ships when a real reference project, set up in 0.8.0 or later on the Rust stack, has run with the plugin a full milestone, a `task`, a `fix` and a first release whose deliverable ran on a system without the toolchain. Fifteen of the nineteen reception issues are required, as well as the fix of #13 and #49 to #52. The list, and the reason for each choice, is in [`docs/specs/2026-11-26-izanagi-1.0-critere.md`](docs/specs/2026-11-26-izanagi-1.0-critere.md).
 
-La 1.0 se reçoit sur Rust. TypeScript et Python gardent leur gabarit complet, testé par `tests/`, et leur réception en vrai passe en 1.x. Passent aussi en 1.x, sans retarder la 1.0 : des évals du plugin sur un projet témoin, une CI pour les tests d'Izanagi, les migrations de base de données, l'observabilité, la pile Go, entre autres.
+1.0 is received on Rust. TypeScript and Python keep their full template, tested by `tests/`, and their real-world reception moves to 1.x. Also in 1.x, without delaying 1.0: plugin evals on a reference project, a CI for Izanagi's tests, database migrations, observability and the Go stack, among others.
 
-## Contribuer
+## Contributing
 
-Une question ou une idée va dans les [Discussions](https://github.com/Alextradus/izanagi/discussions). Un bug ou un retour tiré d'un flux va dans une issue, avec l'un des deux modèles. Pour proposer un changement, lis [CONTRIBUTING.md](CONTRIBUTING.md) : il décrit le chargement du plugin depuis un clone, les tests à lancer et la forme d'une PR.
+Questions and ideas go to [Discussions](https://github.com/Alextradus/izanagi/discussions). Bugs and feedback from a flow go to an issue, with one of the two templates. To propose a change, read [CONTRIBUTING.md](CONTRIBUTING.md): it describes how to load the plugin from a clone, which tests to run and the shape of a pull request.
 
-## Licence
+## License
 
-Izanagi est distribué sous la licence GNU GPL, version 3 ou ultérieure ([LICENSE](LICENSE)). Une version modifiée que tu redistribues reste sous cette licence.
+Izanagi is distributed under the GNU GPL, version 3 or later ([LICENSE](LICENSE)). A modified version that you redistribute stays under this license.
 
-Les skills et les sous-agents dérivent des skills de Matt Pocock et de Superpowers, tous deux sous licence MIT. `NOTICE` cite les deux sources et leur licence.
+The skills and subagents derive from Matt Pocock's skills and from Superpowers, both under the MIT license. `NOTICE` credits both sources and their license.

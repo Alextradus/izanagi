@@ -2,12 +2,12 @@
   "name": "izanagi",
   "displayName": "Izanagi",
   "version": "0.9.0",
-  "description": "Cadre de projet : /izanagi:init démarre un projet de toute pile et pose ses conventions et ses vérifications, /izanagi:milestone conduit un jalon du cadrage au tag avec ses propres skills et sous-agents, /izanagi:task et /izanagi:fix conduisent un petit changement et un correctif, /izanagi:retro tire les leçons d'un flux, et quatre hooks appliquent les règles du cadre.",
+  "description": "Project framework: /izanagi:init starts a project in any stack and sets up its conventions and checks, /izanagi:milestone drives a milestone from framing to tag with its own skills and subagents, /izanagi:task and /izanagi:fix drive a small change and a fix, /izanagi:retro draws the lessons of a flow, and four hooks enforce the framework's rules. Speaks and writes in the language you choose.",
   "author": {
     "name": "Alextradus"
   },
   "homepage": "https://github.com/Alextradus/izanagi",
   "repository": "https://github.com/Alextradus/izanagi",
   "license": "GPL-3.0-or-later",
-  "keywords": ["workflow", "jalon", "revue", "harnais", "tdd", "code-review", "milestone"]
+  "keywords": ["workflow", "milestone", "review", "harness", "tdd", "code-review"]
 }

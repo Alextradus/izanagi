@@ -1,13 +1,12 @@
 Izanagi
 
-Izanagi est distribué sous la licence GNU GPL, version 3 ou ultérieure, dont le
-texte est dans LICENSE.
+Izanagi is distributed under the GNU GPL, version 3 or later, whose text is in
+LICENSE.
 
-Les skills et les sous-agents d'Izanagi dérivent de deux projets publiés sous
-licence MIT. Leurs textes ont été réécrits en français et réduits à ce que les
-flux d'Izanagi utilisent.
+Izanagi's skills and subagents derive from two projects published under the MIT
+license. Their texts were rewritten and reduced to what Izanagi's flows use.
 
-1. Skills de Matt Pocock
+1. Skills by Matt Pocock
    https://github.com/mattpocock/skills
    Copyright (c) 2026 Matt Pocock
 
@@ -15,7 +14,7 @@ flux d'Izanagi utilisent.
    https://github.com/obra/superpowers
    Copyright (c) 2025 Jesse Vincent
 
-Les deux projets portent la licence suivante.
+Both projects carry the following license.
 
 MIT License
 

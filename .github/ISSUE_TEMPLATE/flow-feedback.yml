@@ -1,0 +1,32 @@
+name: Flow feedback
+description: What a milestone, a task or a fix cost because of the plugin, and a lead to avoid it. /izanagi:retro drafts this.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The title names the skill, the subagent or the hook at fault, for example "izanagi:planning: …".
+        The evidence names neither the project, nor its paths, nor its code.
+  - type: textarea
+    id: finding
+    attributes:
+      label: Finding
+      description: What happened, in two or three sentences.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: What the journal, the reviews, `refusals.log` or the git history show. Numbers if possible (review rounds, refusals, commits).
+    validations:
+      required: true
+  - type: textarea
+    id: lead
+    attributes:
+      label: Lead
+      description: What the plugin could do differently. Optional.
+  - type: input
+    id: version
+    attributes:
+      label: Plugin version
+      placeholder: 0.10.0

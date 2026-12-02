@@ -1,49 +1,49 @@
 # Tests
 
-[Guide](README.md) · [Démarrer](demarrer.md) · [Les flux](flux.md) · [Tests](tests.md) · [Garde-fous](garde-fous.md) · [Release](release.md)
+[Guide](README.md) · [Getting started](getting-started.md) · [Flows](flows.md) · [Tests](tests.md) · [Guardrails](guardrails.md) · [Release](release.md)
 
-Chaque projet posé par Izanagi a une vérification, `scripts/check.sh`, qui lance le format, le lint et les tests couche par couche. Les flux la lancent à chaque étape, le hook pre-push et le hook d'arrêt de l'implémenteur aussi, et la CI la relance sur chaque système cible.
+Each project set up by Izanagi has a verification, `scripts/check.sh`, which runs the format, the lint and the tests layer by layer. The flows run it at each step, so do the pre-push hook and the implementer's stop hook, and the CI runs it again on each target system.
 
-## Couches de test
+## Test layers
 
-Un projet a trois couches de test, définies par ce que le test traverse :
+A project has three test layers, defined by what the test goes through:
 
-- la couche unitaire teste un module ou une fonction dans le processus, sans réseau, disque ni base ;
-- la couche intégration teste le composant avec ses vraies dépendances (base de test, système de fichiers, HTTP local), par son interface de code ou ses routes ;
-- la couche fonctionnelle teste le produit tel que l'utilisateur le touche : le binaire lancé, le service HTTP lancé, ou le navigateur avec Playwright.
+- the unit layer tests a module or a function in the process, without network, disk or database;
+- the integration layer tests the component with its real dependencies (test database, file system, local HTTP), through its code interface or its routes;
+- the functional layer tests the product as the user touches it: the launched binary, the launched HTTP service, or the browser with Playwright.
 
-Les couches se séparent par dossier :
+The layers are separated by folder:
 
-| Pile | Unitaire | Intégration | Fonctionnelle |
+| Stack | Unit | Integration | Functional |
 |---|---|---|---|
-| Rust | modules `#[cfg(test)]` de `src/` | `tests/*.rs` | `tests/fonctionnel_*.rs`, avec la feature `fonctionnel` |
-| TypeScript | projet Vitest `unitaire` | projet Vitest `integration` | `npm run test:fonctionnel`, Vitest ou Playwright |
-| Python | `tests/unitaires/` | `tests/integration/` | `tests/fonctionnels/` |
+| Rust | `#[cfg(test)]` modules of `src/` | `tests/*.rs` | `tests/functional_*.rs`, with the `functional` feature |
+| TypeScript | Vitest project `unit` | Vitest project `integration` | `npm run test:functional`, Vitest or Playwright |
+| Python | `tests/unit/` | `tests/integration/` | `tests/functional/` |
 
-`scripts/check.sh` lance les couches unitaire et intégration de chaque composant. `scripts/check.sh --full` lance en plus les couches fonctionnelles, puis l'entrée fonctionnelle du projet, un scénario qui traverse plusieurs composants. Chaque couche est une étape annoncée `-- <composant> : <couche>`. Le hook pre-push et le hook d'arrêt de l'implémenteur lancent la version courte. La fin de chaque tranche, `task` et `fix` avant leur revue, et la CI lancent `--full`.
+`scripts/check.sh` runs the unit and integration layers of each component. `scripts/check.sh --full` also runs the functional layers, then the project's functional entry, a scenario that goes through several components. Each layer is a step announced as `-- <component>: <layer>`. The pre-push hook and the implementer's stop hook run the short version. The end of each slice, `task` and `fix` before their review, and the CI run `--full`.
 
-La CI lance `bash scripts/check.sh --host --full` sur chaque système cible. Les tests Playwright n'y tournent que sur `ubuntu-latest`. Son job `couverture`, sur `ubuntu-latest` seul, relance la vérification complète avec la mesure de couverture (`cargo llvm-cov`, `vitest --coverage`, `pytest-cov`) et écrit le taux de chaque composant dans le résumé du job. Il n'a pas de seuil et ne fait jamais échouer la PR.
+The CI runs `bash scripts/check.sh --host --full` on each target system. The Playwright tests only run there on `ubuntu-latest`. Its `coverage` job, on `ubuntu-latest` only, runs the full verification again with coverage measurement (`cargo llvm-cov`, `vitest --coverage`, `pytest-cov`) and writes each component's rate into the job summary. It has no threshold and never fails the pull request.
 
-Chaque fiche de `references/types/` dit ce que chaque couche teste pour son type d'application, ou qu'une couche est sans objet. `init` ne déclare que les couches qui ont un sens pour le type, et écrit un premier test dans chacune. Pour un jeu, la couche fonctionnelle lance le binaire par ses entrées hors partie (`--version`, un fichier passé en argument) ; la partie jouée reste au test manuel.
+Each sheet of `references/types/` says what each layer tests for its application type, or that a layer does not apply. `init` only declares the layers that make sense for the type, and writes a first test in each. For a game, the functional layer runs the binary through its inputs outside play (`--version`, a file passed as an argument); actual play stays with the manual test.
 
-## La double boucle
+## The double loop
 
-Une tranche qui change un comportement visible porte dans le plan une ligne `**Acceptation :**`, un scénario écrit à la couche fonctionnelle. Le skill `tdd` le fait écrire en premier et voir en échec. Puis viennent les cycles rouge, vert, refactor des couches unitaire et intégration, jusqu'à ce que le scénario passe à la fin de la tranche. C'est la double boucle : la boucle externe dit quand la tranche est finie, la boucle interne fait avancer le code.
+A slice that changes a visible behaviour carries in the plan an `**Acceptance:**` line, a scenario written at the functional layer. The `tdd` skill has it written first and seen failing. Then come the red, green, refactor cycles of the unit and integration layers, until the scenario passes at the end of the slice. That is the double loop: the outer loop says when the slice is finished, the inner loop moves the code forward.
 
-Une tranche n'a pas cette ligne quand le projet n'a aucune couche fonctionnelle, ou quand le comportement ne se voit que par une voie que cette couche ne traverse pas (la partie jouée d'un jeu). Le plan dit alors pourquoi, et le test manuel en tient lieu.
+A slice does not have this line when the project has no functional layer, or when the behaviour can only be seen through a path this layer does not go through (actual play in a game). The plan then says why, and the manual test takes its place.
 
-Le relecteur `reviewer-spec` contrôle que chaque test est à la couche que la couture demande. Un test glissé à la mauvaise couche est un constat Important.
+The `reviewer-spec` reviewer checks that each test is at the layer its seam asks for. A test slipped into the wrong layer is an Important finding.
 
-## Mutation
+## Mutation testing
 
-`scripts/mutation.sh` du plugin mute le code du diff et liste les mutants que les tests des couches unitaire et intégration laissent survivre, avec `cargo-mutants`, Stryker ou `mutmut` selon la pile. La passe tourne avant la revue de jalon, et avant la revue de `task` et de `fix` au seul niveau de risque élevé. `reviewer-standards` classe chaque survivant : Important s'il touche une couture convenue, Mineur sinon. La passe ne fait jamais échouer la vérification ni la CI.
+The plugin's `scripts/mutation.sh` mutates the code of the diff and lists the mutants that the tests of the unit and integration layers let survive, with `cargo-mutants`, Stryker or `mutmut` depending on the stack. The pass runs before the milestone review, and before the review of `task` and `fix` at the high risk level only. `reviewer-standards` classifies each survivor: Important if it touches an agreed seam, Minor otherwise. The pass never fails the verification or the CI.
 
-Deux clés de `.izanagi/config.env` la règlent. `mutation=yes` l'active, et `init` l'écrit quand toutes les piles des composants ont un gabarit. `mutation_timeout` borne sa durée, en minutes (15 par défaut). Son rapport cite ce qui n'a pas été muté, faute d'outil ou de temps. `/izanagi:doctor` contrôle l'outil de chaque pile et donne sa commande d'installation.
+Two keys of `.izanagi/config.env` set it. `mutation=yes` turns it on, and `init` writes it when every component's stack has a template. `mutation_timeout` bounds its duration, in minutes (15 by default). Its report names what was not mutated, for lack of a tool or of time. `/izanagi:doctor` checks each stack's tool and gives its install command.
 
-## Règles par langage
+## Rules per language
 
-`docs/CODING_STANDARDS.md` porte les règles communes à tous les langages. Chaque langage des composants a son fichier `docs/standards/<langage>.md`, pour les règles propres au projet. Le plugin porte des règles générales pour Rust, TypeScript et Python, dans `references/languages/`. Le relecteur et l'implémenteur lisent les deux couches. Une ligne `Écarte : R<n>, parce que <raison>` dans le fichier du projet désactive une règle du plugin.
+`docs/CODING_STANDARDS.md` holds the rules common to every language. Each language of the components has its `docs/standards/<language>.md` file, for the project's own rules. The plugin holds general rules for Rust, TypeScript and Python, in `references/languages/`. The reviewer and the implementer read both. An `Exclude: R<n>, because <reason>` line in the project's file turns off a rule of the plugin.
 
-`/izanagi:retro` range une règle valable hors du projet sous `## À proposer au plugin`, et `/izanagi:contribute` la propose au plugin par une PR.
+`/izanagi:retro` files a rule valid outside the project under `## For the plugin`, and `/izanagi:contribute` proposes it to the plugin as a pull request.
 
-Comme la branche principale ne reçoit plus de push direct, un jalon passe par des PR du début à la fin : le cadrage et le plan sur une branche `milestone/<nom>-framing`, puis le jalon lui-même.
+Since the main branch no longer receives direct pushes, a milestone goes through pull requests from start to end: the framing and the plan on a `milestone/<name>-framing` branch, then the milestone itself.
