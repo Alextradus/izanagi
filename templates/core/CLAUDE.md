@@ -1,22 +1,22 @@
 # {{project}}
 
-- Spec, qui fait foi : `{{spec}}`. Plans par jalon : `{{plans}}`.
-- Vérifier avant de pousser ou de rendre une tâche : `{{verification}}`. Le hook `.githooks/pre-push` lance `scripts/check.sh --host` (activation, une fois par clone : `git config core.hooksPath .githooks`).
-- Relecture : `docs/CODING_STANDARDS.md` pour tous les langages, et `docs/standards/<langage>.md` pour chaque langage.
-- Jalons : `/izanagi:milestone`, réglé par `.izanagi/config.env`.
-- Dans ce projet, les skills `izanagi:*` priment sur tout autre skill de même rôle (cadrage, plan, TDD, revue, diagnostic). Ne lance pas à leur place un skill d'un autre plugin.
-{{ligne_vault}}
+- Spec, the reference: `{{spec}}`. Plans per milestone: `{{plans}}`.
+- Verify before pushing or handing in a task: `{{verification}}`. The `.githooks/pre-push` hook runs `scripts/check.sh --host` (enable it once per clone: `git config core.hooksPath .githooks`).
+- Review: `docs/CODING_STANDARDS.md` for every language, and `docs/standards/<language>.md` for each language.
+- Milestones: `/izanagi:milestone`, set by `.izanagi/config.env`.
+- In this project, the `izanagi:*` skills take precedence over any other skill with the same role (framing, plan, TDD, review, diagnosis). Do not run a skill from another plugin in their place.
+{{vault_line}}
 
 ## Agent skills
 
 ### Issue tracker
 
-Les issues vivent dans GitHub Issues (`gh`). Voir `docs/agents/issue-tracker.md`.
+Issues live in GitHub Issues (`gh`). See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
-Les cinq libellés par défaut. Voir `docs/agents/triage-labels.md`.
+The five default labels. See `docs/agents/triage-labels.md`.
 
 ### Domain docs
 
-Contexte unique : `CONTEXT.md` à la racine, décisions dans la spec. Voir `docs/agents/domain.md`.
+Single context: `CONTEXT.md` at the root, decisions in the spec. See `docs/agents/domain.md`.

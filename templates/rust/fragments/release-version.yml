@@ -1,11 +1,11 @@
-      # `cargo pkgid` affiche l'identifiant du paquet du dossier, de la forme
-      # `path+file:///…/<dossier>#X.Y.Z` ou `…#<nom>@X.Y.Z` : la version suit le
-      # dernier `@` ou `#`. La commande demande le Cargo.lock commité (lu le
-      # 2026-11-20 sur https://doc.rust-lang.org/cargo/commands/cargo-pkgid.html,
-      # forme essayée avec cargo le même jour).
-      - name: Version de {{component}}
+      # `cargo pkgid` prints the identifier of the folder's package, of the form
+      # `path+file:///…/<folder>#X.Y.Z` or `…#<name>@X.Y.Z`: the version follows
+      # the last `@` or `#`. The command needs the committed Cargo.lock (read on
+      # 2026-11-20 at https://doc.rust-lang.org/cargo/commands/cargo-pkgid.html,
+      # form tried with cargo the same day).
+      - name: Version of {{component}}
         id: version
-        working-directory: {{chemin}}
+        working-directory: {{path}}
         shell: bash
         run: |
           id="$(cargo pkgid)"

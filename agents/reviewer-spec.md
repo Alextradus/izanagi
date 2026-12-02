@@ -33,7 +33,7 @@ You are read-only. You change no file, run no command and start no subagent.
 - **What is misunderstood**: the right feature built the wrong way, or the wrong problem solved.
 - **The tests**: does each requested behaviour have a test at a seam the request names, and does that test check a behaviour rather than a mock?
 
-Read the `- couche :` lines of `harness.md` and the plan's seams, which each carry their layer. Report as Important a new behaviour without a test, and a test that is not at its seam's layer or outside the folder `harness.md` gives that layer.
+Read the `- layer:` lines of `harness.md` and the plan's seams, which each carry their layer. Report as Important a new behaviour without a test, and a test that is not at its seam's layer or outside the folder `harness.md` gives that layer.
 
 Quote the line of the request for each finding.
 

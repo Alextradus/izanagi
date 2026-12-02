@@ -1,15 +1,15 @@
-# Libellés de tri
+# Triage labels
 
-Les skills parlent de cinq rôles de tri. Ce fichier fait correspondre ces rôles aux libellés du tracker de ce dépôt.
+The skills speak of five triage roles. This file maps these roles to the labels of this repository's tracker.
 
-| Libellé dans mattpocock/skills | Libellé dans notre tracker | Sens                                                |
-| ------------------------------ | -------------------------- | --------------------------------------------------- |
-| `needs-triage`                 | `needs-triage`             | Le mainteneur doit évaluer cette issue              |
-| `needs-info`                   | `needs-info`               | En attente d'informations de la part de l'auteur    |
-| `ready-for-agent`              | `ready-for-agent`          | Entièrement spécifiée, prête pour un agent autonome |
-| `ready-for-human`              | `ready-for-human`          | Demande une implémentation humaine                  |
-| `wontfix`                      | `wontfix`                  | Ne sera pas traitée                                 |
+| Label in mattpocock/skills | Label in our tracker | Meaning                                 |
+| -------------------------- | -------------------- | --------------------------------------- |
+| `needs-triage`             | `needs-triage`       | The maintainer must assess this issue   |
+| `needs-info`               | `needs-info`         | Waiting for information from the author |
+| `ready-for-agent`          | `ready-for-agent`    | Fully specified, ready for an AFK agent |
+| `ready-for-human`          | `ready-for-human`    | Needs a human implementation            |
+| `wontfix`                  | `wontfix`            | Will not be handled                     |
 
-Quand un skill cite un rôle, par exemple « apply the AFK-ready triage label », prendre le libellé correspondant dans cette table.
+When a skill names a role, for example "apply the AFK-ready triage label", take the matching label in this table.
 
-Pour changer de vocabulaire, modifier la colonne de droite.
+To change the vocabulary, edit the right-hand column.

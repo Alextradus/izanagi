@@ -47,8 +47,8 @@ fi
 systemes=""
 piles=""
 if [[ -f $harness ]]; then
-  systemes="$(sed -n 's/^- \*\*Systèmes cibles\*\* : \(.*\)\.$/\1/p' "$harness" | tr -d '\r')"
-  piles="$(sed -n 's/^- composant : [^|]*|[^|]*| *\([a-z0-9-]*\) *|.*$/\1/p' "$harness" | sort -u)"
+  systemes="$(sed -n 's/^- \*\*Target systems\*\*: \(.*\)\.$/\1/p' "$harness" | tr -d '\r')"
+  piles="$(sed -n 's/^- component: [^|]*|[^|]*| *\([a-z0-9-]*\) *|.*$/\1/p' "$harness" | sort -u)"
 fi
 case "$(uname -s)" in
   MINGW* | MSYS* | CYGWIN*)
@@ -90,7 +90,7 @@ cache_present() { # cache_present <folder>: a chromium-* is there (prefix betwee
   return 1
 }
 couche_fonctionnelle=0
-[[ -f $harness ]] && grep -qE '^- couche : [^|]*\| *fonctionnelle *\|' "$harness" && couche_fonctionnelle=1
+[[ -f $harness ]] && grep -qE '^- layer: [^|]*\| *functional *\|' "$harness" && couche_fonctionnelle=1
 if [[ $couche_fonctionnelle -eq 1 && $(kv_get "$config" browser 2>/dev/null || true) == yes ]]; then
   cache_poste="${PLAYWRIGHT_BROWSERS_PATH:-}"
   if [[ -z $cache_poste ]]; then
@@ -121,7 +121,7 @@ fi
 
 if [[ -f $harness && $(kv_get "$config" mutation 2>/dev/null || true) == yes ]]; then
   while IFS='|' read -r nom chemin pile _; do
-    nom="$(trim "${nom#- composant :}")"
+    nom="$(trim "${nom#- component:}")"
     chemin="$(trim "$chemin")"
     pile="$(trim "$pile")"
     dossier="$cible/$chemin"
@@ -155,7 +155,7 @@ if [[ -f $harness && $(kv_get "$config" mutation 2>/dev/null || true) == yes ]];
     else
       ecart "$outil_mut" "missing for $nom: $install_mut"
     fi
-  done < <(grep -E '^- composant : ' "$harness" | tr -d '\r')
+  done < <(grep -E '^- component: ' "$harness" | tr -d '\r')
 fi
 
 # --- Projet ---

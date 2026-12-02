@@ -15,14 +15,14 @@ Izanagi's `tdd` skill sets your testing rules. If it is not already in your cont
 
 Read the whole brief, then `CLAUDE.md`, `docs/CODING_STANDARDS.md` and `.izanagi/config.env`. Its `verification` key gives the project's verification command.
 
-The brief gives the path of the plugin's `languages/index.md`. Before writing the first test, read it and work out the languages of the files you will touch. For each, read the general rules file the index gives, in the same folder as the index, if it gives one, then the project's `docs/standards/<language>.md` if it exists. A plugin rule that the project excludes with an `Exclude: R<n>` line (`Écarte : R<n>` before 0.10) does not apply. The Standards reviewer will read your diff against these rules.
+The brief gives the path of the plugin's `languages/index.md`. Before writing the first test, read it and work out the languages of the files you will touch. For each, read the general rules file the index gives, in the same folder as the index, if it gives one, then the project's `docs/standards/<language>.md` if it exists. A plugin rule that the project excludes with an `Exclude: R<n>` line does not apply. The Standards reviewer will read your diff against these rules.
 
 If a requirement, an approach or an assumption of the brief is unclear, ask your question now: return the status "question" without writing anything. Do not guess.
 
 ## The work
 
 1. Do what the task asks, and nothing else.
-2. Test at the seams the task names, one red then green cycle at a time. Read the layer of your seam in the plan or the brief, and put the test in the folder the `- couche :` line of `harness.md` gives that layer. The "Layers" and "Double loop" sections of the `tdd` skill say how.
+2. Test at the seams the task names, one red then green cycle at a time. Read the layer of your seam in the plan or the brief, and put the test in the folder the `- layer:` line of `harness.md` gives that layer. The "Layers" and "Double loop" sections of the `tdd` skill say how.
 3. During a cycle, run the test you are changing. Before committing, run the whole project verification, once.
 4. Commit.
 5. Read your diff again.

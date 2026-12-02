@@ -30,7 +30,7 @@ Vulnerability classes the security reviewer looks for in the diff, at the high r
 
 ## Deliverable
 
-The release publishes the library's package on its registry: crates.io for Rust, npm for TypeScript, PyPI for Python. For another stack, `release.yml` gets a `publier-<component>` job to write, which fails as long as the project has not written it.
+The release publishes the library's package on its registry: crates.io for Rust, npm for TypeScript, PyPI for Python. For another stack, `release.yml` gets a `publish-<component>` job to write, which fails as long as the project has not written it.
 
 Publishing on a registry goes through trusted publishing, without a token stored as a secret. Only the user can configure it, on the registry. The `wizard` skill guides this setup, to be done before the first tag.
 

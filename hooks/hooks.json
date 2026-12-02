@@ -1,5 +1,5 @@
 {
-  "description": "Izanagi : état du flux au démarrage, refus du push sur la branche principale, confirmation avant une commande destructrice, vérification à l'arrêt de l'implémenteur. Chaque hook sort sans rien faire hors d'un projet Izanagi.",
+  "description": "Izanagi: flow state at start, refusal of a push to the main branch, confirmation before a destructive command, verification when the implementer stops. Each hook exits without doing anything outside an Izanagi project.",
   "hooks": {
     "SessionStart": [
       {

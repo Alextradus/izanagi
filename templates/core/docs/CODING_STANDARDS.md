@@ -1,25 +1,25 @@
-# Règles de relecture
+# Review rules
 
-Lues par l'agent de relecture, avec le diff. Elles portent sur les jugements qu'aucun outil ne vérifie. Ce qui se vérifie mécaniquement passe par `{{verification}}` et la CI. La forme d'un constat (preuve, étiquette Important, Nit ou Préexistant) vient de `/izanagi:milestone` : ce fichier ne contient que les règles du projet.
+Read by the review agent, with the diff. They cover the judgements that no tool checks. What can be checked mechanically goes through `{{verification}}` and the CI. The shape of a finding (evidence, label Important, Nit or Pre-existing) comes from `/izanagi:milestone`: this file only holds the project's rules.
 
-Ce fichier porte les règles communes à tous les langages. Une règle propre à un langage va dans `docs/standards/<langage>.md`.
+This file holds the rules common to every language. A rule specific to one language goes in `docs/standards/<language>.md`.
 
-## Ce qu'est un bug dans {{project}}
+## What a bug is in {{project}}
 
-Cherche d'abord ces défaillances. Ce sont elles qui coûtent cher une fois livrées.
+Look for these failures first. They are the ones that cost the most once shipped.
 
-- **Écart à la spec.** Un comportement qui contredit la spec ou le plan du jalon, même si le code est propre.
+- **Gap with the spec.** A behaviour that contradicts the spec or the milestone's plan, even if the code is clean.
 
-<!-- Ajoute une ligne par classe de défaillance propre au projet : perte de données, état laissé en vrac, écart entre plateformes… -->
+<!-- Add one line per failure class specific to the project: data loss, state left half-written, difference between platforms… -->
 
 ## Tests
 
-- **Comportement réel.** Chaque test affirme un résultat observable. Un test qui ne fait que s'exécuter sans affirmer n'en est pas un.
+- **Real behaviour.** Each test asserts an observable result. A test that only runs without asserting is not a test.
 
 ## Code
 
-<!-- Les règles de conception que le projet tient : une seule source pour une règle, frontières entre modules, langue des messages… -->
+<!-- The design rules the project keeps: one source for a rule, boundaries between modules, language of the messages… -->
 
-## Hors revue
+## Out of review
 
-Ne relis pas ces chemins, même s'ils sont dans le diff : {{review_excluded}}.
+Do not review these paths, even if they are in the diff: {{review_excluded}}.

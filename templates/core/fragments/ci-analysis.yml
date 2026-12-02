@@ -1,0 +1,32 @@
+  # Static analysis with Semgrep CE and the registry's rules (p/default).
+  # Facts read on 2026-11-20:
+  # - latest published version of Semgrep: 1.186.0, of 18 November 2026
+  #   (https://pypi.org/project/semgrep/);
+  # - pipx is preinstalled on the ubuntu-latest image (pipx 1.16.7 on Ubuntu 24.04,
+  #   https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md).
+  # Dependabot does not follow this version: change it here by hand.
+  # The first step prints every finding and never fails the job.
+  # The second one fails on a finding of severity ERROR.
+  # To set aside a false positive, put `# nosemgrep: <rule>` on the finding's
+  # line, and write the reason in a comment just above.
+  analysis:
+    name: static analysis
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Semgrep install
+        shell: bash
+        run: pipx install semgrep==1.186.0
+      - name: Analysis, all findings
+        shell: bash
+        # Without the error option, Semgrep exits with 0 despite findings. An error
+        # of the tool itself (rules out of reach) must not block here either.
+        continue-on-error: true
+        run: semgrep scan --config p/default --metrics=off
+      - name: Analysis, ERROR findings
+        shell: bash
+        run: semgrep scan --config p/default --metrics=off --severity ERROR --error

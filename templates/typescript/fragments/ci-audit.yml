@@ -1,8 +1,8 @@
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: lts/*
-      - name: Audit des dépendances de {{component}}
-        working-directory: {{chemin}}
+      - name: Dependency audit of {{component}}
+        working-directory: {{path}}
         shell: bash
-        # Échoue sur une faille haute ou critique ; le rapport liste aussi les autres.
+        # Fails on a high or critical vulnerability; the report also lists the others.
         run: npm audit --audit-level=high

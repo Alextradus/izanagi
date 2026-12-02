@@ -1,13 +1,13 @@
-# --- composant {{component}} ({{pile}}) ---
-verifier_{{id}}() {
+# --- component {{component}} ({{stack}}) ---
+verify_{{id}}() {
   (
-    cd "{{chemin}}"
-    echo "-- {{component}} : installation"
+    cd "{{path}}"
+    echo "-- {{component}}: install"
     npm ci
-    echo "-- {{component}} : format"
+    echo "-- {{component}}: format"
     npm run format:check
-    echo "-- {{component}} : lint"
+    echo "-- {{component}}: lint"
     npm run lint
-{{etapes}}
+{{steps}}
   )
 }

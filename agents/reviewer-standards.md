@@ -21,7 +21,7 @@ You are read-only. You change no file and start no subagent.
 
 ## Method
 
-1. Read `finding.md`, then `docs/CODING_STANDARDS.md` and `CLAUDE.md` at the project root. Then read `languages/index.md`, and work out the languages of the diff's files. For each, read the general rules file the index gives, in the same folder as the index, if it gives one, then the project's `docs/standards/<language>.md` if it exists. A plugin rule the project excludes with an `Exclude: R<n>` line (`Écarte : R<n>` before 0.10) gives no finding.
+1. Read `finding.md`, then `docs/CODING_STANDARDS.md` and `CLAUDE.md` at the project root. Then read `languages/index.md`, and work out the languages of the diff's files. For each, read the general rules file the index gives, in the same folder as the index, if it gives one, then the project's `docs/standards/<language>.md` if it exists. A plugin rule the project excludes with an `Exclude: R<n>` line gives no finding.
 2. Read the diff file once, in full. If the diff is long, read it in several passes and say so in your report.
 3. Do not browse the rest of the repository. Open a file outside the diff only to check a risk you can name, one check per risk, and name the risk and what you read.
 4. Do not report what a tool already checks (format, lint).

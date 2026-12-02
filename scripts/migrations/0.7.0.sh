@@ -42,6 +42,73 @@ harness="$cible/docs/agents/harness.md"
 check="$cible/scripts/check.sh"
 gabarits="$izanagi_lib_dir/../templates"
 
+# The harness.md format of 0.7 to 0.9, frozen here: the 0.10.0 migration, which
+# runs after this one, translates it. The current lib.sh and templates write the
+# 0.10 format.
+# info_couche_09 <stack> <layer>: prints `<folder>|<command>` of a layer for
+# harness.md (decision 94), the folder relative to the component. The commands are
+# those of the `test-<layer>.sh` fragments. A stack without a template gives
+# `à préciser|à préciser`.
+info_couche_09() {
+  case "$1:$2" in
+    rust:unitaire) printf '%s' 'src|cargo test --workspace --locked --lib --bins, puis --doc' ;;
+    rust:integration) printf '%s' 'tests|cargo test --workspace --locked --test <nom>, pour chaque test hors fonctionnel_*' ;;
+    rust:fonctionnelle) printf '%s' "tests/fonctionnel_*.rs|cargo test --workspace --locked --features fonctionnel --test 'fonctionnel_*'" ;;
+    typescript:unitaire) printf '%s' 'src|npm run test:unitaire' ;;
+    typescript:integration) printf '%s' 'tests/integration|npm run test:integration' ;;
+    typescript:fonctionnelle) printf '%s' 'tests/fonctionnels|npm run test:fonctionnel' ;;
+    python:unitaire) printf '%s' 'tests/unitaires|uv run pytest tests/unitaires' ;;
+    python:integration) printf '%s' 'tests/integration|uv run pytest tests/integration' ;;
+    python:fonctionnelle) printf '%s' 'tests/fonctionnels|uv run pytest tests/fonctionnels' ;;
+    *) printf '%s' 'à préciser|à préciser' ;;
+  esac
+}
+
+# rendre_couche_09 <name> <path> <stack> <layer> <declared> [command [folder]]:
+# renders a component's layer for the "Couches de test" section of harness.md
+# (decision 101). Fills `couche_rang`, the table row, and `couche_ligne`, the line
+# `- couche : <name> | <layer> | <folder> | <command>`, empty when <declared> is 0.
+# The command and the folder, relative to the component, replace the template's
+# when they are given.
+rendre_couche_09() {
+  local nom="$1" chemin="$2" pile="$3" couche="$4" declaree="$5" info dossier commande libelle cellule_d cellule_c
+  info="$(info_couche_09 "$pile" "$couche")"
+  dossier="${7:-${info%%|*}}"
+  commande="${6:-${info#*|}}"
+  [[ $chemin != . && $dossier != 'à préciser' ]] && dossier="$chemin/$dossier"
+  libelle="${couche/integration/intégration}"
+  couche_ligne=""
+  if [[ $declaree -eq 0 ]]; then
+    couche_rang="| $nom | $libelle | sans objet | sans objet |"
+    return 0
+  fi
+  cellule_d='à préciser'
+  [[ $dossier == 'à préciser' ]] || cellule_d="\`$dossier\`"
+  cellule_c='à préciser'
+  [[ $commande == 'à préciser' ]] || cellule_c="\`${commande//|/\\|}\`"
+  couche_rang="| $nom | $libelle | $cellule_d | $cellule_c |"
+  couche_ligne="- couche : $nom | $couche | $dossier | $commande"
+}
+
+# tableau_des_couches_09 <rows>: prints the layers table of harness.md, header
+# included, or the sentence that says there are none.
+tableau_des_couches_09() {
+  if [[ -n $1 ]]; then
+    printf '| Composant | Couche | Dossier | Commande |\n| --- | --- | --- | --- |\n%s' "$1"
+  else
+    printf '%s' "Aucune couche sans composant."
+  fi
+}
+
+# "Couches de test" section of the 0.9 harness.md template.
+section_09='## Couches de test
+
+`scripts/check.sh` lance les couches unitaire et intégration de chaque composant. `scripts/check.sh --full` lance en plus les couches fonctionnelles, puis l'"'"'entrée fonctionnelle du projet.
+
+{{tableau_couches}}
+
+{{lignes_couches}}'
+
 version="$(kv_get "$config" izanagi_version || true)"
 monte=0
 if [[ -z $version ]] || version_lt "$version" 0.7.0; then monte=1; fi
@@ -266,14 +333,14 @@ for i in "${!noms[@]}"; do
       dossier="tests/integration"
       [[ $couche == fonctionnelle ]] && dossier="tests/fonctionnels"
     fi
-    rendre_couche "$nom" "$chemin" "$pile" "$couche" "$declaree" "$commande" "$dossier"
+    rendre_couche_09 "$nom" "$chemin" "$pile" "$couche" "$declaree" "$commande" "$dossier"
     rangs+="${rangs:+$'\n'}$couche_rang"
     [[ $declaree -eq 1 ]] && lignes+="${lignes:+$'\n'}$couche_ligne"
   done
   # Test files outside any layer: neither in the unit folder nor filed.
   case "$pile" in
     python | typescript)
-      info="$(info_couche "$pile" unitaire)"
+      info="$(info_couche_09 "$pile" unitaire)"
       unitaire="$dir/${info%%|*}"
       while IFS= read -r f; do
         [[ $f == "$unitaire"/* ]] && continue
@@ -285,8 +352,8 @@ for i in "${!noms[@]}"; do
 done
 
 # Template section, from its title to the end, rendered with the table and the lines.
-section="$(sed -n '/^## Couches de test$/,$p' "$gabarits/core/docs/agents/harness.md" | tr -d '\r')"
-section="${section//"{{tableau_couches}}"/"$(tableau_des_couches "$rangs")"}"
+section="$section_09"
+section="${section//"{{tableau_couches}}"/"$(tableau_des_couches_09 "$rangs")"}"
 if [[ -n $lignes ]]; then
   section="${section//"{{lignes_couches}}"/"$lignes"}"
 else

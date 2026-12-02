@@ -1,7 +1,7 @@
-      # Node est installé sur les runners Ubuntu de GitHub : la lecture du
-      # package.json n'a pas besoin de setup-node.
-      - name: Version de {{component}}
+      # Node is installed on GitHub's Ubuntu runners: reading package.json does
+      # not need setup-node.
+      - name: Version of {{component}}
         id: version
-        working-directory: {{chemin}}
+        working-directory: {{path}}
         shell: bash
         run: echo "version=$(node -p "require('./package.json').version")" >>"$GITHUB_OUTPUT"

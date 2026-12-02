@@ -60,8 +60,8 @@ For each lesson, give the user, one line each:
 | Nature of the project lesson | Target file |
 |---|---|
 | code rule shared by all languages | `docs/CODING_STANDARDS.md` |
-| code rule specific to one language, and specific to this project | `docs/standards/<language>.md`, under `## Project rules` (`## Règles du projet` in a project set up before 0.10) |
-| code rule of a language, valid outside this project | `docs/standards/<language>.md`, under `## For the plugin` (`## À proposer au plugin` in a project set up before 0.10) |
+| code rule specific to one language, and specific to this project | `docs/standards/<language>.md`, under `## Project rules` |
+| code rule of a language, valid outside this project | `docs/standards/<language>.md`, under `## For the plugin` |
 | instruction about how the agent behaves | `CLAUDE.md` |
 | domain knowledge | `CONTEXT.md`, or `docs/agents/domain.md` |
 | path that should raise the risk level | `sensitive_paths` key of `.izanagi/config.env` |

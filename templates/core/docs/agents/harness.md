@@ -1,22 +1,22 @@
-# Harnais de test
+# Test harness
 
-Le contrat de vérification de ce projet. Le script `check-contract.sh` du plugin Izanagi, que lance `/izanagi:init`, compare ce fichier à `scripts/check.sh`, à la CI et à `scripts/dev.sh`.
+The verification contract of this project. The `check-contract.sh` script of the Izanagi plugin, run by `/izanagi:init`, compares this file with `scripts/check.sh`, the CI and `scripts/dev.sh`.
 
-- **Type** : {{type}}.
-- **Systèmes cibles** : {{systems}}.
-- **Test manuel** : `{{manual_test}}`.
-- **Déploiement** : {{deploiement_ligne}}
+- **Type**: {{type}}.
+- **Target systems**: {{systems}}.
+- **Manual test**: `{{manual_test}}`.
+- **Deployment**: {{deployment_line}}
 
-## Composants
+## Components
 
-{{tableau_composants}}
+{{components_table}}
 
-{{lignes_composants}}
+{{component_lines}}
 
-## Couches de test
+## Test layers
 
-`scripts/check.sh` lance les couches unitaire et intégration de chaque composant. `scripts/check.sh --full` lance en plus les couches fonctionnelles, puis l'entrée fonctionnelle du projet.
+`scripts/check.sh` runs the unit and integration layers of each component. `scripts/check.sh --full` also runs the functional layers, then the project's functional entry.
 
-{{tableau_couches}}
+{{layers_table}}
 
-{{lignes_couches}}
+{{layer_lines}}

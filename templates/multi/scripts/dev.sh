@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# Lance ensemble les composants du projet. Ctrl+C les arrête tous.
+# Starts the project's components together. Ctrl+C stops them all.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
 pids=()
 
-arreter() {
+stop_all() {
   local pid winpid
   for pid in "${pids[@]}"; do
-    # Sous Git Bash, `kill` n'atteint pas les processus Windows natifs (npm,
-    # node.exe) : taskkill arrête l'arbre entier à partir du PID Windows.
+    # In Git Bash, `kill` does not reach native Windows processes (npm,
+    # node.exe): taskkill stops the whole tree from the Windows PID.
     case "$(uname -s)" in
       MINGW* | MSYS* | CYGWIN*)
         winpid="$(cat "/proc/$pid/winpid" 2>/dev/null || true)"
@@ -20,12 +20,12 @@ arreter() {
     kill "$pid" 2>/dev/null || true
   done
 }
-trap arreter EXIT
+trap stop_all EXIT
 
-{{lancements}}
+{{launches}}
 
 if [[ ${#pids[@]} -eq 0 ]]; then
-  echo "dev.sh : aucun composant à lancer" >&2
+  echo "dev.sh: no component to start" >&2
   exit 1
 fi
 

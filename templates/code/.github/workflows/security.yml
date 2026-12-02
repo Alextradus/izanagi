@@ -1,0 +1,69 @@
+# Weekly security check: secrets over the whole history, dependency audit and
+# static analysis, in three jobs that run independently. If one fails, a fourth
+# job opens an issue labelled `security`, or comments on the open one. Only that
+# last job may write issues, and it runs no third-party tool.
+name: Security
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    name: secrets, whole history
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+{{ci_gitleaks}}
+      - name: Secrets, whole history
+        shell: bash
+        run: gitleaks git --redact --no-banner .
+
+  audit:
+    name: dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+{{ci_audit}}
+
+{{ci_analysis}}
+
+  issue:
+    name: security issue
+    needs: [secrets, audit, analysis]
+    if: ${{ failure() }}
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Open or comment on the issue
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SECRETS: ${{ needs.secrets.result }}
+          AUDIT: ${{ needs.audit.result }}
+          ANALYSIS: ${{ needs.analysis.result }}
+        run: |
+          failures=""
+          [[ $SECRETS == success ]] || failures+="secrets ($SECRETS) "
+          [[ $AUDIT == success ]] || failures+="dependency audit ($AUDIT) "
+          [[ $ANALYSIS == success ]] || failures+="static analysis ($ANALYSIS) "
+          gh label create security --color B60205 --description "Failing security check" --force
+          number="$(gh issue list --label security --state open --json number --jq '.[0].number')"
+          if [[ -n $number ]]; then
+            gh issue comment "$number" --body "The weekly check still fails: ${failures}. Log: $RUN_URL"
+          else
+            gh issue create --title "Security: weekly check failing" --label security \
+              --body "The weekly security check fails: ${failures}. The details are in the log: $RUN_URL"
+          fi

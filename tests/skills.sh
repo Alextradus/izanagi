@@ -179,10 +179,10 @@ grep -qF 'trusted publishing' skills/init/SKILL.md || echoue "skills/init : pas 
 # champ de `component=`, la vérification complète à la fin de la pose.
 grep -qF 'couches=' references/interview.md && echoue "references/interview.md garde la clé couches="
 grep -qF '| `couches` |' skills/init/SKILL.md && echoue "skills/init garde la clé couches"
-for mot in '<launch>|<layers>' 'browser=yes' 'fonctionnel_projet=' 'test:unitaire' 'test:integration' 'test:fonctionnel' '@vitest/coverage-v8' 'required-features = ["fonctionnel"]' 'tests/unitaires' 'tests/fonctionnels'; do
+for mot in '<launch>|<layers>' 'browser=yes' 'functional_project=' 'test:unit' 'test:integration' 'test:functional' '@vitest/coverage-v8' 'required-features = ["functional"]' 'tests/unit' 'tests/functional'; do
   grep -qF -- "$mot" references/interview.md || echoue "references/interview.md ne nomme pas « $mot »"
 done
-for mot in '`browser`' '`fonctionnel_projet`' '<launch>\|<layers>' 'check.sh --host --full'; do
+for mot in '`browser`' '`functional_project`' '<launch>\|<layers>' 'check.sh --host --full'; do
   grep -qF -- "$mot" skills/init/SKILL.md || echoue "skills/init ne nomme pas « $mot »"
 done
 grep -qF 'izanagi:reviewer-security' skills/review/SKILL.md || echoue "skills/review ne lance pas izanagi:reviewer-security"
@@ -251,7 +251,7 @@ done < <(grep -rhoE 'izanagi:[a-z][a-z-]*' skills agents references templates RE
 # Couches de test (0.7) : le plan donne une couche à chaque couture et une ligne
 # d'acceptation à la couche fonctionnelle ; `tdd` décrit les couches, la double boucle
 # et les propriétés.
-for mot in '- couche :' '<interface> (<layer>)' '**Acceptance:**' 'fonctionnelle' 'harness.md'; do
+for mot in '- layer:' '<interface> (<layer>)' '**Acceptance:**' 'functional' 'harness.md'; do
   grep -qF -- "$mot" skills/planning/SKILL.md || echoue "skills/planning ne nomme pas « $mot »"
 done
 grep -qF 'layer of each seam' skills/planning/SKILL.md || echoue "la relecture du plan ne contrôle pas la couche de chaque couture"
@@ -259,7 +259,7 @@ grep -qF 'layer at each seam' skills/milestone/SKILL.md || echoue "la phase plan
 for titre in '## Layers' '## Double loop' '## Properties'; do
   grep -qxF -- "$titre" skills/tdd/SKILL.md || echoue "skills/tdd n'a pas la section « $titre »"
 done
-for mot in 'check.sh --full' 'proptest' 'fast-check' 'hypothesis' 'tests/fonctionnels' 'first need'; do
+for mot in 'check.sh --full' 'proptest' 'fast-check' 'hypothesis' 'tests/functional' 'first need'; do
   grep -qF -- "$mot" skills/tdd/SKILL.md || echoue "skills/tdd ne nomme pas « $mot »"
 done
 
@@ -268,7 +268,7 @@ for s in task-loop task fix; do
   grep -qF -- '--full' "skills/$s/SKILL.md" || echoue "skills/$s ne nomme pas --full"
 done
 grep -qF 'acceptance scenario' skills/task-loop/SKILL.md || echoue "task-loop ne commence pas par le scénario d'acceptation"
-grep -qF -- '- couche :' agents/reviewer-spec.md || echoue "reviewer-spec ne lit pas les lignes « - couche : »"
+grep -qF -- '- layer:' agents/reviewer-spec.md || echoue "reviewer-spec ne lit pas les lignes « - layer: »"
 grep -qF 'lowest layer' agents/diagnostician.md || echoue "diagnostician ne nomme pas la couche la plus basse"
 grep -qF 'layer of your seam' agents/implementer.md || echoue "implementer ne lit pas la couche de sa couture"
 # Hors jalon, la couche vient du brief : task la nomme au cadrage et la recopie.
@@ -291,10 +291,10 @@ for s in task fix; do
 done
 
 # Changelog, tag et déploiement dans les clôtures (0.8).
-for mot in 'CHANGELOG.md' 'language' 'deploiement.yml' 'release.yml'; do
+for mot in 'CHANGELOG.md' 'language' 'deploy.yml' 'release.yml'; do
   grep -qF "$mot" skills/milestone/SKILL.md || echoue "jalon ne nomme pas « $mot »"
 done
-for mot in 'CHANGELOG.md' 'deploiement.yml'; do
+for mot in 'CHANGELOG.md' 'deploy.yml'; do
   grep -qF "$mot" skills/fix/SKILL.md || echoue "fix ne nomme pas « $mot »"
 done
 grep -qF 'publish this fix?' skills/fix/SKILL.md || echoue "fix ne pose pas la question « publier ce correctif ? »"

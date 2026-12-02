@@ -36,11 +36,11 @@ A project has three test layers. Each is defined by what the test crosses, not b
 - **Integration.** The test targets the component with its real dependencies (test database, file system, local HTTP), called through its code interface or its routes.
 - **Functional.** The test targets the product as the user touches it (binary run, HTTP service run, browser), without access to the inside. Others call this e2e.
 
-A test goes at its seam's layer, in that layer's folder. The plan gives the layer of each seam, and `harness.md` gives the folder and the command in the lines `- couche : <component> | <layer> | <folder> | <command>`. By default:
+A test goes at its seam's layer, in that layer's folder. The plan gives the layer of each seam, and `harness.md` gives the folder and the command in the lines `- layer: <component> | <layer> | <folder> | <command>`. By default:
 
-- Rust: `#[cfg(test)]` for unit, `tests/` for integration, `tests/fonctionnel_*.rs` with the `fonctionnel` feature for functional.
-- TypeScript: one Vitest project per layer, and `tests/fonctionnels` for functional (Playwright for a front end).
-- Python: `tests/unitaires`, `tests/integration` and `tests/fonctionnels`.
+- Rust: `#[cfg(test)]` for unit, `tests/` for integration, `tests/functional_*.rs` with the `functional` feature for functional.
+- TypeScript: one Vitest project per layer, and `tests/functional` for functional (Playwright for a front end).
+- Python: `tests/unit`, `tests/integration` and `tests/functional`.
 
 Do not put an integration test in the unit test folder so it runs faster. If the plan's layer does not suit the seam, report it as for a seam: the layer is the user's call.
 

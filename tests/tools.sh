@@ -70,6 +70,11 @@ poser_actuel() {
     grep -v '^izanagi_version=' "$conv/.izanagi/config.env" >"$2"
   fi
   rm -rf "$conv"
+  # Les couches et les clés du fichier de valeurs que la section 3 d'upgrade lit
+  # dans harness.md, déjà migré en 0.10.
+  sed -i -e '/^component=/{s/\bunitaire\b/unit/g;s/\bfonctionnelle\b/functional/g;s/|à préciser$/|to define/;s#tests/unitaires#tests/unit#g}' \
+    -e 's/^fonctionnel_projet=/functional_project=/;s/^projet_dossier=/project_folder=/' \
+    -e '/^functional_project=/s#tests/fonctionnels#tests/functional#g' "$2"
   "$install" "$1" "$2" || code=$?
   rm -f "$1/.izanagi/refusals.log"
   cp -a "$garde/." "$1/.izanagi/"
@@ -123,6 +128,9 @@ config="$tmp/p03/.izanagi/config.env"
 sortie="$(poser_actuel "$tmp/p03" "$tmp/p03v2")"
 controle_config_08 "migration 0.4.0" $'-version_component=\n+version_component=rust'
 grep -qxF 'identical  .izanagi/.gitignore' <<<"$sortie" || echoue ".gitignore migré différent du gabarit : $sortie"
+# La pose a passé harness.md, check.sh et ci.yml au format 0.10. Les migrations 0.5 à
+# 0.8, enchaînées plus bas sur ce projet, lisent le format d'avant : il revient.
+git -C "$tmp/p03" checkout -q -- docs/agents/harness.md scripts .github
 
 # Seconde migration : rien à faire, rien de changé.
 git -C "$tmp/p03" add -A && git -C "$tmp/p03" commit -q -m migration
@@ -277,14 +285,14 @@ if git -C "$racine" cat-file -e '5bb1144^{commit}' 2>/dev/null; then
   for f in $attendu; do
     case "$f" in
       docs/agents/jalon.md) continue ;;
-      scripts/check.sh | .github/workflows/ci.yml) etat=different ;;
-      # Changés par la 0.3 : ligne des skills izanagi, renvois, chemins hors revue.
-      CLAUDE.md | docs/agents/domain.md | docs/CODING_STANDARDS.md) etat=different ;;
-      *) etat=identical ;;
+      # Sans prose ni commentaire : inchangés depuis la 0.1.
+      .izanagi/.gitignore) etat=identical ;;
+      # Les autres sont passés en anglais en 0.10, ou changés depuis la 0.1.
+      *) etat=different ;;
     esac
     grep -qxF "$etat  $f" <<<"$sortie" || echoue "0.1.1 : $f n'est pas $etat : $sortie"
   done
-  for f in docs/agents/harness.md AGENTS.md .claude/settings.json .gitleaks.toml .github/dependabot.yml .github/workflows/securite.yml docs/standards/rust.md scripts/notes-de-version.sh .github/workflows/release.yml .github/pull_request_template.md; do
+  for f in docs/agents/harness.md AGENTS.md .claude/settings.json .gitleaks.toml .github/dependabot.yml .github/workflows/security.yml docs/standards/rust.md scripts/release-notes.sh .github/workflows/release.yml .github/pull_request_template.md; do
     grep -qxF "created    $f" <<<"$sortie" || echoue "0.1.1 : $f non créé : $sortie"
   done
   [[ $(grep -c '^created' <<<"$sortie") -eq 10 ]] || echoue "0.1.1 : créations en trop : $sortie"
@@ -305,7 +313,7 @@ controle_harness_08() {
   grep -qxF 'different  docs/agents/harness.md' <<<"$sortie" || echoue "$1 : harness.md : $sortie"
   rap="$(sed -n 's/^report: //p' <<<"$sortie")"
   diff_h="$(grep -E '^[+-]' "$rap/diff/docs/agents/harness.md.diff" | grep -vE '^(\+\+\+|---) ' | tr -d '\r')"
-  [[ $diff_h == '+- **Déploiement** : à préciser.' ]] || echoue "$1 : harness.md diffère autrement que par la ligne Déploiement : $diff_h"
+  [[ $diff_h == '+- **Deployment**: to define.' ]] || echoue "$1 : harness.md diffère autrement que par la ligne Deployment : $diff_h"
 }
 
 # valeurs_upgrade <projet> : le fichier de valeurs que la section 3 d'upgrade écrit,
@@ -317,24 +325,25 @@ valeurs_upgrade() {
   local ligne nom chemin pile lancement couches ancienne vc noms=" "
   valeurs_de "$1" | grep -v '^version_composant='
   while IFS= read -r ligne; do
-    IFS='|' read -r nom chemin pile lancement <<<"${ligne#- composant : }"
+    ligne="${ligne#- composant : }"
+    IFS='|' read -r nom chemin pile lancement <<<"${ligne#- component: }"
     nom="${nom// /}" chemin="${chemin// /}" pile="${pile// /}"
     lancement="${lancement# }"
-    couches="$(sed -n "s/^- couche : $nom | \([a-z]*\) |.*/\1/p" "$1/docs/agents/harness.md" | paste -sd, -)"
+    couches="$(sed -n -E "s/^- (couche :|layer:) $nom \| ([a-z]*) \|.*/\2/p" "$1/docs/agents/harness.md" | paste -sd, -)"
     # Python et TypeScript : la commande unitaire de harness.md en sixième champ.
     # Jamais pour Rust, dont la colonne commande est une phrase.
     ancienne=""
     if [[ $pile == python || $pile == typescript ]]; then
-      ancienne="$(sed -n "s/^- couche : $nom | unitaire | [^|]* | \(.*\)$/\1/p" "$1/docs/agents/harness.md" | tr -d '\r')"
-      [[ $ancienne == 'à préciser' ]] && ancienne=""
+      ancienne="$(sed -n -E "s/^- (couche :|layer:) $nom \| (unitaire|unit) \| [^|]* \| (.*)$/\3/p" "$1/docs/agents/harness.md" | tr -d '\r')"
+      [[ $ancienne == 'à préciser' || $ancienne == 'to define' ]] && ancienne=""
     fi
     printf 'composant=%s|%s|%s|%s|%s|%s\n' "$nom" "$chemin" "$pile" "$lancement" "$couches" "$ancienne"
     noms+="$nom "
-  done < <(grep -E '^- composant : ' "$1/docs/agents/harness.md" | tr -d '\r')
+  done < <(grep -E '^- (composant :|component:) ' "$1/docs/agents/harness.md" | tr -d '\r')
   vc="$(kv_get "$1/.izanagi/config.env" version_composant || true)"
   if [[ -n $vc && $noms == *" $vc "* ]]; then printf 'version_composant=%s\n' "$vc"; fi
-  tr -d '\r' <"$1/docs/agents/harness.md" | sed -n 's/^- \*\*Systèmes cibles\*\* : \(.*\)\.$/systemes=\1/p; s/^- \*\*Type\*\* : \(.*\)\.$/type=\1/p
-    s/^- \*\*Déploiement\*\* : `\(.*\)`\.$/deploiement=\1/p; s/^- \*\*Déploiement\*\* : à préciser\.$/deploiement=à préciser/p'
+  tr -d '\r' <"$1/docs/agents/harness.md" | sed -n -E 's/^- \*\*(Systèmes cibles\*\* :|Target systems\*\*:) (.*)\.$/systemes=\2/p; s/^- \*\*Type\*\* ?: (.*)\.$/type=\1/p
+    s/^- \*\*(Déploiement\*\* :|Deployment\*\*:) `(.*)`\.$/deploiement=\2/p; s/^- \*\*(Déploiement\*\* :|Deployment\*\*:) (à préciser|to define)\.$/deploiement=\2/p'
 }
 
 git -C "$racine" cat-file -e 'v0.6.0^{commit}' 2>/dev/null || echoue "tag v0.6.0 absent du dépôt : lance git fetch --tags"
@@ -382,7 +391,7 @@ for f in scripts/check.sh .github/workflows/ci.yml docs/agents/harness.md; do
 done
 rapport07="$(sed -n 's/^report: //p' <<<"$sortie")"
 ecarts07="$(grep -E '^[-+][^-+]' "$rapport07/diff/docs/agents/harness.md.diff")"
-grep -v 'unitaire' <<<"$ecarts07" && echoue "migration 0.7.0 : harness.md diffère hors de la commande unitaire : $ecarts07"
+grep -v ' unit ' <<<"$ecarts07" && echoue "migration 0.7.0 : harness.md diffère hors de la commande unitaire : $ecarts07"
 grep -qF -- '--full' "$rapport07/diff/.github/workflows/ci.yml.diff" || echoue "upgrade 0.7 : l'écart de ci.yml ne montre pas --full"
 for f in scripts/check.sh .github/workflows/ci.yml docs/agents/harness.md; do
   cp "$rapport07/rendered/$f" "$tmp/r06/$f"
@@ -450,9 +459,9 @@ rapport07="$(sed -n 's/^report: //p' <<<"$sortie")"
 for f in scripts/check.sh .github/workflows/ci.yml; do
   cp "$rapport07/rendered/$f" "$tmp/y06/$f"
 done
-grep -A1 -F 'echo "-- app : unitaire"' "$tmp/y06/scripts/check.sh" | grep -qxF '    uv run pytest' ||
+grep -A1 -F 'echo "-- app: unit"' "$tmp/y06/scripts/check.sh" | grep -qxF '    uv run pytest' ||
   echoue "upgrade 0.7 python : l'étape unitaire ne lance pas l'ancienne commande : $(cat "$tmp/y06/scripts/check.sh")"
-grep -qF 'pytest tests/unitaires' "$tmp/y06/scripts/check.sh" && echoue "upgrade 0.7 python : check.sh lance tests/unitaires, vide"
+grep -qF 'pytest tests/unit' "$tmp/y06/scripts/check.sh" && echoue "upgrade 0.7 python : check.sh lance tests/unit, vide"
 sortie="$(bash "$racine/scripts/check-contract.sh" "$tmp/y06" 2>&1)" || echoue "upgrade 0.7 python : contrat après la pose : $sortie"
 mkdir -p "$tmp/y06f"
 printf '#!/bin/sh\necho "$*" >>"%s/uv.args"\nexit 0\n' "$tmp/y06f" >"$tmp/y06f/uv"
@@ -461,20 +470,20 @@ chmod +x "$tmp/y06f/uv" "$tmp/y06f/gitleaks"
 code=0
 sortie="$(cd "$tmp/y06" && PATH="$tmp/y06f:$PATH" bash scripts/check.sh --host --complet 2>&1)" || code=$?
 [[ $code -eq 0 ]] || echoue "upgrade 0.7 python : vérification en échec : $sortie"
-grep -qxF -- '-- app : unitaire' <<<"$sortie" || echoue "upgrade 0.7 python : pas d'étape unitaire : $sortie"
-grep -qF -- '-- app : integration' <<<"$sortie" && echoue "upgrade 0.7 python : étape d'intégration sans test : $sortie"
+grep -qxF -- '-- app: unit' <<<"$sortie" || echoue "upgrade 0.7 python : pas d'étape unitaire : $sortie"
+grep -qF -- '-- app: integration' <<<"$sortie" && echoue "upgrade 0.7 python : étape d'intégration sans test : $sortie"
 grep -qxF 'run pytest' "$tmp/y06f/uv.args" || echoue "upgrade 0.7 python : commande unitaire : $(cat "$tmp/y06f/uv.args")"
 git -C "$tmp/y06" checkout -q -- scripts .github
-# Une fois un test rangé dans tests/unitaires/, la pose reprend la commande du gabarit.
-mkdir -p "$tmp/y06/tests/unitaires"
-printf 'def test_somme():\n    pass\n' >"$tmp/y06/tests/unitaires/test_calc.py"
+# Une fois un test rangé dans tests/unit/, la pose reprend la commande du gabarit.
+mkdir -p "$tmp/y06/tests/unit"
+printf 'def test_somme():\n    pass\n' >"$tmp/y06/tests/unit/test_calc.py"
 sortie="$(poser_actuel "$tmp/y06" "$tmp/y06v7")"
 rapport07="$(sed -n 's/^report: //p' <<<"$sortie")"
-grep -A10 -F 'echo "-- app : unitaire"' "$rapport07/rendered/scripts/check.sh" | grep -qF 'uv run pytest tests/unitaires' ||
+grep -A10 -F 'echo "-- app: unit"' "$rapport07/rendered/scripts/check.sh" | grep -qF 'uv run pytest tests/unit' ||
   echoue "upgrade 0.7 python : tests rangés, commande du gabarit absente : $(cat "$rapport07/rendered/scripts/check.sh")"
-grep -qxF -- '- couche : app | unitaire | tests/unitaires | uv run pytest tests/unitaires' "$rapport07/rendered/docs/agents/harness.md" ||
+grep -qxF -- '- layer: app | unit | tests/unit | uv run pytest tests/unit' "$rapport07/rendered/docs/agents/harness.md" ||
   echoue "upgrade 0.7 python : tests rangés, harness.md : $(cat "$rapport07/rendered/docs/agents/harness.md")"
-rm -rf "$tmp/y06/tests/unitaires"
+rm -rf "$tmp/y06/tests/unit"
 
 # --- Projet TypeScript posé par la 0.6.0, sans les scripts npm des couches ---
 mkdir -p "$tmp/w06/src" "$tmp/w06/tests/integration"
@@ -494,9 +503,9 @@ valeurs_upgrade "$tmp/w06" >"$tmp/w06v7"
 sortie="$(poser_actuel "$tmp/w06" "$tmp/w06v7")"
 rapport07="$(sed -n 's/^report: //p' <<<"$sortie")"
 controle_harness_08 "upgrade 0.7 typescript"
-grep -A1 -F 'echo "-- web : unitaire"' "$rapport07/rendered/scripts/check.sh" | grep -qxF '    npm test' ||
+grep -A1 -F 'echo "-- web: unit"' "$rapport07/rendered/scripts/check.sh" | grep -qxF '    npm test' ||
   echoue "upgrade 0.7 typescript : l'étape unitaire ne lance pas npm test : $(cat "$rapport07/rendered/scripts/check.sh")"
-grep -qF 'test:unitaire' "$rapport07/rendered/scripts/check.sh" && echoue "upgrade 0.7 typescript : check.sh lance test:unitaire, absent de package.json"
+grep -qF 'test:unit' "$rapport07/rendered/scripts/check.sh" && echoue "upgrade 0.7 typescript : check.sh lance test:unit, absent de package.json"
 cp "$rapport07/rendered/scripts/check.sh" "$tmp/w06/scripts/check.sh"
 cp "$rapport07/rendered/.github/workflows/ci.yml" "$tmp/w06/.github/workflows/ci.yml"
 sortie="$(bash "$racine/scripts/check-contract.sh" "$tmp/w06" 2>&1)" || echoue "upgrade 0.7 typescript : contrat après la pose : $sortie"
@@ -552,8 +561,8 @@ mkdir -p "$tmp/v07"
 git -C "$racine" archive v0.7.0 scripts templates .claude-plugin | tar -x -C "$tmp/v07"
 
 # pose_upgrade_08 <cas> <projet> : la pose d'upgrade après la migration. config.env et
-# harness.md sortent identiques, ci.yml, securite.yml et dependabot.yml différents,
-# release.yml, notes-de-version.sh et le template de PR créés, sans CHANGELOG.md.
+# harness.md sortent identiques, ci.yml, security.yml et dependabot.yml différents,
+# release.yml, release-notes.sh et le template de PR créés, sans CHANGELOG.md.
 # Chaque fichier différent est repris du rendu, puis le contrat est respecté.
 # Avec un troisième argument, `ancien`, pour un projet posé avant la 0.7 et jamais
 # reposé : seul config.env doit sortir identique.
@@ -564,10 +573,10 @@ pose_upgrade_08() {
   grep -qxF "identical  .izanagi/config.env" <<<"$sortie" || echoue "$1 : config.env pas identique : $sortie"
   if [[ ${3:-} != ancien ]]; then
     grep -qxF "identical  docs/agents/harness.md" <<<"$sortie" || echoue "$1 : harness.md pas identique : $(cat "$(sed -n 's/^report: //p' <<<"$sortie")/diff/docs/agents/harness.md.diff" 2>/dev/null)"
-    for f in .github/workflows/ci.yml .github/workflows/securite.yml .github/dependabot.yml; do
+    for f in .github/workflows/ci.yml .github/workflows/security.yml .github/dependabot.yml; do
       grep -qxF "different  $f" <<<"$sortie" || echoue "$1 : $f pas différent : $sortie"
     done
-    for f in .github/workflows/release.yml scripts/notes-de-version.sh .github/pull_request_template.md; do
+    for f in .github/workflows/release.yml scripts/release-notes.sh .github/pull_request_template.md; do
       grep -qxF "created    $f" <<<"$sortie" || echoue "$1 : $f non créé : $sortie"
     done
   fi
@@ -608,17 +617,17 @@ grep -qxF 'deploiement=à préciser' <(valeurs_upgrade "$tmp/a07") || echoue "up
 grep -qxF 'langue_publique=fr' <(valeurs_upgrade "$tmp/a07") || echoue "upgrade 0.8 : langue_publique"
 grep -qxF 'version_composant=serveur' <(valeurs_upgrade "$tmp/a07") || echoue "upgrade 0.8 : version_composant"
 pose_upgrade_08 "upgrade 0.8 api" "$tmp/a07"
-[[ ! -e $tmp/a07/.github/workflows/deploiement.yml ]] || echoue "upgrade 0.8 : deploiement.yml sans commande"
+[[ ! -e $tmp/a07/.github/workflows/deploy.yml ]] || echoue "upgrade 0.8 : deploy.yml sans commande"
 
 # Une commande de déploiement dans harness.md : la pose crée deploiement.yml. Un
 # version_composant qui ne nomme plus de composant est retiré des valeurs.
-sed -i 's/^- \*\*Déploiement\*\* : à préciser\.$/- **Déploiement** : `.\/deployer.sh "prod"`./' "$tmp/a07/docs/agents/harness.md"
+sed -i 's/^- \*\*Deployment\*\*: to define\.$/- **Deployment**: `.\/deployer.sh "prod"`./' "$tmp/a07/docs/agents/harness.md"
 sed -i 's/^version_composant=.*/version_composant=ancien/' "$config_a"
 valeurs_upgrade "$tmp/a07" >"$tmp/a07v8"
 grep -qxF 'deploiement=./deployer.sh "prod"' "$tmp/a07v8" || echoue "upgrade 0.8 : commande de déploiement : $(cat "$tmp/a07v8")"
 grep -q '^version_composant=' "$tmp/a07v8" && echoue "upgrade 0.8 : version_composant inconnu gardé"
 sortie="$(poser_actuel "$tmp/a07" "$tmp/a07v8")" || echoue "upgrade 0.8 : pose avec un version_composant inconnu : $sortie"
-grep -qxF 'created    .github/workflows/deploiement.yml' <<<"$sortie" || echoue "upgrade 0.8 : deploiement.yml non créé : $sortie"
+grep -qxF 'created    .github/workflows/deploy.yml' <<<"$sortie" || echoue "upgrade 0.8 : deploy.yml non créé : $sortie"
 grep -qxF 'identical  docs/agents/harness.md' <<<"$sortie" || echoue "upgrade 0.8 : harness.md avec commande : $sortie"
 sortie="$(bash "$racine/scripts/check-contract.sh" "$tmp/a07" 2>&1)" || echoue "upgrade 0.8 : contrat avec deploiement.yml : $sortie"
 
@@ -692,14 +701,80 @@ FIN
 printf 'journal/*/\nrefus.log\n' >"$tmp/p09/.izanagi/.gitignore"
 printf '2026-11-28T16:18:57Z|main|destructive|rm -rf x\n' >"$tmp/p09/.izanagi/refus.log"
 mkdir -p "$tmp/p09/docs/agents"
-printf '%s\n' '`scripts/check.sh --complet` lance en plus les couches fonctionnelles.' >"$tmp/p09/docs/agents/harness.md"
+cat >"$tmp/p09/docs/agents/harness.md" <<'FIN'
+# Harnais de test
+
+- **Type** : cli.
+- **Systèmes cibles** : linux,windows.
+- **Test manuel** : `cargo run`.
+- **Déploiement** : à préciser.
+
+## Composants
+
+| Nom | Chemin | Pile | Lancement |
+| --- | --- | --- | --- |
+| cli | `.` | rust | `cargo run` |
+| api | `api` | python |  |
+
+- composant : cli | . | rust | cargo run
+- composant : api | api | python |
+
+## Couches de test
+
+`scripts/check.sh --complet` lance en plus les couches fonctionnelles.
+
+| Composant | Couche | Dossier | Commande |
+| --- | --- | --- | --- |
+| cli | unitaire | `src` | `cargo test --workspace --locked --lib --bins, puis --doc` |
+| cli | intégration | sans objet | sans objet |
+| cli | fonctionnelle | `tests/fonctionnel_*.rs` | `cargo test --workspace --locked --features fonctionnel --test 'fonctionnel_*'` |
+| api | unitaire | `api/tests/unitaires` | `uv run pytest tests/unitaires` |
+| api | intégration | sans objet | sans objet |
+| api | fonctionnelle | `api/tests/fonctionnels` | à préciser |
+
+- couche : cli | unitaire | src | cargo test --workspace --locked --lib --bins, puis --doc
+- couche : cli | fonctionnelle | tests/fonctionnel_*.rs | cargo test --workspace --locked --features fonctionnel --test 'fonctionnel_*'
+- couche : api | unitaire | api/tests/unitaires | uv run pytest tests/unitaires
+- couche : api | fonctionnelle | api/tests/fonctionnels | à préciser
+FIN
 mkdir -p "$tmp/p09/docs/standards"
-printf '%s\n' 'Règles du plugin : `references/langages/rust.md` d'"'"'Izanagi.' >"$tmp/p09/docs/standards/rust.md"
+printf '%s\n' 'Règles du plugin : `references/langages/rust.md` d'"'"'Izanagi.' '' '`Écarte : R<n>, parce que <raison>`' '' '## Règles du projet' '' 'Écarte : R2, parce que le binaire est petit' '' '## À proposer au plugin' >"$tmp/p09/docs/standards/rust.md"
+mkdir -p "$tmp/p09/tests" "$tmp/p09/api/tests/unitaires" "$tmp/p09/api/tests/fonctionnels" "$tmp/p09/api/tests/unit" "$tmp/p09/scripts" "$tmp/p09/.github/workflows" "$tmp/p09/web"
+printf '[features]\nfonctionnel = []\n\n[[test]]\nname = "fonctionnel_aide"\npath = "tests/fonctionnel_aide.rs"\nrequired-features = ["fonctionnel"]\n' >"$tmp/p09/Cargo.toml"
+printf '#![cfg(feature = "fonctionnel")]\n' >"$tmp/p09/tests/fonctionnel_aide.rs"
+printf 'def test_a():\n    pass\n' >"$tmp/p09/api/tests/unitaires/test_a.py"
+printf 'def test_b():\n    pass\n' >"$tmp/p09/api/tests/fonctionnels/test_b.py"
+printf '{"scripts": {"test:unitaire": "vitest run --project unitaire", "test:fonctionnel": "vitest run --project fonctionnel"}}\n' >"$tmp/p09/web/package.json"
+printf "export default { test: { projects: [{ test: { name: 'unitaire' } }, { test: { name: \"fonctionnel\", include: ['tests/fonctionnels/**'] } }] } }\n" >"$tmp/p09/web/vitest.config.ts"
+printf '%s\n' '#!/usr/bin/env bash' '# --- composant cli (rust) ---' '    --complet) complet=true ;;' '    echo "-- cli : unitaire"' '    echo "-- cli : fonctionnelle"' '    cargo test --features fonctionnel --test '"'"'fonctionnel_*'"'"'' \
+  '    if [[ ${IZANAGI_NAVIGATEUR:-} == non ]]; then' '    if [[ ${IZANAGI_COUVERTURE:-} == 1 ]]; then' '    echo "-- projet : fonctionnelle"' >"$tmp/p09/scripts/check.sh"
+chmod +x "$tmp/p09/scripts/check.sh"
+printf '%s\n' 'jobs:' '  check:' '        env:' "          IZANAGI_NAVIGATEUR: \${{ matrix.os == 'ubuntu-latest' && 'oui' || 'non' }}" '        run: IZANAGI_COUVERTURE=1 bash scripts/check.sh --host --full' '  analyse:' '    name: analyse statique' >"$tmp/p09/.github/workflows/ci.yml"
+printf '%s\n' 'jobs:' '  analyse:' '  issue:' '    needs: [secrets, audit, analyse]' '          ANALYSE: ${{ needs.analyse.result }}' >"$tmp/p09/.github/workflows/securite.yml"
+printf '%s\n' 'jobs:' '      - run: bash scripts/notes-de-version.sh "$VERSION" >notes.md' >"$tmp/p09/.github/workflows/release.yml"
+printf '#!/usr/bin/env bash\n' >"$tmp/p09/scripts/notes-de-version.sh"
 depot "$tmp/p09"
 
 sortie="$(bash "$migration10" "$tmp/p09")"
-[[ $sortie == $'wrote      .izanagi/config.env\nrenamed    .izanagi/refus.log to .izanagi/refusals.log\nwrote      .izanagi/.gitignore\nwrote      docs/agents/harness.md\nwrote      docs/standards/rust.md' ]] ||
-  echoue "migration 0.10.0 : sortie : $sortie"
+attendu_sortie10='wrote      .izanagi/config.env
+renamed    .izanagi/refus.log to .izanagi/refusals.log
+wrote      .izanagi/.gitignore
+moved      api/tests/fonctionnels to api/tests/functional
+to merge   api/tests/unitaires into api/tests/unit
+moved      tests/fonctionnel_aide.rs to tests/functional_aide.rs
+wrote      tests/functional_aide.rs
+wrote      Cargo.toml
+wrote      web/package.json
+wrote      web/vitest.config.ts
+moved      .github/workflows/securite.yml to .github/workflows/security.yml
+moved      scripts/notes-de-version.sh to scripts/release-notes.sh
+wrote      scripts/check.sh
+wrote      .github/workflows/ci.yml
+wrote      .github/workflows/release.yml
+wrote      .github/workflows/security.yml
+wrote      docs/agents/harness.md
+wrote      docs/standards/rust.md'
+[[ $sortie == "$attendu_sortie10" ]] || echoue "migration 0.10.0 : sortie : $sortie"
 attendu10='# Réglages de ce projet.
 izanagi_version=0.10.0
 project=Essai
@@ -723,11 +798,82 @@ review_excluded=`docs/plans/`
 systems=linux,windows'
 [[ $(cat "$tmp/p09/.izanagi/config.env") == "$attendu10" ]] || echoue "migration 0.10.0 : config.env : $(cat "$tmp/p09/.izanagi/config.env")"
 grep -qF '`scripts/check.sh --full` lance' "$tmp/p09/docs/agents/harness.md" || echoue "migration 0.10.0 : harness.md garde --complet"
-grep -qF '`references/languages/rust.md`' "$tmp/p09/docs/standards/rust.md" || echoue "migration 0.10.0 : docs/standards garde references/langages"
+attendu_harness10='# Test harness
+
+- **Type**: cli.
+- **Target systems**: linux,windows.
+- **Manual test**: `cargo run`.
+- **Deployment**: to define.
+
+## Components
+
+| Name | Path | Stack | Launch |
+| --- | --- | --- | --- |
+| cli | `.` | rust | `cargo run` |
+| api | `api` | python |  |
+
+- component: cli | . | rust | cargo run
+- component: api | api | python |
+
+## Test layers
+
+`scripts/check.sh --full` lance en plus les couches fonctionnelles.
+
+| Component | Layer | Folder | Command |
+| --- | --- | --- | --- |
+| cli | unit | `src` | `cargo test --workspace --locked --lib --bins, then --doc` |
+| cli | integration | not applicable | not applicable |
+| cli | functional | `tests/functional_*.rs` | `cargo test --workspace --locked --features functional --test '"'"'functional_*'"'"'` |
+| api | unit | `api/tests/unit` | `uv run pytest tests/unit` |
+| api | integration | not applicable | not applicable |
+| api | functional | `api/tests/functional` | to define |
+
+- layer: cli | unit | src | cargo test --workspace --locked --lib --bins, then --doc
+- layer: cli | functional | tests/functional_*.rs | cargo test --workspace --locked --features functional --test '"'"'functional_*'"'"'
+- layer: api | unit | api/tests/unit | uv run pytest tests/unit
+- layer: api | functional | api/tests/functional | to define'
+[[ $(cat "$tmp/p09/docs/agents/harness.md") == "$attendu_harness10" ]] || echoue "migration 0.10.0 : harness.md : $(cat "$tmp/p09/docs/agents/harness.md")"
+[[ $(cat "$tmp/p09/docs/standards/rust.md") == 'Règles du plugin : `references/languages/rust.md` d'"'"'Izanagi.
+
+`Exclude: R<n>, because <raison>`
+
+## Project rules
+
+Exclude: R2, because le binaire est petit
+
+## For the plugin' ]] || echoue "migration 0.10.0 : docs/standards : $(cat "$tmp/p09/docs/standards/rust.md")"
+[[ $(cat "$tmp/p09/Cargo.toml") == $'[features]\nfunctional = []\n\n[[test]]\nname = "functional_aide"\npath = "tests/functional_aide.rs"\nrequired-features = ["functional"]' ]] ||
+  echoue "migration 0.10.0 : Cargo.toml : $(cat "$tmp/p09/Cargo.toml")"
+[[ $(cat "$tmp/p09/tests/functional_aide.rs") == '#![cfg(feature = "functional")]' ]] || echoue "migration 0.10.0 : test fonctionnel Rust : $(cat "$tmp/p09/tests/functional_aide.rs")"
+[[ -f $tmp/p09/api/tests/functional/test_b.py && -f $tmp/p09/api/tests/unitaires/test_a.py ]] || echoue "migration 0.10.0 : dossiers de test Python"
+[[ $(cat "$tmp/p09/web/package.json") == '{"scripts": {"test:unit": "vitest run --project unit", "test:functional": "vitest run --project functional"}}' ]] ||
+  echoue "migration 0.10.0 : package.json : $(cat "$tmp/p09/web/package.json")"
+[[ $(cat "$tmp/p09/web/vitest.config.ts") == "export default { test: { projects: [{ test: { name: 'unit' } }, { test: { name: \"functional\", include: ['tests/functional/**'] } }] } }" ]] ||
+  echoue "migration 0.10.0 : vitest.config.ts : $(cat "$tmp/p09/web/vitest.config.ts")"
+attendu_check10='#!/usr/bin/env bash
+# --- component cli (rust) ---
+    --complet | --full) complet=true ;;
+    echo "-- cli: unit"
+    echo "-- cli: functional"
+    cargo test --features functional --test '"'"'functional_*'"'"'
+    if [[ ${IZANAGI_BROWSER:-} == no ]]; then
+    if [[ ${IZANAGI_COVERAGE:-} == 1 ]]; then
+    echo "-- project: functional"'
+[[ $(cat "$tmp/p09/scripts/check.sh") == "$attendu_check10" ]] || echoue "migration 0.10.0 : check.sh : $(cat "$tmp/p09/scripts/check.sh")"
+[[ -x $tmp/p09/scripts/check.sh ]] || echoue "migration 0.10.0 : check.sh n'est plus exécutable"
+grep -qxF "          IZANAGI_BROWSER: \${{ matrix.os == 'ubuntu-latest' && 'yes' || 'no' }}" "$tmp/p09/.github/workflows/ci.yml" || echoue "migration 0.10.0 : ci.yml : IZANAGI_BROWSER"
+grep -qxF '        run: IZANAGI_COVERAGE=1 bash scripts/check.sh --host --full' "$tmp/p09/.github/workflows/ci.yml" || echoue "migration 0.10.0 : ci.yml : IZANAGI_COVERAGE"
+grep -qxF '  analysis:' "$tmp/p09/.github/workflows/ci.yml" || echoue "migration 0.10.0 : ci.yml : job analysis"
+[[ $(cat "$tmp/p09/.github/workflows/security.yml") == $'jobs:\n  analysis:\n  issue:\n    needs: [secrets, audit, analysis]\n          ANALYSE: ${{ needs.analysis.result }}' ]] ||
+  echoue "migration 0.10.0 : security.yml : $(cat "$tmp/p09/.github/workflows/security.yml")"
+grep -qF 'bash scripts/release-notes.sh "$VERSION"' "$tmp/p09/.github/workflows/release.yml" || echoue "migration 0.10.0 : release.yml"
+[[ -f $tmp/p09/scripts/release-notes.sh && ! -e $tmp/p09/scripts/notes-de-version.sh ]] || echoue "migration 0.10.0 : release-notes.sh"
 [[ ! -e $tmp/p09/.izanagi/refus.log ]] || echoue "migration 0.10.0 : refus.log gardé"
 grep -qxF '2026-11-28T16:18:57Z|main|destructive|rm -rf x' "$tmp/p09/.izanagi/refusals.log" || echoue "migration 0.10.0 : refusals.log sans l'ancien refus"
 [[ $(cat "$tmp/p09/.izanagi/.gitignore") == $'journal/*/\nrefusals.log' ]] || echoue "migration 0.10.0 : .gitignore : $(cat "$tmp/p09/.izanagi/.gitignore")"
-[[ $(bash "$migration10" "$tmp/p09") == 'already migrated' ]] || echoue "migration 0.10.0 relancée"
+# Le dossier à fusionner reste signalé tant que l'utilisateur ne l'a pas fusionné.
+[[ $(bash "$migration10" "$tmp/p09") == $'to merge   api/tests/unitaires into api/tests/unit
+already migrated' ]] || echoue "migration 0.10.0 relancée"
 
 # Un vault donné par son chemin garde sa valeur.
 mkdir -p "$tmp/v09/.izanagi"
@@ -765,7 +911,7 @@ chmod +x "$tmp/faux/gitleaks"
 export GITLEAKS_ARGS="$tmp/gitleaks.args"
 printf 'project=sec\nspec=s.md\ntest_location=ici\nmanual_test=x\nversion_file=y\ncomponent=api|.|zig|\nsystems=%s\n' "$ici" >"$tmp/secv"
 "$install" "$tmp/sec" "$tmp/secv" >/dev/null
-grep -qF 'verifier_secrets' "$tmp/sec/scripts/check.sh" || echoue "check.sh : pas de verifier_secrets"
+grep -qF 'verify_secrets' "$tmp/sec/scripts/check.sh" || echoue "check.sh : pas de verify_secrets"
 depot "$tmp/sec"
 git -C "$tmp/sec" switch -q -c task/x
 echo x >"$tmp/sec/x.txt" && git -C "$tmp/sec" add x.txt && git -C "$tmp/sec" commit -q -m x
@@ -792,14 +938,14 @@ secrets "$tmp/sec-clone"
 git -C "$tmp/sec" branch -q -D main
 secrets "$tmp/sec"
 [[ $(cat "$GITLEAKS_ARGS") == 'git --redact --no-banner .' ]] || echoue "secrets : sans branche principale : « $(cat "$GITLEAKS_ARGS") »"
-grep -qF -- '-- secrets : branche principale introuvable, analyse de tout l'"'"'historique' <<<"$sortie" || echoue "secrets : sans branche principale : $sortie"
+grep -qF -- '-- secrets: main branch not found, scanning the whole history' <<<"$sortie" || echoue "secrets : sans branche principale : $sortie"
 
 # Hors d'un dépôt git, comme la copie WSL : étape sautée.
 mkdir "$tmp/sec-copie"
 git -C "$tmp/sec" archive HEAD | tar -x -C "$tmp/sec-copie"
 secrets "$tmp/sec-copie"
 [[ $code -eq 0 && ! -e $GITLEAKS_ARGS ]] || echoue "secrets : hors dépôt git : code $code : $sortie"
-grep -qF -- '-- secrets : pas de dépôt git, sauté' <<<"$sortie" || echoue "secrets : hors dépôt git : $sortie"
+grep -qF -- '-- secrets: no git repository, skipped' <<<"$sortie" || echoue "secrets : hors dépôt git : $sortie"
 
 if command -v gitleaks >/dev/null; then
   # Une fausse clé AWS commitée fait échouer check.sh, et la sortie la masque.
@@ -818,7 +964,7 @@ else
   code=0
   sortie="$(cd "$tmp/sec" && bash scripts/check.sh --host 2>&1)" || code=$?
   [[ $code -ne 0 ]] || echoue "secrets : gitleaks absent accepté"
-  grep -qF -- '-- secrets : gitleaks absent, voir /izanagi:doctor' <<<"$sortie" || echoue "secrets : gitleaks absent : $sortie"
+  grep -qF -- '-- secrets: gitleaks missing, see /izanagi:doctor' <<<"$sortie" || echoue "secrets : gitleaks absent : $sortie"
 fi
 
 # ============ refusals.sh ============
@@ -987,7 +1133,7 @@ retablir
 # config.env, une clé absente vaut `non`. Des faux outils rendent 0 (présents) ou 1 (absents).
 harness_dr="$tmp/dr/docs/agents/harness.md"
 cp "$harness_dr" "$tmp/dr-harness"
-printf -- '- composant : web | web | typescript |\n- composant : api | api | python |\n- couche : web | fonctionnelle | web/e2e | npx playwright test\n' >>"$harness_dr"
+printf -- '- component: web | web | typescript |\n- component: api | api | python |\n- layer: web | functional | web/e2e | npx playwright test\n' >>"$harness_dr"
 mkdir -p "$tmp/dr/web" "$tmp/dr/api" "$tmp/fm"
 for f in cargo npx uv; do
   printf '#!/bin/sh\npwd >>"%s/$(basename "$0").cwd"\nexit "${FAUX_CODE:-0}"\n' "$tmp/fm" >"$tmp/fm/$f"
@@ -1021,7 +1167,7 @@ fi
 cp "$tmp/dr-harness" "$harness_dr"
 diagnostic
 grep -q 'Playwright' <<<"$sortie" && echoue "doctor : Playwright contrôlé sans couche fonctionnelle : $sortie"
-printf -- '- composant : web | web | typescript |\n- composant : api | api | python |\n- couche : web | fonctionnelle | web/e2e | npx playwright test\n' >>"$harness_dr"
+printf -- '- component: web | web | typescript |\n- component: api | api | python |\n- layer: web | functional | web/e2e | npx playwright test\n' >>"$harness_dr"
 retablir
 
 printf 'mutation=yes\n' >>"$config"
@@ -1078,9 +1224,9 @@ mutation="$racine/scripts/mutation.sh"
 
 # Projet à quatre components: une pile par outil, et une stack without a tool.
 mu="$tmp/mu"
-mkdir -p "$mu/.izanagi" "$mu/docs/agents" "$mu/rs/src" "$mu/web/src" "$mu/api/src/app" "$mu/api/tests/unitaires" "$mu/outils"
+mkdir -p "$mu/.izanagi" "$mu/docs/agents" "$mu/rs/src" "$mu/web/src" "$mu/api/src/app" "$mu/api/tests/unit" "$mu/outils"
 printf 'mutation=yes\nmutation_timeout=15\n' >"$mu/.izanagi/config.env"
-printf -- '# Harnais\n\n- composant : rs | rs | rust |\n- composant : web | web | typescript |\n- composant : api | api | python |\n- composant : outils | outils | go |\n' >"$mu/docs/agents/harness.md"
+printf -- '# Test harness\n\n- component: rs | rs | rust |\n- component: web | web | typescript |\n- component: api | api | python |\n- component: outils | outils | go |\n' >"$mu/docs/agents/harness.md"
 printf 'pub fn somme(a: i32, b: i32) -> i32 {\n    a + b\n}\n' >"$mu/rs/src/lib.rs"
 printf 'export function max(a: number, b: number) {\n  return a > b ? a : b;\n}\n' >"$mu/web/src/calc.ts"
 printf '"""Calcul."""\n\ndef somme(a, b):\n    return a + b\n' >"$mu/api/src/app/calc.py"
@@ -1182,7 +1328,7 @@ printf 'mutation=yes\n' >>"$mu/.izanagi/config.env"
 
 # Diff de documentation et de test seuls : rien à muter.
 echo 'Suite.' >>"$mu/README.md"
-printf 'def test_x():\n    pass\n' >"$mu/api/tests/unitaires/test_calc.py"
+printf 'def test_x():\n    pass\n' >"$mu/api/tests/unit/test_calc.py"
 git -C "$mu" add -A && git -C "$mu" commit -q -m doc
 passe "$mu" "$base_mu"
 [[ $code -eq 0 && $sortie == 'mutation: nothing to mutate' ]] || echoue "mutation : diff de documentation : $code : $sortie"
@@ -1214,7 +1360,7 @@ grep -qF "$mu/web" "$FAUX_JOURNAL/npx.cwd" || echoue "mutation : stryker pas lan
   echoue "mutation : arguments stryker : $(cat "$FAUX_JOURNAL/npx.args")"
 grep -qF "$mu/api" "$FAUX_JOURNAL/uv.cwd" || echoue "mutation : mutmut pas lancé dans api"
 [[ $(cat "$FAUX_JOURNAL/uv.args") == 'run mutmut run app.calc.x*' ]] || echoue "mutation : arguments mutmut : $(cat "$FAUX_JOURNAL/uv.args")"
-grep -qF -- '--ignore=tests/fonctionnels' "$FAUX_JOURNAL/uv.addopts" || echoue "mutation : mutmut lance la couche fonctionnelle"
+grep -qF -- '--ignore=tests/functional' "$FAUX_JOURNAL/uv.addopts" || echoue "mutation : mutmut lance la couche fonctionnelle"
 
 # cargo-mutants en échec (code 4) avec un missed.txt vide : échec signalé, pas
 # « 0 survivant » en silence.

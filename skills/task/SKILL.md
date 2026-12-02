@@ -49,7 +49,7 @@ End: the branch exists, with its state committed.
 Start `izanagi:grilling` on the change, for five questions at most. You look for four answers:
 
 - **what the change does**, in one or two sentences the user confirms;
-- **the seam**: the interface through which a test proves it, and its layer (`unitaire`, `integration` or `fonctionnelle`, per the "Layers" section of the `tdd` skill);
+- **the seam**: the interface through which a test proves it, and its layer (`unit`, `integration` or `functional`, per the "Layers" section of the `tdd` skill);
 - **the end criterion**: what the user will be able to do or see once the change is merged;
 - **the risk level**, which you propose from `references/risk.md` and the user confirms.
 

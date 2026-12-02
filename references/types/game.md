@@ -6,7 +6,7 @@ A video game (home-made engine, Bevy, Godot, Unity, Phaser).
 
 - Unit: the rules, the score and the movements, without rendering (`cargo test`, `vitest`, `pytest`).
 - Integration: the game loop without a window for N frames, with a fixed random seed. The test checks the final state, with the same tools.
-- Functional: the game binary run by the test, through its inputs outside play: `--version`, `--help`, a level, a song or a save passed as an argument, valid or not. The test checks the exit code, stdout, stderr and the written files, without opening a window (`assert_cmd` in Rust, `execa` with vitest, `subprocess` with pytest). In Rust, these tests go in `tests/fonctionnel_*.rs`, with the `fonctionnel` feature: a test in `tests/` that runs the binary belongs to this layer, not to integration. A game with a headless mode driven by an input file (`--headless --inputs game.txt`, which writes the final state) also writes its acceptance scenarios there.
+- Functional: the game binary run by the test, through its inputs outside play: `--version`, `--help`, a level, a song or a save passed as an argument, valid or not. The test checks the exit code, stdout, stderr and the written files, without opening a window (`assert_cmd` in Rust, `execa` with vitest, `subprocess` with pytest). In Rust, these tests go in `tests/functional_*.rs`, with the `functional` feature: a test in `tests/` that runs the binary belongs to this layer, not to integration. A game with a headless mode driven by an input file (`--headless --inputs game.txt`, which writes the final state) also writes its acceptance scenarios there.
 - What the functional layer does not cross, actual play, rendering and game feel, stays with the manual test. A slice whose visible behaviour can only be seen by playing has no `**Acceptance:**` line, and the plan says why.
 
 ## Default manual test
@@ -30,7 +30,7 @@ Vulnerability classes the security reviewer looks for in the diff, at the high r
 
 ## Deliverable
 
-This type has no default deliverable. The project writes the `livrable` job in `release.yml`, which builds the game it distributes. As long as the project has not written it, this job fails and the release is not created.
+This type has no default deliverable. The project writes the `deliverable` job in `release.yml`, which builds the game it distributes. As long as the project has not written it, this job fails and the release is not created.
 
 ## Prerequisites
 

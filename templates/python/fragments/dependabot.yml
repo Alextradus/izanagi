@@ -1,7 +1,7 @@
   - package-ecosystem: "uv"
-    directory: "{{repertoire}}"
+    directory: "{{directory}}"
     schedule:
       interval: "weekly"
     groups:
-      {{component}}-mineures:
+      {{component}}-minor:
         update-types: ["minor", "patch"]
