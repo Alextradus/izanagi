@@ -30,7 +30,7 @@ Vulnerability classes the security reviewer looks for in the diff, at the high r
 
 ## Deliverable
 
-This type has no default deliverable. The project writes the `livrable` job in `release.yml`, which builds the installable application it distributes. As long as the project has not written it, this job fails and the release is not created.
+This type has no default deliverable. The project writes the `deliverable` job in `release.yml`, which builds the installable application it distributes. As long as the project has not written it, this job fails and the release is not created.
 
 ## Prerequisites
 

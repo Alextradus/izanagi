@@ -1,6 +1,6 @@
 # General rules: Rust
 
-Rules for any Rust project, read together with the project's `docs/standards/rust.md`. A project excludes a rule with a line `Exclude: R<n>, because <reason>` in its file (`Écarte : R<n>, parce que <raison>` in a project set up before 0.10).
+Rules for any Rust project, read together with the project's `docs/standards/rust.md`. A project excludes a rule with a line `Exclude: R<n>, because <reason>` in its file.
 
 ## R1. A library returns typed errors
 

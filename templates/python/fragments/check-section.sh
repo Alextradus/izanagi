@@ -1,13 +1,13 @@
-# --- composant {{component}} ({{pile}}) ---
-verifier_{{id}}() {
+# --- component {{component}} ({{stack}}) ---
+verify_{{id}}() {
   (
-    cd "{{chemin}}"
-    echo "-- {{component}} : installation"
+    cd "{{path}}"
+    echo "-- {{component}}: install"
     uv sync --locked
-    echo "-- {{component}} : format"
+    echo "-- {{component}}: format"
     uv run ruff format --check
-    echo "-- {{component}} : lint"
+    echo "-- {{component}}: lint"
     uv run ruff check
-{{etapes}}
+{{steps}}
   )
 }

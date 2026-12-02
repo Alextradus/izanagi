@@ -1,9 +1,9 @@
-      # À ÉCRIRE : lecture de la version de {{component}} ({{pile}}), écrite dans
-      # `$GITHUB_OUTPUT` sous la forme `version=X.Y.Z`.
-      - name: Version de {{component}}
+      # TO WRITE: reading of the version of {{component}} ({{stack}}), written to
+      # `$GITHUB_OUTPUT` in the form `version=X.Y.Z`.
+      - name: Version of {{component}}
         id: version
-        working-directory: {{chemin}}
+        working-directory: {{path}}
         shell: bash
         run: |
-          echo "::error::release.yml : lecture de la version à écrire pour {{pile}}"
+          echo "::error::release.yml: reading of the version to write for {{stack}}"
           exit 1

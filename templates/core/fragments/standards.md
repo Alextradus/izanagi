@@ -1,17 +1,17 @@
-# Règles {{langage}}
+# {{stack}} rules
 
-{{ligne_plugin}}
+{{plugin_line}}
 
-Ce fichier ne porte que des jugements qu'aucun outil ne vérifie : rien de ce que la lint du projet attrape. Les règles communes à tous les langages sont dans `docs/CODING_STANDARDS.md`.
+This file only holds judgements that no tool checks: nothing the project's lint catches. The rules common to every language are in `docs/CODING_STANDARDS.md`.
 
-Pour écarter une règle du plugin dans ce projet, écris une ligne de cette forme :
+To exclude a rule of the plugin in this project, write a line of this form:
 
-`Écarte : R<n>, parce que <raison>`
+`Exclude: R<n>, because <reason>`
 
-## Règles du projet
+## Project rules
 
-<!-- Une règle par ligne : ce qu'il faut faire ou éviter, et pourquoi. -->
+<!-- One rule per line: what to do or avoid, and why. -->
 
-## À proposer au plugin
+## For the plugin
 
-<!-- Les règles valables hors de ce projet, que /izanagi:retro range ici, en attente d'être proposées au plugin Izanagi par /izanagi:contribute. Le relecteur et l'implémenteur les appliquent déjà. -->
+<!-- Rules valid outside this project, which /izanagi:retro files here, waiting to be proposed to the Izanagi plugin by /izanagi:contribute. The reviewer and the implementer already apply them. -->

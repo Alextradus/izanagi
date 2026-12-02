@@ -1,8 +1,8 @@
-# --- composant {{component}} ({{pile}}) ---
-verifier_{{id}}() {
+# --- component {{component}} ({{stack}}) ---
+verify_{{id}}() {
   (
-    cd "{{chemin}}"
-    # À ÉCRIRE : {{component}} ({{pile}}), format, lint
-{{etapes}}
+    cd "{{path}}"
+    # TO WRITE: {{component}} ({{stack}}), format, lint
+{{steps}}
   )
 }

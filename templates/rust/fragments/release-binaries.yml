@@ -1,11 +1,11 @@
 
-  binaires-{{component}}:
-    name: binaires de {{component}} (${{ matrix.systeme }})
-    needs: verifier
+  binaries-{{component}}:
+    name: binaries of {{component}} (${{ matrix.system }})
+    needs: verify
     strategy:
       matrix:
         include:
-{{matrice}}
+{{matrix}}
     runs-on: ${{ matrix.os }}
     permissions:
       contents: read
@@ -17,22 +17,22 @@
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
           toolchain: stable
-      - name: Construction de {{component}}
-        working-directory: {{chemin}}
+      - name: Build of {{component}}
+        working-directory: {{path}}
         shell: bash
-        # Le dossier target/ dans celui du composant, même membre d'un workspace.
+        # The target/ folder inside the component's, even for a workspace member.
         env:
           CARGO_TARGET_DIR: target
         run: cargo build --release --locked
-      - name: Archive de {{component}}
-        working-directory: {{chemin}}
+      - name: Archive of {{component}}
+        working-directory: {{path}}
         shell: bash
         env:
           TAG: ${{ github.ref_name }}
-          SYSTEME: ${{ matrix.systeme }}
-        # Les exécutables posés à la racine de target/release : les .exe sous
-        # Windows, les fichiers exécutables ailleurs. L'archive s'écrit par un
-        # chemin relatif : le tar de Windows lit `D:` comme un hôte distant.
+          SYSTEM: ${{ matrix.system }}
+        # The executables at the root of target/release: the .exe files on
+        # Windows, the executable files elsewhere. The archive is written through a
+        # relative path: Windows' tar reads `D:` as a remote host.
         run: |
           if [[ $RUNNER_OS == Windows ]]; then
             mapfile -t executables < <(cd target/release && find . -maxdepth 1 -type f -name '*.exe' | sed 's|^\./||')
@@ -40,12 +40,12 @@
             mapfile -t executables < <(cd target/release && find . -maxdepth 1 -type f -perm -u+x | sed 's|^\./||')
           fi
           if [[ ${#executables[@]} -eq 0 ]]; then
-            echo "::error::release.yml : aucun exécutable dans target/release pour {{component}}"
+            echo "::error::release.yml: no executable in target/release for {{component}}"
             exit 1
           fi
-          tar -czf "{{component}}-$TAG-$SYSTEME.tar.gz" -C target/release "${executables[@]}"
+          tar -czf "{{component}}-$TAG-$SYSTEM.tar.gz" -C target/release "${executables[@]}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: binaires-{{component}}-${{ matrix.systeme }}
-          path: {{chemin}}/{{component}}-${{ github.ref_name }}-${{ matrix.systeme }}.tar.gz
+          name: binaries-{{component}}-${{ matrix.system }}
+          path: {{path}}/{{component}}-${{ github.ref_name }}-${{ matrix.system }}.tar.gz
           if-no-files-found: error

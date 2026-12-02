@@ -212,57 +212,56 @@ json_echappe() {
   printf '%s' "$t"
 }
 
-# info_couche <stack> <layer>: prints `<folder>|<command>` of a layer for
+# layer_info <stack> <layer>: prints `<folder>|<command>` of a layer for
 # harness.md (decision 94), the folder relative to the component. The commands are
 # those of the `test-<layer>.sh` fragments. A stack without a template gives
-# `à préciser|à préciser`.
-info_couche() {
+# `to define|to define`.
+layer_info() {
   case "$1:$2" in
-    rust:unitaire) printf '%s' 'src|cargo test --workspace --locked --lib --bins, puis --doc' ;;
-    rust:integration) printf '%s' 'tests|cargo test --workspace --locked --test <nom>, pour chaque test hors fonctionnel_*' ;;
-    rust:fonctionnelle) printf '%s' "tests/fonctionnel_*.rs|cargo test --workspace --locked --features fonctionnel --test 'fonctionnel_*'" ;;
-    typescript:unitaire) printf '%s' 'src|npm run test:unitaire' ;;
+    rust:unit) printf '%s' 'src|cargo test --workspace --locked --lib --bins, then --doc' ;;
+    rust:integration) printf '%s' 'tests|cargo test --workspace --locked --test <name>, for each test outside functional_*' ;;
+    rust:functional) printf '%s' "tests/functional_*.rs|cargo test --workspace --locked --features functional --test 'functional_*'" ;;
+    typescript:unit) printf '%s' 'src|npm run test:unit' ;;
     typescript:integration) printf '%s' 'tests/integration|npm run test:integration' ;;
-    typescript:fonctionnelle) printf '%s' 'tests/fonctionnels|npm run test:fonctionnel' ;;
-    python:unitaire) printf '%s' 'tests/unitaires|uv run pytest tests/unitaires' ;;
+    typescript:functional) printf '%s' 'tests/functional|npm run test:functional' ;;
+    python:unit) printf '%s' 'tests/unit|uv run pytest tests/unit' ;;
     python:integration) printf '%s' 'tests/integration|uv run pytest tests/integration' ;;
-    python:fonctionnelle) printf '%s' 'tests/fonctionnels|uv run pytest tests/fonctionnels' ;;
-    *) printf '%s' 'à préciser|à préciser' ;;
+    python:functional) printf '%s' 'tests/functional|uv run pytest tests/functional' ;;
+    *) printf '%s' 'to define|to define' ;;
   esac
 }
 
-# rendre_couche <name> <path> <stack> <layer> <declared> [command [folder]]:
-# renders a component's layer for the "Couches de test" section of harness.md
-# (decision 101). Fills `couche_rang`, the table row, and `couche_ligne`, the line
-# `- couche : <name> | <layer> | <folder> | <command>`, empty when <declared> is 0.
+# render_layer <name> <path> <stack> <layer> <declared> [command [folder]]:
+# renders a component's layer for the "Test layers" section of harness.md
+# (decision 101). Fills `layer_row`, the table row, and `layer_line`, the line
+# `- layer: <name> | <layer> | <folder> | <command>`, empty when <declared> is 0.
 # The command and the folder, relative to the component, replace the template's
 # when they are given.
-rendre_couche() {
-  local nom="$1" chemin="$2" pile="$3" couche="$4" declaree="$5" info dossier commande libelle cellule_d cellule_c
-  info="$(info_couche "$pile" "$couche")"
-  dossier="${7:-${info%%|*}}"
-  commande="${6:-${info#*|}}"
-  [[ $chemin != . && $dossier != 'à préciser' ]] && dossier="$chemin/$dossier"
-  libelle="${couche/integration/intégration}"
-  couche_ligne=""
-  if [[ $declaree -eq 0 ]]; then
-    couche_rang="| $nom | $libelle | sans objet | sans objet |"
+render_layer() {
+  local name="$1" path="$2" stack="$3" layer="$4" declared="$5" info folder command folder_cell command_cell
+  info="$(layer_info "$stack" "$layer")"
+  folder="${7:-${info%%|*}}"
+  command="${6:-${info#*|}}"
+  [[ $path != . && $folder != 'to define' ]] && folder="$path/$folder"
+  layer_line=""
+  if [[ $declared -eq 0 ]]; then
+    layer_row="| $name | $layer | not applicable | not applicable |"
     return 0
   fi
-  cellule_d='à préciser'
-  [[ $dossier == 'à préciser' ]] || cellule_d="\`$dossier\`"
-  cellule_c='à préciser'
-  [[ $commande == 'à préciser' ]] || cellule_c="\`${commande//|/\\|}\`"
-  couche_rang="| $nom | $libelle | $cellule_d | $cellule_c |"
-  couche_ligne="- couche : $nom | $couche | $dossier | $commande"
+  folder_cell='to define'
+  [[ $folder == 'to define' ]] || folder_cell="\`$folder\`"
+  command_cell='to define'
+  [[ $command == 'to define' ]] || command_cell="\`${command//|/\\|}\`"
+  layer_row="| $name | $layer | $folder_cell | $command_cell |"
+  layer_line="- layer: $name | $layer | $folder | $command"
 }
 
-# tableau_des_couches <rows>: prints the layers table of harness.md, header
-# included, or the sentence that says there are none.
-tableau_des_couches() {
+# layers_table <rows>: prints the layers table of harness.md, header included, or
+# the sentence that says there are none.
+layers_table() {
   if [[ -n $1 ]]; then
-    printf '| Composant | Couche | Dossier | Commande |\n| --- | --- | --- | --- |\n%s' "$1"
+    printf '| Component | Layer | Folder | Command |\n| --- | --- | --- | --- |\n%s' "$1"
   else
-    printf '%s' "Aucune couche sans composant."
+    printf '%s' "No layer without a component."
   fi
 }

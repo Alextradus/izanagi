@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Avant chaque `git push` : les vérifications de la CI sur la machine courante.
-# La CI refait tout sous Linux et Windows ; `git push --no-verify` passe outre.
-# Activation, une fois par clone : git config core.hooksPath .githooks
+# Before each `git push`: the CI's checks on the current machine.
+# The CI runs everything again on Linux and Windows; `git push --no-verify` skips it.
+# Enable it once per clone: git config core.hooksPath .githooks
 exec "$(git rev-parse --show-toplevel)/scripts/check.sh" --host

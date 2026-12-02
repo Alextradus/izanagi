@@ -70,7 +70,7 @@
 # - mutmut chooses its tests through the `pytest_add_cli_args_test_selection`
 #   configuration of pyproject.toml, with no command-line option (configuration.py).
 #   pytest adds `PYTEST_ADDOPTS` to its command line, and `--ignore=<path>` leaves a
-#   folder out of collection: the script thus leaves out `tests/fonctionnels`.
+#   folder out of collection: the script thus leaves out `tests/functional`.
 #   https://docs.pytest.org/en/stable/example/simple.html and
 #   https://docs.pytest.org/en/stable/example/pythoncollection.html
 set -uo pipefail
@@ -143,7 +143,7 @@ code_a_muter() {
 noms=() chemins=() piles=() fichiers=()
 if [[ -f $harness ]]; then
   while IFS='|' read -r nom chemin pile _; do
-    nom="$(trim "${nom#- composant :}")"
+    nom="$(trim "${nom#- component:}")"
     chemin="$(trim "$chemin")"
     pile="$(trim "$pile")"
     [[ -z $chemin ]] && chemin=.
@@ -157,7 +157,7 @@ if [[ -f $harness ]]; then
     chemins+=("$chemin")
     piles+=("$pile")
     fichiers+=("$liste")
-  done < <(grep -E '^- composant : ' "$harness" | tr -d '\r')
+  done < <(grep -E '^- component: ' "$harness" | tr -d '\r')
 fi
 if [[ ${#noms[@]} -eq 0 ]]; then
   echo "mutation: nothing to mutate"
@@ -269,7 +269,7 @@ for i in "${!noms[@]}"; do
   code=0
   case "$pile" in
     rust)
-      # The functional tests need the `fonctionnel` feature (required-features):
+      # The functional tests need the `functional` feature (required-features):
       # without `--features`, cargo skips them, and cargo-mutants only runs the unit
       # and integration layers.
       git -C "$dossier" diff --relative "$point...HEAD" >"$travail/$i.diff" 2>/dev/null
@@ -310,7 +310,7 @@ for i in "${!noms[@]}"; do
         module_de[$m]=$f
         motifs+=("$m.x*")
       done
-      (cd "$dossier" && PYTEST_ADDOPTS="${PYTEST_ADDOPTS:+$PYTEST_ADDOPTS }--ignore=tests/fonctionnels" \
+      (cd "$dossier" && PYTEST_ADDOPTS="${PYTEST_ADDOPTS:+$PYTEST_ADDOPTS }--ignore=tests/functional" \
         lancer "$journal" uv run mutmut run "${motifs[@]}") || code=$?
       # After the timeout, `mutmut results` would still take time: nothing is read.
       if [[ $code -ne 124 ]]; then

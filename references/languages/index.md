@@ -3,7 +3,7 @@
 The Standards reviewer and the implementer read this file to know which rules apply to the files of a diff. For each language present, they read two layers:
 
 - the plugin's file, when the table gives one: general rules, valid for any project;
-- the project's `docs/standards/<language>.md`: its additions, and its exceptions to the plugin's rules, written `Exclude: R<n>, because <reason>` (`Écarte : R<n>, parce que <raison>` in a project set up before 0.10).
+- the project's `docs/standards/<language>.md`: its additions, and its exceptions to the plugin's rules, written `Exclude: R<n>, because <reason>`.
 
 A language without a plugin file only has the project's rules.
 

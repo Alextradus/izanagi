@@ -1,6 +1,6 @@
 # General rules: Python
 
-Rules for any Python project, read together with the project's `docs/standards/python.md`. A project excludes a rule with a line `Exclude: R<n>, because <reason>` in its file (`Écarte : R<n>, parce que <raison>` in a project set up before 0.10).
+Rules for any Python project, read together with the project's `docs/standards/python.md`. A project excludes a rule with a line `Exclude: R<n>, because <reason>` in its file.
 
 ## R1. A caught exception is precise
 

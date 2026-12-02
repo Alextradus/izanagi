@@ -33,9 +33,9 @@ End: you announce the case in one line.
 A value given as an argument of `/izanagi:init` (`type=cli`, `vault=no`) counts as an answer: do not ask its question.
 
 - **Empty folder.** Run the interview of `references/interview.md`: the language question, then two AskUserQuestion calls at most, without asking again a question the user's message already settled.
-- **Existing project.** Detect the components (see below). Ask in a single AskUserQuestion call the application type, the spec, the manual test with its location, and the vault. For the `api` or `web-frontend` type, add the deployment command ("à préciser" if the user does not know it). With several components, add the one that carries the project's version. Each question has its proposed value first: the sheet of the most likely type for the type, the manual test and the location; `docs/specs/<date>-<project>-design.md` for the spec, the path where `izanagi:brainstorming` will write it; `no` for the vault, the first component for the version. The target systems come from `.github/workflows/ci.yml` if it exists, otherwise they are `linux,windows`.
+- **Existing project.** Detect the components (see below). Ask in a single AskUserQuestion call the application type, the spec, the manual test with its location, and the vault. For the `api` or `web-frontend` type, add the deployment command ("to define" if the user does not know it). With several components, add the one that carries the project's version. Each question has its proposed value first: the sheet of the most likely type for the type, the manual test and the location; `docs/specs/<date>-<project>-design.md` for the spec, the path where `izanagi:brainstorming` will write it; `no` for the vault, the first component for the version. The target systems come from `.github/workflows/ci.yml` if it exists, otherwise they are `linux,windows`.
 
-**Component detection.** A `Cargo.toml` gives `rust`, a `package.json` gives `typescript`, a `pyproject.toml` gives `python`. Look for them at the root and one level below, outside `node_modules`, `target` and `.venv`. A manifest under a root workspace of the same stack (Cargo workspace, npm `workspaces`) is not a separate component. Code without these manifests (`go.mod`, `pom.xml`, `build.gradle`, `*.csproj`, `Package.swift`…) also gives a component. Propose it with its stack's name (`go`, `java`, `csharp`, `swift`), and `install.sh` will write it a `# À ÉCRIRE` section. The root component has its stack as name and `.` as path. A component in a subfolder has the folder's name. Names and stacks follow `[a-z0-9-]`, and a stack is never `aucune`, `core`, `code`, `vault` or `multi`. The launch comes from the manifest: `npm run dev` if `package.json` has a `dev` script, `cargo run` for a Rust binary, the `[project.scripts]` entry for Python, nothing otherwise. If a TypeScript project has no `package-lock.json` (pnpm, yarn), tell the user the template runs `npm ci`.
+**Component detection.** A `Cargo.toml` gives `rust`, a `package.json` gives `typescript`, a `pyproject.toml` gives `python`. Look for them at the root and one level below, outside `node_modules`, `target` and `.venv`. A manifest under a root workspace of the same stack (Cargo workspace, npm `workspaces`) is not a separate component. Code without these manifests (`go.mod`, `pom.xml`, `build.gradle`, `*.csproj`, `Package.swift`…) also gives a component. Propose it with its stack's name (`go`, `java`, `csharp`, `swift`), and `install.sh` will write it a `# TO WRITE` section. The root component has its stack as name and `.` as path. A component in a subfolder has the folder's name. Names and stacks follow `[a-z0-9-]`, and a stack is never `none`, `core`, `code`, `vault` or `multi`. The launch comes from the manifest: `npm run dev` if `package.json` has a `dev` script, `cargo run` for a Rust binary, the `[project.scripts]` entry for Python, nothing otherwise. If a TypeScript project has no `package-lock.json` (pnpm, yarn), tell the user the template runs `npm ci`.
 
 **Test layers.** The layers of each component come from the "Test layers" section of its type's sheet, without those the sheet calls not applicable. In an existing project, keep only the layers whose folder already has tests (the folders per stack are in "What `init` adds after creation" of `references/interview.md`), because a layer step fails on an empty folder.
 
@@ -49,7 +49,7 @@ This section only concerns the empty folder.
 2. Check the stack's tools (`cargo --version`, `node --version`, `uv --version`) and `gitleaks version`, which `scripts/check.sh` runs to look for secrets. To install `gitleaks`: `winget install Gitleaks.Gitleaks` on Windows, `brew install gitleaks` on macOS, the binary from the releases page (https://github.com/gitleaks/gitleaks/releases) on Linux. On Windows, when `linux` is a target, also check them in WSL with `wsl.exe --exec bash -lc 'command -v cargo node npm uv'`. A path that starts with `/mnt/` is a Windows tool, which `check.sh` removes from the PATH: count it as missing. For each missing tool, give the install command and wait for agreement before running it.
 3. With the user's agreement, run the creation tool of `references/interview.md` in each component's folder: `.` for a single component, one subfolder per component otherwise (`web/`, `api/`).
 4. Check that the root `.gitignore` ignores `node_modules/`, `.venv/`, `target/` and `dist/`. Add the missing lines, without removing any. Written without a leading `/`, these patterns cover the folders of every component. In an existing git repository, `cargo init <folder>` and `npm init -y` do not write a `.gitignore`. Without these lines, the WSL copy of `check.sh` would carry Windows' dependencies and the framework commit would take them.
-5. Add the tools and scripts `interview.md` lists for the stack ("What `init` adds after creation"), then a first real test per declared layer of each component, in the layer's folder, per the "first test" rule of `interview.md`. For the functional layer, this test runs `--help` for a cli, calls a health route for an api and loads the page for a front end. Without these tests, the first verification fails on an empty folder. With a `fonctionnel_projet` line, also write a first scenario in its folder.
+5. Add the tools and scripts `interview.md` lists for the stack ("What `init` adds after creation"), then a first real test per declared layer of each component, in the layer's folder, per the "first test" rule of `interview.md`. For the functional layer, this test runs `--help` for a cli, calls a health route for an api and loads the page for a front end. Without these tests, the first verification fails on an empty folder. With a `functional_project` line, also write a first scenario in its folder.
 6. Produce the lock file: `cargo generate-lockfile`, `npm install` or `uv lock`.
 7. If the user wanted the GitHub repository, propose `gh repo create <name> --private --source . --remote origin` and only run it with their agreement.
 
@@ -62,24 +62,24 @@ Write the values in a scratchpad file with the Write tool, one per line (`key=va
 | Key | Meaning | Where it comes from |
 |---|---|---|
 | `language` | language of the flows and of what they write in the project, ISO 639-1 code (`en`, `fr`…) | first answer or argument, otherwise `en` |
-| `component` | `<name>\|<path>\|<stack>\|<launch>\|<layers>`, one line per component; `<layers>` among `unitaire,integration,fonctionnelle` | sections 2 and 3; the layers come from the "Test layers" section of the type sheet, without the non-applicable layers |
+| `component` | `<name>\|<path>\|<stack>\|<launch>\|<layers>`, one line per component; `<layers>` among `unit,integration,functional` | sections 2 and 3; the layers come from the "Test layers" section of the type sheet, without the non-applicable layers |
 | `browser` | `yes` when a functional layer uses Playwright | type sheet (a front end), otherwise leave it out |
-| `fonctionnel_projet` | `<folder>\|<command>` of the scenarios that cross several components | `references/interview.md`, only with several components of which one has a functional layer |
+| `functional_project` | `<folder>\|<command>` of the scenarios that cross several components | `references/interview.md`, only with several components of which one has a functional layer |
 | `systems` | subset of `linux,windows,macos` | section 2 |
 | `type` | identifier of a sheet in `references/types/` | section 2 |
 | `project` | project name, as it is displayed | interview, `name` of the root manifest, otherwise the folder name |
-| `projet_dossier` | folder name of the WSL cache | existing `scripts/check.sh` (the name before `-wsl` in `.cache/`), otherwise `name` in `Cargo.toml`; otherwise leave it out |
+| `project_folder` | folder name of the WSL cache | existing `scripts/check.sh` (the name before `-wsl` in `.cache/`), otherwise `name` in `Cargo.toml`; otherwise leave it out |
 | `spec` | path of the spec, which is authoritative | answer, otherwise the existing spec, otherwise `docs/specs/<date>-<project>-design.md` |
 | `branch` | main branch | `git symbolic-ref --short HEAD`, otherwise `main` |
 | `manual_test` | command that runs the branch to try it | answer, otherwise the type sheet |
 | `test_location` | where the user tries things, as a phrase completing a sentence | answer, otherwise the type sheet |
 | `vault` | path of the project's Obsidian vault, or `no` | answer or argument, otherwise `no` |
 | `sensitive_paths` | patterns of the paths whose every change is at the high risk level, separated by commas | answer, otherwise empty |
-| `deployment` | command that deploys a tag, on one line | only for `api` and `web-frontend`: answer, otherwise leave it out (value `à préciser`, no `deploiement.yml`) |
+| `deployment` | command that deploys a tag, on one line | only for `api` and `web-frontend`: answer, otherwise leave it out (value `to define`, no `deploy.yml`) |
 | `version_component` | name of the component that carries the project's version, read by `release.yml` | only with several components: answer, otherwise leave it out (the first component) |
 | `version_file` | file that carries the version | only if the stacks differ or a stack has no template |
 
-Do not write the `pile=` line of 0.1, because the `component=` lines replace it. Do not write `mutation` either: `install.sh` sets `yes` when every component's stack has a template (Rust, TypeScript, Python), `no` otherwise. The other keys have a default in `templates/core/defaults.env` and `templates/<stack>/defaults.env`, and a line of your file replaces it. `decisions` is read after "in", so give it with its article.
+Do not write the `stack=` line (`pile=` in 0.1), because the `component=` lines replace it. Do not write `mutation` either: `install.sh` sets `yes` when every component's stack has a template (Rust, TypeScript, Python), `no` otherwise. The other keys have a default in `templates/core/defaults.env` and `templates/<stack>/defaults.env`, and a line of your file replaces it. `decisions` is read after "in", so give it with its article.
 
 **Manual test from the sheet.** The "Default manual test" section of the type sheet gives both values. `manual_test` is the command between backticks that matches the component's stack. `test_location` is the place of the sentence, written as a phrase ("in a terminal", "in their browser"), in the project's language. Write them for a single component, whatever its stack. With at least two components, `manual_test` is `scripts/dev.sh`. Then leave the key out and keep `test_location`. If none of these components has a launch, `dev.sh` exits with code 1. Then write `manual_test` in the values file, with the sheet's command.
 
@@ -95,13 +95,13 @@ bash "${CLAUDE_PLUGIN_ROOT}/scripts/install.sh" <project root> <values file>
 
 The script returns one line per template (`created`, `identical`, `different`), one `to write   <component> (<stack>)` line per component of a stack without a template, the `components: …` line and the report folder. If it exits with an error on a missing or refused value, fix the values file and run it again.
 
-**Prose in the project's language.** The templates are written in English. When `language` is not `en`, translate into that language the prose of the files the script has just created (`created`): `CLAUDE.md`, `AGENTS.md`, `docs/CODING_STANDARDS.md`, `docs/standards/*.md`, `docs/agents/*.md` and `.github/pull_request_template.md`. Keep as they are the code, the configuration keys, the commands, the file names, and the headings and line labels that the scripts read: in `docs/agents/harness.md`, the `- composant :` and `- couche :` lines, the `**…** :` labels and the `##` headings. Do not touch a file that was already there.
+**Prose in the project's language.** The templates are written in English. When `language` is not `en`, translate into that language the prose of the files the script has just created (`created`): `CLAUDE.md`, `AGENTS.md`, `docs/CODING_STANDARDS.md`, `docs/standards/*.md`, `docs/agents/*.md` and `.github/pull_request_template.md`. Keep as they are the code, the configuration keys, the commands, the file names, and the headings and line labels that the scripts read: in `docs/agents/harness.md`, the `- component:` and `- layer:` lines, the `**…**:` labels and the `##` headings; in `docs/standards/*.md`, the `## Project rules` and `## For the plugin` headings and the `Exclude:` lines. Do not touch a file that was already there.
 
-## 6. Write the `À ÉCRIRE` sections
+## 6. Write the `TO WRITE` sections
 
-For each `to write` line whose `# À ÉCRIRE` marker is still in `scripts/check.sh` or `.github/workflows/ci.yml`, fill the component's section and the install of its stack in the CI. Follow "Filling a `# À ÉCRIRE` section" of `references/verification-contract.md`.
+For each `to write` line whose `# TO WRITE` marker is still in `scripts/check.sh` or `.github/workflows/ci.yml`, fill the component's section and the install of its stack in the CI. Follow "Filling a `# TO WRITE` section" of `references/verification-contract.md`.
 
-End: no `À ÉCRIRE` remains in the files you filled.
+End: no `TO WRITE` remains in the files you filled.
 
 ## 7. Read the gaps
 
@@ -113,7 +113,7 @@ For each `different` file, read `<report>/diff/<path>.diff`. The `project/` side
 
 An already present `.claude/settings.json` comes out `different` when it carries other project settings. Add to its `permissions.deny` list the template's rules it lacks, with the Edit tool, without touching the other keys. These rules prevent Claude Code's tools from reading or writing secret files (`.env*` except `.env.example`, `*.pem`, `*.key`, `id_rsa*`, `id_ed25519*`, `id_ecdsa*`, `credentials*`). Keep the template's order: a `!` rule only excludes paths of the rules that come before it.
 
-A stack without a template always makes `check.sh` and `ci.yml` `different`, because the template keeps `# À ÉCRIRE` where the project has its commands. The check of section 8 covers them, so do not classify these blocks.
+A stack without a template always makes `check.sh` and `ci.yml` `different`, because the template keeps `# TO WRITE` where the project has its commands. The check of section 8 covers them, so do not classify these blocks.
 
 Leave the other files as they are. If the user wants to take a missing part or a divergence, make the change they point to, and only that one.
 
@@ -147,7 +147,7 @@ End with the ordered list of next steps, specific to the project, each with its 
 1. Commit of the framework: `git add <files> && git commit -m "chore: Izanagi framework"` (the message in the project's language). On an empty folder, the commit also takes the created project and its lock file.
 2. Tools to install: each tool refused in section 3 and each prerequisite of the type sheet (`npx playwright install`), with its command.
 3. For a registry type (`library`, or `cli` in TypeScript or Python), the user sets up trusted publishing on the registry before the first tag. Only they can do it. Propose `mattpocock-skills:wizard` to guide them.
-4. For a `desktop`, `game`, `mobile` or `data-ml` type, the project writes the `livrable` job of `.github/workflows/release.yml` before the first release. As long as this job keeps its `À ÉCRIRE`, it exits with 1 and the release fails.
+4. For a `desktop`, `game`, `mobile` or `data-ml` type, the project writes the `deliverable` job of `.github/workflows/release.yml` before the first release. As long as this job keeps its `TO WRITE`, it exits with 1 and the release fails.
 5. Sections of `docs/CODING_STANDARDS.md` to fill: those that keep an `<!--` comment from the template. Propose the failure classes of the "CODING_STANDARDS.md sections" section of the type sheet. The `docs/standards/<language>.md` files can stay empty: the plugin's general rules for Rust, TypeScript and Python already apply, and the milestones' retrospectives will complete them.
 6. First milestone: `/izanagi:milestone`. The framing writes the spec, with `izanagi:brainstorming`.
 

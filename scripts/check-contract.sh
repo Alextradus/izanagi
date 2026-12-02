@@ -24,7 +24,7 @@ harness=docs/agents/harness.md
 check=scripts/check.sh
 ci=.github/workflows/ci.yml
 dev=scripts/dev.sh
-secu=.github/workflows/securite.yml
+secu=.github/workflows/security.yml
 
 # Rule 8: harness.md exists.
 if [[ ! -f $projet/$harness ]]; then
@@ -36,11 +36,11 @@ fi
 noms=()
 while IFS= read -r ligne; do
   ligne="${ligne%$'\r'}"
-  nom="${ligne#- composant : }"
+  nom="${ligne#- component: }"
   nom="${nom%% |*}"
   noms+=("$nom")
-done < <(grep -E '^- composant : ' "$projet/$harness" || true)
-systemes="$(sed -n 's/^- \*\*Systèmes cibles\*\* : \(.*\)\.\r\{0,1\}$/\1/p' "$projet/$harness" | head -1)"
+done < <(grep -E '^- component: ' "$projet/$harness" || true)
+systemes="$(sed -n 's/^- \*\*Target systems\*\*: \(.*\)\.\r\{0,1\}$/\1/p' "$projet/$harness" | head -1)"
 
 if [[ ${#noms[@]} -eq 0 ]]; then
   echo "contract: no component, nothing to check"
@@ -78,11 +78,11 @@ if [[ -f $projet/$check ]]; then
   # run the whole verification. Timeout: 20 s.
   if $syntaxe_ok && $gere_host; then
     code=0
-    delai="${IZANAGI_CONTRAT_DELAI:-20}"
+    delai="${IZANAGI_CONTRACT_TIMEOUT:-20}"
     if command -v timeout >/dev/null; then
-      (cd "$projet" && timeout "$delai" bash "$check" --inconnu >/dev/null 2>&1) || code=$?
+      (cd "$projet" && timeout "$delai" bash "$check" --unknown >/dev/null 2>&1) || code=$?
     else
-      (cd "$projet" && bash "$check" --inconnu >/dev/null 2>&1) || code=$?
+      (cd "$projet" && bash "$check" --unknown >/dev/null 2>&1) || code=$?
     fi
     [[ $code -eq 2 ]] || ecart "$check" "an unknown option must exit with code 2 without running anything"
   fi
@@ -94,24 +94,24 @@ if [[ -f $projet/$check ]]; then
   # count, the command can contain any text.
   while IFS= read -r ligne; do
     ligne="${ligne%$'\r'}"
-    IFS='|' read -r c_nom c_couche _ <<<"${ligne#- couche : }"
+    IFS='|' read -r c_nom c_couche _ <<<"${ligne#- layer: }"
     c_nom="${c_nom#"${c_nom%%[![:space:]]*}"}"; c_nom="${c_nom%"${c_nom##*[![:space:]]}"}"
     c_couche="${c_couche#"${c_couche%%[![:space:]]*}"}"; c_couche="${c_couche%"${c_couche##*[![:space:]]}"}"
-    grep -qF -- "-- $c_nom : $c_couche" "$projet/$check" || ecart "$check" "no $c_couche step for component $c_nom"
-  done < <(grep -E '^- couche : ' "$projet/$harness" || true)
+    grep -qF -- "-- $c_nom: $c_couche" "$projet/$check" || ecart "$check" "no $c_couche step for component $c_nom"
+  done < <(grep -E '^- layer: ' "$projet/$harness" || true)
   # Rule 5: one section per component.
   for nom in "${noms[@]}"; do
-    grep -qF -- "# --- composant $nom (" "$projet/$check" || ecart "$check" "no section for component $nom"
+    grep -qF -- "# --- component $nom (" "$projet/$check" || ecart "$check" "no section for component $nom"
   done
 fi
 
 # Rule 10, continued: components without any declared layer.
-grep -qE '^- couche : ' "$projet/$harness" || ecart "$harness" "no declared test layer"
+grep -qE '^- layer: ' "$projet/$harness" || ecart "$harness" "no declared test layer"
 
-# Rule 4: no À ÉCRIRE.
+# Rule 4: no TO WRITE.
 for f in "$check" "$ci" "$secu" "$dev"; do
-  if [[ -f $projet/$f ]] && grep -qF 'À ÉCRIRE' "$projet/$f"; then
-    ecart "$f" "contains À ÉCRIRE, to fill"
+  if [[ -f $projet/$f ]] && grep -qF 'TO WRITE' "$projet/$f"; then
+    ecart "$f" "contains TO WRITE, to fill"
   fi
 done
 
@@ -138,7 +138,7 @@ done
 
 # Rule 7: the CI runs check.sh --host --full, on the systems of harness.md. The
 # command stands alone on its line, after `run:` or in a `run: |` block: the line
-# of the couverture job, prefixed by IZANAGI_COUVERTURE=1, does not count.
+# of the coverage job, prefixed by IZANAGI_COVERAGE=1, does not count.
 #
 if [[ -f $projet/$ci ]]; then
   sans_commentaires "$projet/$ci" |
@@ -166,17 +166,17 @@ if [[ -f $projet/$ci ]]; then
 fi
 
 # Rule 12: release.yml exists for every project that has components, and
-# deploiement.yml when the Déploiement line of harness.md carries a command
-# ("à préciser." is not one). In both: each `uses:` is pinned by a 40-character SHA
+# deploy.yml when the Deployment line of harness.md carries a command
+# ("to define." is not one). In both: each `uses:` is pinned by a 40-character SHA
 # and each job declares its permissions. Local actions (`./…`) have no SHA; a
 # `docker://` image must be pinned by an `@sha256:` digest. A job is a key with
 # two spaces of indentation, followed or not by a comment, under `jobs:`; deeper
 # `steps:` or `with:` do not count.
-deploiement="$(sed -n 's/^- \*\*Déploiement\*\* : \(.*\)\r\{0,1\}$/\1/p' "$projet/$harness" | head -1)"
+deploiement="$(sed -n 's/^- \*\*Deployment\*\*: \(.*\)\r\{0,1\}$/\1/p' "$projet/$harness" | head -1)"
 deploiement="${deploiement%$'\r'}"
 fichiers_livraison=(.github/workflows/release.yml)
-if [[ -n $deploiement && $deploiement != "à préciser." ]]; then
-  fichiers_livraison+=(.github/workflows/deploiement.yml)
+if [[ -n $deploiement && $deploiement != "to define." ]]; then
+  fichiers_livraison+=(.github/workflows/deploy.yml)
 fi
 for f in "${fichiers_livraison[@]}"; do
   if [[ ! -f $projet/$f ]]; then
@@ -204,13 +204,13 @@ for f in "${fichiers_livraison[@]}"; do
     END { if (dans) fin() }')
 done
 
-# Rule 13: ci.yml has an `analyse` job that runs semgrep scan.
+# Rule 13: ci.yml has an `analysis` job that runs semgrep scan.
 if [[ -f $projet/$ci ]]; then
   sans_commentaires "$projet/$ci" | awk '
-    /^  [A-Za-z_][A-Za-z0-9_-]*:[[:space:]]*(#.*)?$/ { dans = ($1 == "analyse:"); next }
+    /^  [A-Za-z_][A-Za-z0-9_-]*:[[:space:]]*(#.*)?$/ { dans = ($1 == "analysis:"); next }
     /^[^[:space:]]/ { dans = 0 }
     dans && /semgrep scan/ { trouve = 1 }
-    END { exit !trouve }' || ecart "$ci" "no analyse job"
+    END { exit !trouve }' || ecart "$ci" "no analysis job"
 fi
 
 if [[ $ecarts -eq 0 ]]; then

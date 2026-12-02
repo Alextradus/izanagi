@@ -5,13 +5,14 @@
 #
 # The values file carries one value per line (`key=value`), including
 # `component=<name>|<path>|<stack>|<launch>|<layers>[|<old>]` (repeatable, one per
-# component; `<layers>` taken from `unitaire,integration,fonctionnelle`, empty means
-# `unitaire`; `<old>`, which upgrade gives, is the old test command: the unit step
-# keeps it as long as the template's unit layer cannot run, see unitaire_prete),
-# `fonctionnel_projet=<folder>|<command>` (optional),
+# component; `<layers>` taken from `unit,integration,functional`, empty means
+# `unit`; `<old>`, which upgrade gives, is the old test command: the unit step
+# keeps it as long as the template's unit layer cannot run, see unit_ready),
+# `functional_project=<folder>|<command>` (optional),
 # `browser` (`yes` when a functional layer uses Playwright,
 # `no` by default) and `systems` (subset of `linux,windows,macos`). Without a
-# `component=` line, `pile=<p>` (other than `aucune`) creates the component `<p>|.|<p>|`.
+# `component=` line, `stack=<p>` (other than `none`; `pile=` in 0.1) creates the
+# component `<p>|.|<p>|`.
 # The values stack up in this order: templates/core/defaults.env,
 # templates/<stack>/defaults.env of each stack, then the file given as an
 # argument. `izanagi_version` is the plugin's version, unless the values file
@@ -62,16 +63,18 @@ lire_valeurs() {
 }
 
 lire_valeurs "$racine/templates/core/defaults.env"
-pile_demandee="$(grep -E '^pile=' "$valeurs_utilisateur" | tail -1 | cut -d= -f2- | tr -d '\r' || true)"
-pile="${pile_demandee:-aucune}"
-# `pile` also names a templates folder: the reserved folders, set up according
-# to other keys, are not stacks. Without this refusal, `pile=vault` with a
+pile_demandee="$(grep -E '^(stack|pile)=' "$valeurs_utilisateur" | tail -1 | cut -d= -f2- | tr -d '\r' || true)"
+pile="${pile_demandee:-none}"
+# `aucune`: the 0.1 value.
+[[ $pile == aucune ]] && pile=none
+# `stack` also names a templates folder: the reserved folders, set up according
+# to other keys, are not stacks. Without this refusal, `stack=vault` with a
 # `component=` line would set up `vault.md` without a vault.
-if [[ $pile != aucune && ( ! $pile =~ ^[a-z0-9-]+$ || $pile =~ ^(core|code|vault|multi)$ ) ]]; then
+if [[ $pile != none && ( ! $pile =~ ^[a-z0-9-]+$ || $pile =~ ^(core|code|vault|multi)$ ) ]]; then
   echo "install.sh: stack \"$pile\" refused" >&2
   exit 2
 fi
-if [[ $pile != aucune && ! -d $racine/templates/$pile ]]; then
+if [[ $pile != none && ! -d $racine/templates/$pile ]]; then
   echo "install.sh: no template for the stack \"$pile\"" >&2
   exit 2
 fi
@@ -81,7 +84,7 @@ declare -a composants=()
 while IFS= read -r ligne; do
   composants+=("${ligne%$'\r'}")
 done < <(grep -E '^component=' "$valeurs_utilisateur" | cut -d= -f2- || true)
-if [[ ${#composants[@]} -eq 0 && $pile != aucune ]]; then
+if [[ ${#composants[@]} -eq 0 && $pile != none ]]; then
   composants=("$pile|.|$pile|")
 fi
 
@@ -105,51 +108,50 @@ for entree in "${composants[@]}"; do
     echo "install.sh: path \"$c_chemin\" of component $c_nom refused: relative to the root, without \" \$ \` \ or .." >&2
     exit 2
   fi
-  if [[ ! $c_pile =~ ^[a-z0-9-]+$ || $c_pile =~ ^(aucune|core|code|vault|multi)$ ]]; then
+  if [[ ! $c_pile =~ ^[a-z0-9-]+$ || $c_pile =~ ^(none|aucune|core|code|vault|multi)$ ]]; then
     echo "install.sh: stack \"$c_pile\" of component $c_nom refused" >&2
     exit 2
   fi
   IFS=',' read -r -a liste_couches <<<"$c_couches"
   for c in "${liste_couches[@]}"; do
     c="${c// /}"
-    if [[ -n $c && ! $c =~ ^(unitaire|integration|fonctionnelle)$ ]]; then
+    if [[ -n $c && ! $c =~ ^(unit|integration|functional)$ ]]; then
       echo "install.sh: layer \"$c\" of component $c_nom refused" >&2
       exit 1
     fi
   done
 done
 
-# Declared layers of a component, in the order unitaire, integration,
-# fonctionnelle, separated by spaces. Takes the fifth field of `component=`;
-# empty, it is `unitaire`.
+# Declared layers of a component, in the order unit, integration, functional,
+# separated by spaces. Takes the fifth field of `component=`; empty, it is `unit`.
 couches_de() {
   local champ=",${1// /}," c sortie=""
-  for c in unitaire integration fonctionnelle; do
+  for c in unit integration functional; do
     [[ $champ == *",$c,"* ]] && sortie+="${sortie:+ }$c"
   done
-  printf '%s' "${sortie:-unitaire}"
+  printf '%s' "${sortie:-unit}"
 }
 
 # Project functional entry: `folder|command`, the command at the root.
-fonctionnel_projet="$(grep -E '^fonctionnel_projet=' "$valeurs_utilisateur" | tail -1 | cut -d= -f2- | tr -d '\r' || true)"
+fonctionnel_projet="$(grep -E '^functional_project=' "$valeurs_utilisateur" | tail -1 | cut -d= -f2- | tr -d '\r' || true)"
 if [[ -n $fonctionnel_projet && ( $fonctionnel_projet != *'|'* || -z ${fonctionnel_projet%%|*} || -z ${fonctionnel_projet#*|} ) ]]; then
-  echo "install.sh: fonctionnel_projet \"$fonctionnel_projet\" refused: <folder>|<command>" >&2
+  echo "install.sh: functional_project \"$fonctionnel_projet\" refused: <folder>|<command>" >&2
   exit 2
 fi
-# `verifier_projet_fonctionnelle` and the `- couche : projet` line belong to the project entry.
-if [[ -n $fonctionnel_projet && -n ${noms_vus[projet]:-} ]]; then
-  echo "install.sh: component \"projet\" refused: the name means the fonctionnel_projet entry" >&2
+# `verify_project_functional` and the `- layer: project` line belong to the project entry.
+if [[ -n $fonctionnel_projet && -n ${noms_vus[project]:-} ]]; then
+  echo "install.sh: component \"project\" refused: the name means the functional_project entry" >&2
   exit 2
 fi
 
-# unitaire_prete <stack> <component folder>: returns 0 if the template's unit layer
-# can run in the folder. Python: a test in tests/unitaires/.
-# TypeScript: a `test:unitaire` script in package.json. The other stacks do not
+# unit_ready <stack> <component folder>: returns 0 if the template's unit layer
+# can run in the folder. Python: a test in tests/unit/.
+# TypeScript: a `test:unit` script in package.json. The other stacks do not
 # depend on a folder or have no template: 0.
-unitaire_prete() {
+unit_ready() {
   case "$1" in
-    python) [[ -n $(find "$2/tests/unitaires" -type f \( -name 'test_*.py' -o -name '*_test.py' \) 2>/dev/null | head -1) ]] ;;
-    typescript) grep -qF '"test:unitaire"' "$2/package.json" 2>/dev/null ;;
+    python) [[ -n $(find "$2/tests/unit" -type f \( -name 'test_*.py' -o -name '*_test.py' \) 2>/dev/null | head -1) ]] ;;
+    typescript) grep -qF '"test:unit"' "$2/package.json" 2>/dev/null ;;
     *) return 0 ;;
   esac
 }
@@ -180,7 +182,7 @@ declare -A piles_lues=()
 union=""
 for p in "${composants[@]}"; do
   IFS='|' read -r _ _ p _ <<<"$p"
-  [[ $p == aucune || -n ${piles_lues[$p]:-} ]] && continue
+  [[ $p == none || -n ${piles_lues[$p]:-} ]] && continue
   piles_lues[$p]=1
   if [[ -f $racine/templates/$p/defaults.env ]]; then
     lire_valeurs "$racine/templates/$p/defaults.env"
@@ -241,9 +243,8 @@ valeurs[izanagi_version]="${valeurs[izanagi_version]:-$(plugin_version)}"
 # Sensitive paths: empty if the values file does not give them.
 valeurs[sensitive_paths]="${valeurs[sensitive_paths]:-}"
 
-# Derived values. The script computes `vault_cite` and `ligne_vault`, even if the
-# values file gives them.
-# `projet_dossier`: a folder name safe in shell, made only of `[a-z0-9._-]`. The
+# Derived values. The script computes `vault_line`, even if the values file gives it.
+# `project_folder`: a folder name safe in shell, made only of `[a-z0-9._-]`. The
 # values file can give it; otherwise it is derived from `project` (`My Project`
 # gives `my-project`).
 # The filter works byte by byte in the C locale: an accented letter or an
@@ -254,24 +255,21 @@ dossier_sur() {
   d="${d#-}"
   printf '%s' "${d%-}"
 }
-source_dossier="${valeurs[projet_dossier]:-${valeurs[project]:-}}"
+source_dossier="${valeurs[project_folder]:-${valeurs[project]:-}}"
 if [[ -n $source_dossier ]]; then
-  valeurs[projet_dossier]="$(dossier_sur "$source_dossier")"
-  [[ -n ${valeurs[projet_dossier]} ]] || valeurs[projet_dossier]=projet
+  valeurs[project_folder]="$(dossier_sur "$source_dossier")"
+  [[ -n ${valeurs[project_folder]} ]] || valeurs[project_folder]=project
 fi
-# `vault_cite`: the vault's path between backticks, or `non`.
-# `ligne_vault`: the CLAUDE.md line that points to the vault, or nothing.
+# `vault_line`: the CLAUDE.md line that points to the vault, or nothing.
 if [[ ${valeurs[vault]:-no} == no ]]; then
-  valeurs[vault_cite]="non"
-  valeurs[ligne_vault]=""
+  valeurs[vault_line]=""
 else
-  valeurs[vault_cite]="\`${valeurs[vault]}\`"
-  valeurs[ligne_vault]="- Vault Obsidian : \`${valeurs[vault]}\`, tenu à jour au fil de l'eau selon \`docs/agents/vault.md\`."
+  valeurs[vault_line]="- Obsidian vault: \`${valeurs[vault]}\`, kept up to date as you go according to \`docs/agents/vault.md\`."
 fi
 
 # Templates folders to set up, from the most general to the most specific.
 sources=("$racine/templates/core")
-[[ $pile != aucune ]] && sources+=("$racine/templates/$pile")
+[[ $pile != none ]] && sources+=("$racine/templates/$pile")
 [[ ${#composants[@]} -gt 0 ]] && sources+=("$racine/templates/code")
 [[ ${#composants[@]} -ge 2 ]] && sources+=("$racine/templates/multi")
 [[ ${valeurs[vault]:-no} != no ]] && sources+=("$racine/templates/vault")
@@ -315,19 +313,19 @@ fragment() {
 }
 
 # Guard of the functional steps that use Playwright, when `browser=yes`: the CI
-# passes IZANAGI_NAVIGATEUR=non to the systems without a browser. The step runs in
-# a subshell: `exit 0` only leaves it.
+# passes IZANAGI_BROWSER=no to the systems without a browser. The step runs in a
+# subshell: `exit 0` only leaves it.
 garde_navigateur() {
   printf '%s\n' \
-    '    if [[ ${IZANAGI_NAVIGATEUR:-} == non ]]; then' \
-    "      echo \"-- $1 : fonctionnelle : navigateur absent de ce système, sauté\"" \
+    '    if [[ ${IZANAGI_BROWSER:-} == no ]]; then' \
+    "      echo \"-- $1: functional: no browser on this system, skipped\"" \
     '      exit 0' \
     '    fi'
 }
 
 # Coverage of a component by its stack: clearing of earlier measurements
-# (`couv_prep`) and summary (`couv_resume`), for preparer_couverture and
-# resumer_couverture of check.sh. The measurement commands are in the `test-*.sh` fragments.
+# (`couv_prep`) and summary (`couv_resume`), for prepare_coverage and
+# summarize_coverage of check.sh. The measurement commands are in the `test-*.sh` fragments.
 couverture_de() {
   local nom="$1" chemin="$2" pile="$3" couches=" $4 "
   couv_prep=""
@@ -335,24 +333,24 @@ couverture_de() {
   case "$pile" in
     rust)
       couv_prep="  (cd \"$chemin\" && cargo llvm-cov clean --workspace)"
-      couv_resume="  couverture_composant $nom rust \"$chemin\" cargo llvm-cov report"
+      couv_resume="  component_coverage $nom rust \"$chemin\" cargo llvm-cov report"
       ;;
     typescript)
-      couv_prep="  rm -rf \"$chemin/node_modules/.izanagi-couverture\""
+      couv_prep="  rm -rf \"$chemin/node_modules/.izanagi-coverage\""
       # The functional layer does not measure: without unit or integration, there
       # is no report to merge.
-      if [[ $couches == *" unitaire "* || $couches == *" integration "* ]]; then
-        couv_resume="  couverture_composant $nom typescript \"$chemin\" npx vitest run --merge-reports=node_modules/.izanagi-couverture/blob --coverage --coverage.reporter=text-summary --coverage.reportsDirectory=node_modules/.izanagi-couverture/rapport"
+      if [[ $couches == *" unit "* || $couches == *" integration "* ]]; then
+        couv_resume="  component_coverage $nom typescript \"$chemin\" npx vitest run --merge-reports=node_modules/.izanagi-coverage/blob --coverage --coverage.reporter=text-summary --coverage.reportsDirectory=node_modules/.izanagi-coverage/report"
       else
-        couv_resume="  couverture_composant $nom typescript \"$chemin\" echo \"pas de mesure : la couche fonctionnelle seule ne mesure pas\""
+        couv_resume="  component_coverage $nom typescript \"$chemin\" echo \"no measurement: the functional layer alone does not measure\""
       fi
       ;;
     python)
       couv_prep="  rm -f \"$chemin/.coverage\""
-      couv_resume="  couverture_composant $nom python \"$chemin\" uv run --with pytest-cov==7.1.0 coverage report"
+      couv_resume="  component_coverage $nom python \"$chemin\" uv run --with pytest-cov==7.1.0 coverage report"
       ;;
     *)
-      couv_resume="  couverture_composant $nom $pile \"$chemin\" echo \"pas de mesure de couverture pour $pile\""
+      couv_resume="  component_coverage $nom $pile \"$chemin\" echo \"no coverage measurement for $pile\""
       ;;
   esac
 }
@@ -369,7 +367,7 @@ ajouter_playwright() {
   local etape
   [[ -n ${playwright_vus[$1]:-} ]] && return 0
   playwright_vus[$1]=1
-  etape="$(rendre_fragment "$racine/templates/core/fragments/ci-playwright.yml" "chemin=$1")"
+  etape="$(rendre_fragment "$racine/templates/core/fragments/ci-playwright.yml" "path=$1")"
   [[ -n $ci_playwright ]] && etape="$(grep -v '^ *#' <<<"$etape")"
   ci_playwright+="${ci_playwright:+$'\n'}$etape"
 }
@@ -388,7 +386,7 @@ declare -A setup_vus=()
 for entree in "${composants[@]}"; do
   IFS='|' read -r c_nom c_chemin c_pile c_lancement c_couches c_ancienne <<<"$entree"
   c_id="${c_nom//-/_}"
-  cles=("component=$c_nom" "id=$c_id" "chemin=$c_chemin" "pile=$c_pile")
+  cles=("component=$c_nom" "id=$c_id" "path=$c_chemin" "stack=$c_pile")
   # One step per declared layer: unit and integration in the section, functional
   # in a separate function, which only `--full` calls.
   etapes=""
@@ -397,49 +395,50 @@ for entree in "${composants[@]}"; do
   # Old test command (sixth field): the unit step keeps it as long as the
   # template's unit layer cannot run in the project.
   ancienne=""
-  # `à préciser`: the 0.7.0 migration found no `tests` step in check.sh.
-  [[ -n ${c_ancienne:-} && $c_ancienne != 'à préciser' ]] && ! unitaire_prete "$c_pile" "$cible/$c_chemin" && ancienne="$c_ancienne"
-  for couche in unitaire integration fonctionnelle; do
+  # `to define` (`à préciser` before 0.10): the 0.7.0 migration found no `tests`
+  # step in check.sh.
+  [[ -n ${c_ancienne:-} && $c_ancienne != 'to define' && $c_ancienne != 'à préciser' ]] && ! unit_ready "$c_pile" "$cible/$c_chemin" && ancienne="$c_ancienne"
+  for couche in unit integration functional; do
     declaree=0
     [[ $declarees == *" $couche "* ]] && declaree=1
     commande_couche=""
-    [[ $couche == unitaire ]] && commande_couche="$ancienne"
-    rendre_couche "$c_nom" "$c_chemin" "$c_pile" "$couche" "$declaree" "$commande_couche"
-    tableau_couches+="${tableau_couches:+$'\n'}$couche_rang"
+    [[ $couche == unit ]] && commande_couche="$ancienne"
+    render_layer "$c_nom" "$c_chemin" "$c_pile" "$couche" "$declaree" "$commande_couche"
+    tableau_couches+="${tableau_couches:+$'\n'}$layer_row"
     [[ $declaree -eq 1 ]] || continue
-    lignes_couches+="${lignes_couches:+$'\n'}$couche_ligne"
+    lignes_couches+="${lignes_couches:+$'\n'}$layer_line"
     if [[ -n $commande_couche ]]; then
-      etape="    # Ancienne commande du projet : la couche unitaire du gabarit n'a pas encore ses tests."$'\n'"    echo \"-- $c_nom : unitaire\""$'\n'"    $commande_couche"
+      etape="    # Old command of the project: the template's unit layer does not have its tests yet."$'\n'"    echo \"-- $c_nom: unit\""$'\n'"    $commande_couche"
     else
       etape="$(rendre_fragment "$(fragment "test-$couche.sh" "$c_pile")" "${cles[@]}")"
     fi
-    if [[ $couche == fonctionnelle ]]; then
+    if [[ $couche == functional ]]; then
       # TypeScript: the functional layer can use Playwright.
       if [[ ${valeurs[browser]} == yes && $c_pile == typescript ]]; then
         etape="$(garde_navigateur "$c_nom")"$'\n'"$etape"
         ajouter_playwright "$c_chemin"
       fi
-      fonctionnelle="verifier_${c_id}_fonctionnelle() {"$'\n'"  ("$'\n'"    cd \"$c_chemin\""$'\n'"$etape"$'\n'"  )"$'\n'"}"
-      appels_complets+="${appels_complets:+$'\n'}  verifier_${c_id}_fonctionnelle"
+      fonctionnelle="verify_${c_id}_functional() {"$'\n'"  ("$'\n'"    cd \"$c_chemin\""$'\n'"$etape"$'\n'"  )"$'\n'"}"
+      appels_complets+="${appels_complets:+$'\n'}  verify_${c_id}_functional"
     else
       etapes+="${etapes:+$'\n'}$etape"
     fi
   done
-  sections+="${sections:+$'\n\n'}$(rendre_fragment "$(fragment check-section.sh "$c_pile")" "etapes=$etapes" "${cles[@]}")"
+  sections+="${sections:+$'\n\n'}$(rendre_fragment "$(fragment check-section.sh "$c_pile")" "steps=$etapes" "${cles[@]}")"
   [[ -n $fonctionnelle ]] && sections+=$'\n\n'"$fonctionnelle"
   tableau+="${tableau:+$'\n'}| $c_nom | \`$c_chemin\` | $c_pile | ${c_lancement:+\`$c_lancement\`} |"
-  lignes_composants+="${lignes_composants:+$'\n'}- composant : $c_nom | $c_chemin | $c_pile |${c_lancement:+ $c_lancement}"
+  lignes_composants+="${lignes_composants:+$'\n'}- component: $c_nom | $c_chemin | $c_pile |${c_lancement:+ $c_lancement}"
   [[ -n $c_lancement ]] && lancements+="${lancements:+$'\n'}(cd \"$c_chemin\" && $c_lancement) &"$'\n''pids+=("$!")'
-  appels+="${appels:+$'\n'}  verifier_$c_id"
+  appels+="${appels:+$'\n'}  verify_$c_id"
   if [[ -z ${setup_vus[$c_pile]:-} ]]; then
     setup_vus[$c_pile]=1
-    ci_setup+="${ci_setup:+$'\n'}$(rendre_fragment "$(fragment ci-setup.yml "$c_pile")" "pile=$c_pile")"
+    ci_setup+="${ci_setup:+$'\n'}$(rendre_fragment "$(fragment ci-setup.yml "$c_pile")" "stack=$c_pile")"
   fi
   # Coverage: stack tools in CI (once per stack), clearing and summary per component.
   if [[ -z ${couverture_vus[$c_pile]:-} ]]; then
     couverture_vus[$c_pile]=1
-    if [[ -f $racine/templates/$c_pile/fragments/ci-couverture.yml ]]; then
-      ci_couverture+="${ci_couverture:+$'\n'}$(cat "$racine/templates/$c_pile/fragments/ci-couverture.yml")"
+    if [[ -f $racine/templates/$c_pile/fragments/ci-coverage.yml ]]; then
+      ci_couverture+="${ci_couverture:+$'\n'}$(cat "$racine/templates/$c_pile/fragments/ci-coverage.yml")"
     fi
   fi
   couverture_de "$c_nom" "$c_chemin" "$c_pile" "$declarees"
@@ -447,14 +446,14 @@ for entree in "${composants[@]}"; do
   resumes_couverture+="${resumes_couverture:+$'\n'}$couv_resume"
   # Dependency audit: one block per component, in its folder.
   ci_audit+="${ci_audit:+$'\n'}$(rendre_fragment "$(fragment ci-audit.yml "$c_pile")" \
-    "component=$c_nom" "id=$c_id" "chemin=$c_chemin" "pile=$c_pile")"
+    "component=$c_nom" "id=$c_id" "path=$c_chemin" "stack=$c_pile")"
   [[ -f $racine/templates/$c_pile/fragments/check-section.sh ]] || a_ecrire+=("$c_nom ($c_pile)")
   resume+=("$c_nom($c_pile)")
 done
 if [[ -n $tableau ]]; then
-  tableau=$'| Nom | Chemin | Pile | Lancement |\n| --- | --- | --- | --- |\n'"$tableau"
+  tableau=$'| Name | Path | Stack | Launch |\n| --- | --- | --- | --- |\n'"$tableau"
 else
-  tableau="Aucun composant pour l'instant : \`/izanagi:init\` en ajoute."
+  tableau="No component yet: \`/izanagi:init\` adds some."
 fi
 # Project functional entry (decision 97): run at the root, after the components,
 # by `--full`.
@@ -463,7 +462,7 @@ if [[ -n $fonctionnel_projet && ${#composants[@]} -gt 0 ]]; then
   p_commande="${fonctionnel_projet#*|}"
   p_garde=""
   if [[ ${valeurs[browser]} == yes ]]; then
-    p_garde="$(garde_navigateur projet)"$'\n'
+    p_garde="$(garde_navigateur project)"$'\n'
     # A Playwright command at the root: the browsers install from the root's lock file.
     [[ $p_commande == *playwright* ]] && ajouter_playwright .
   fi
@@ -471,20 +470,20 @@ if [[ -n $fonctionnel_projet && ${#composants[@]} -gt 0 ]]; then
   # each TypeScript component, after the browser guard.
   p_installation="$(printf '%s\n' \
     '    if [[ -f package-lock.json ]]; then' \
-    '      echo "-- projet : installation"' \
+    '      echo "-- project: install"' \
     '      npm ci' \
     '    fi')"$'\n'
-  sections+=$'\n\n'"# --- entrée fonctionnelle du projet ---"$'\n'"verifier_projet_fonctionnelle() {"$'\n'"  ("$'\n'"$p_garde$p_installation    echo \"-- projet : fonctionnelle\""$'\n'"    $p_commande"$'\n'"  )"$'\n'"}"
-  appels_complets+="${appels_complets:+$'\n'}  verifier_projet_fonctionnelle"
-  tableau_couches+=$'\n'"| projet | fonctionnelle | \`$p_dossier\` | \`${p_commande//|/\\|}\` |"
-  lignes_couches+=$'\n'"- couche : projet | fonctionnelle | $p_dossier | $p_commande"
+  sections+=$'\n\n'"# --- functional entry of the project ---"$'\n'"verify_project_functional() {"$'\n'"  ("$'\n'"$p_garde$p_installation    echo \"-- project: functional\""$'\n'"    $p_commande"$'\n'"  )"$'\n'"}"
+  appels_complets+="${appels_complets:+$'\n'}  verify_project_functional"
+  tableau_couches+=$'\n'"| project | functional | \`$p_dossier\` | \`${p_commande//|/\\|}\` |"
+  lignes_couches+=$'\n'"- layer: project | functional | $p_dossier | $p_commande"
 fi
 # release.yml: the version is read in the `version_component` component (the first
 # by default), then one deliverable job per component according to `type` and its
-# stack (decision 126): `binaires` for a Rust cli, `publier` for a TypeScript or
+# stack (decision 126): `binaries` for a Rust cli, `publish` for a TypeScript or
 # Python cli and for a library (to write, from the core's fragment, for a stack
 # without a publishing template). desktop, game, mobile and data-ml have a
-# `livrable` job to write; the other types only have verifier and release.
+# `deliverable` job to write; the other types only have verify and release.
 release_matrice=""
 for s in "${liste_systemes[@]}"; do
   case "$s" in
@@ -492,11 +491,11 @@ for s in "${liste_systemes[@]}"; do
     windows) os=windows-latest ;;
     macos) os=macos-latest ;;
   esac
-  release_matrice+="${release_matrice:+$'\n'}          - { systeme: $s, os: $os }"
+  release_matrice+="${release_matrice:+$'\n'}          - { system: $s, os: $os }"
 done
 release_version=""
 release_jobs=""
-release_needs="verifier"
+release_needs="verify"
 # ajouter_job_release <job> <fragment> [key=value]…: renders the fragment, which
 # starts with an empty line, and adds it to the jobs; an empty line separates two jobs.
 ajouter_job_release() {
@@ -504,38 +503,38 @@ ajouter_job_release() {
   shift 2
   texte="$(rendre_fragment "$f" "$@")"
   # A publication on a registry cannot be undone: it waits for the binaries.
-  [[ $job == publier-* ]] && texte="${texte//$'\n'"    needs: verifier"$'\n'/$'\n'"    needs: $needs_publier"$'\n'}"
+  [[ $job == publish-* ]] && texte="${texte//$'\n'"    needs: verify"$'\n'/$'\n'"    needs: $needs_publier"$'\n'}"
   release_jobs+="${release_jobs:+$'\n'}$texte"
   release_needs+=", $job"
 }
-# needs of the publier-* jobs: verifier, plus the binaries of a mixed cli.
-needs_publier=verifier
+# needs of the publish-* jobs: verify, plus the binaries of a mixed cli.
+needs_publier=verify
 if [[ ${valeurs[type]:-} == cli ]]; then
   for entree in "${composants[@]}"; do
     IFS='|' read -r c_nom _ c_pile _ <<<"$entree"
-    [[ $c_pile == rust ]] && needs_publier+=", binaires-$c_nom"
+    [[ $c_pile == rust ]] && needs_publier+=", binaries-$c_nom"
   done
-  [[ $needs_publier == verifier ]] || needs_publier="[$needs_publier]"
+  [[ $needs_publier == verify ]] || needs_publier="[$needs_publier]"
 fi
 for entree in "${composants[@]}"; do
   IFS='|' read -r c_nom c_chemin c_pile _ <<<"$entree"
-  cles=("component=$c_nom" "chemin=$c_chemin" "pile=$c_pile")
+  cles=("component=$c_nom" "path=$c_chemin" "stack=$c_pile")
   if [[ -z $release_version && ( -z ${valeurs[version_component]:-} || ${valeurs[version_component]} == "$c_nom" ) ]]; then
     release_version="$(rendre_fragment "$(fragment release-version.yml "$c_pile")" "${cles[@]}")"
   fi
   case "${valeurs[type]:-}|$c_pile" in
     cli\|rust)
-      ajouter_job_release "binaires-$c_nom" "$racine/templates/rust/fragments/release-binaires.yml" "${cles[@]}" "matrice=$release_matrice"
+      ajouter_job_release "binaries-$c_nom" "$racine/templates/rust/fragments/release-binaries.yml" "${cles[@]}" "matrix=$release_matrice"
       ;;
     cli\|typescript | cli\|python | library\|*)
       # A stack without a publishing template gets the core's job, to write.
-      ajouter_job_release "publier-$c_nom" "$(fragment release-registre.yml "$c_pile")" "${cles[@]}"
+      ajouter_job_release "publish-$c_nom" "$(fragment release-registry.yml "$c_pile")" "${cles[@]}"
       ;;
   esac
 done
 case "${valeurs[type]:-}" in
   desktop | game | mobile | data-ml)
-    ajouter_job_release livrable "$racine/templates/core/fragments/release-livrable.yml" "type=${valeurs[type]}"
+    ajouter_job_release deliverable "$racine/templates/core/fragments/release-deliverable.yml" "type=${valeurs[type]}"
     ;;
 esac
 # dependabot.yml: one entry per component whose stack has a template; the other
@@ -548,39 +547,39 @@ for entree in "${composants[@]}"; do
     c_chemin_db="${c_chemin_db%/}"
     if [[ -z $c_chemin_db || $c_chemin_db == . ]]; then c_repertoire=/; else c_repertoire="/$c_chemin_db"; fi
     dependabot_ecosystemes+="${dependabot_ecosystemes:+$'\n'}$(rendre_fragment "$racine/templates/$c_pile/fragments/dependabot.yml" \
-      "component=$c_nom" "repertoire=$c_repertoire")"
+      "component=$c_nom" "directory=$c_repertoire")"
   else
-    dependabot_ecosystemes+="${dependabot_ecosystemes:+$'\n'}  # $c_nom ($c_pile) : pas de gabarit Dependabot, à ajouter à la main."
+    dependabot_ecosystemes+="${dependabot_ecosystemes:+$'\n'}  # $c_nom ($c_pile): no Dependabot template, to add by hand."
   fi
 done
-valeurs[dependabot_ecosystemes]="$dependabot_ecosystemes"
+valeurs[dependabot_ecosystems]="$dependabot_ecosystemes"
 valeurs[release_version]="$release_version"
 valeurs[release_jobs]="$release_jobs"
 valeurs[release_needs]="$release_needs"
-valeurs[tableau_couches]="$(tableau_des_couches "$tableau_couches")"
-valeurs[lignes_couches]="$lignes_couches"
-valeurs[tableau_composants]="$tableau"
-valeurs[lignes_composants]="$lignes_composants"
+valeurs[layers_table]="$(layers_table "$tableau_couches")"
+valeurs[layer_lines]="$lignes_couches"
+valeurs[components_table]="$tableau"
+valeurs[component_lines]="$lignes_composants"
 valeurs[sections]="$sections"
-valeurs[appels]="$appels"
-valeurs[appels_complets]="${appels_complets:-  :}"
+valeurs[calls]="$appels"
+valeurs[full_calls]="${appels_complets:-  :}"
 valeurs[ci_setup]="$ci_setup"
 valeurs[ci_audit]="$ci_audit"
-valeurs[ci_analyse]="$(cat "$racine/templates/core/fragments/ci-analyse.yml")"
+valeurs[ci_analysis]="$(cat "$racine/templates/core/fragments/ci-analysis.yml")"
 valeurs[ci_gitleaks]="$(cat "$racine/templates/core/fragments/ci-gitleaks.yml")"
-valeurs[preparations_couverture]="${preparations_couverture:-  :}"
-valeurs[resumes_couverture]="${resumes_couverture:-  :}"
-valeurs[ci_couverture]="$ci_couverture"
-# Playwright: in the check job, Ubuntu only; in the couverture job, which has no
+valeurs[coverage_preparations]="${preparations_couverture:-  :}"
+valeurs[coverage_summaries]="${resumes_couverture:-  :}"
+valeurs[ci_coverage]="$ci_couverture"
+# Playwright: in the check job, Ubuntu only; in the coverage job, which has no
 # matrix, without a condition.
 valeurs[ci_playwright]="$ci_playwright"
-valeurs[ci_playwright_couverture]="${ci_playwright//$'\n'"        if: matrix.os == 'ubuntu-latest'"/}"
+valeurs[ci_playwright_coverage]="${ci_playwright//$'\n'"        if: matrix.os == 'ubuntu-latest'"/}"
 if [[ ${valeurs[browser]} == yes && ${#composants[@]} -gt 0 ]]; then
-  valeurs[ci_navigateur]="        env:"$'\n'"          IZANAGI_NAVIGATEUR: \${{ matrix.os == 'ubuntu-latest' && 'oui' || 'non' }}"
+  valeurs[ci_browser]="        env:"$'\n'"          IZANAGI_BROWSER: \${{ matrix.os == 'ubuntu-latest' && 'yes' || 'no' }}"
 else
-  valeurs[ci_navigateur]=""
+  valeurs[ci_browser]=""
 fi
-valeurs[lancements]="$lancements"
+valeurs[launches]="$lancements"
 # Mutation (decision 111): `yes` when every component's stack has a template
 # (cargo-mutants, Stryker, mutmut), `no` otherwise or without a component. The
 # values file wins: running upgrade again keeps the project's choice.
@@ -596,7 +595,7 @@ if [[ ! ${valeurs[mutation]} =~ ^(yes|no)$ ]]; then
   exit 2
 fi
 
-valeurs[deploiement_ligne]="@@deploiement-ligne@@"
+valeurs[deployment_line]="@@deployment-line@@"
 declare -a fichiers=()
 manque=false
 for source in "${sources[@]}"; do
@@ -614,14 +613,14 @@ $manque && exit 1
 
 # Deployment: `deployment` carries the command, written by the project. The
 # harness.md line keeps a marker, replaced after rendering: the command can contain
-# `{{x}}`, which must not pass for a missing key. The deploiement.yml file is only
+# `{{x}}`, which must not pass for a missing key. The deploy.yml file is only
 # set up if a command exists; it is rendered here, with each line of the command
 # indented under `run: |`, then set up without further rendering.
-repere_deploiement="@@deploiement-ligne@@"
-# An empty value, or one made of spaces, means "à préciser".
-[[ ${valeurs[deployment]:-} =~ [^[:space:]] ]] || valeurs[deployment]="à préciser"
-if [[ ${valeurs[deployment]} == "à préciser" ]]; then
-  ligne_deploiement="à préciser."
+repere_deploiement="@@deployment-line@@"
+# An empty value, or one made of spaces, means "to define".
+[[ ${valeurs[deployment]:-} =~ [^[:space:]] ]] || valeurs[deployment]="to define"
+if [[ ${valeurs[deployment]} == "to define" ]]; then
+  ligne_deploiement="to define."
 else
   ligne_deploiement="\`${valeurs[deployment]}\`."
   commande_indentee=""
@@ -629,10 +628,10 @@ else
     ligne="${ligne%$'\r'}"
     commande_indentee+="${commande_indentee:+$'\n'}          $ligne"
   done <<<"${valeurs[deployment]}"
-  mkdir -p "$rapport/deploiement/.github/workflows"
-  rendre_fragment "$racine/templates/code/fragments/deploiement.yml" "commande=$commande_indentee" \
-    >"$rapport/deploiement/.github/workflows/deploiement.yml"
-  [[ ${#composants[@]} -gt 0 ]] && fichiers+=("$rapport/deploiement|.github/workflows/deploiement.yml")
+  mkdir -p "$rapport/deploy/.github/workflows"
+  rendre_fragment "$racine/templates/code/fragments/deploy.yml" "command=$commande_indentee" \
+    >"$rapport/deploy/.github/workflows/deploy.yml"
+  [[ ${#composants[@]} -gt 0 ]] && fichiers+=("$rapport/deploy|.github/workflows/deploy.yml")
 fi
 
 # Rules per language: one docs/standards/<stack>.md file per component stack,
@@ -643,14 +642,14 @@ for entree in "${composants[@]}"; do
   [[ -n ${langages_vus[$c_pile]:-} ]] && continue
   langages_vus[$c_pile]=1
   if [[ -f $racine/references/languages/$c_pile.md ]]; then
-    ligne_plugin="Le relecteur et l'implémenteur lisent aussi les règles générales du plugin pour ce langage, \`references/languages/$c_pile.md\` d'Izanagi. Ce fichier porte les ajouts et les exceptions de ce projet."
+    ligne_plugin="The reviewer and the implementer also read the plugin's general rules for this language, Izanagi's \`references/languages/$c_pile.md\`. This file holds this project's additions and exceptions."
   else
-    ligne_plugin="Le plugin n'a pas de règles générales pour $c_pile : ce fichier porte toutes les règles de ce projet pour ce langage."
+    ligne_plugin="The plugin has no general rules for $c_pile: this file holds all of this project's rules for this language."
   fi
-  mkdir -p "$rapport/langages/docs/standards"
-  rendre_fragment "$racine/templates/core/fragments/standards.md" "langage=$c_pile" "ligne_plugin=$ligne_plugin" \
-    >"$rapport/langages/docs/standards/$c_pile.md"
-  fichiers+=("$rapport/langages|docs/standards/$c_pile.md")
+  mkdir -p "$rapport/languages/docs/standards"
+  rendre_fragment "$racine/templates/core/fragments/standards.md" "stack=$c_pile" "plugin_line=$ligne_plugin" \
+    >"$rapport/languages/docs/standards/$c_pile.md"
+  fichiers+=("$rapport/languages|docs/standards/$c_pile.md")
 done
 
 for entree in "${fichiers[@]}"; do
@@ -659,7 +658,7 @@ for entree in "${fichiers[@]}"; do
   dest="$cible/$rel"
   rendu="$rapport/rendered/$rel"
   mkdir -p "$(dirname "$rendu")"
-  if [[ $source == "$rapport/deploiement" ]]; then
+  if [[ $source == "$rapport/deploy" ]]; then
     cp "$source/$rel" "$rendu"
   else
     rendre "$source/$rel" >"$rendu"

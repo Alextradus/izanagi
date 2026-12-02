@@ -29,7 +29,7 @@ Before the tasks, list the files to create or change and the role of each. The s
 
 A seam is a public interface where a test observes the behaviour without looking inside. Before writing the tasks, list the milestone's seams and have the user approve them. The implementer only writes tests at an agreed seam.
 
-Each seam carries its layer: `unitaire`, `integration` or `fonctionnelle`. You take it among the lines `- couche : <component> | <layer> | <folder> | <command>` of the project's `harness.md`, the one of the component the seam crosses. A seam without a layer is incomplete, and the plan does not keep it. A layer that `harness.md` does not declare for this component cannot be chosen, it must be declared first.
+Each seam carries its layer: `unit`, `integration` or `functional`. You take it among the lines `- layer: <component> | <layer> | <folder> | <command>` of the project's `harness.md`, the one of the component the seam crosses. A seam without a layer is incomplete, and the plan does not keep it. A layer that `harness.md` does not declare for this component cannot be chosen, it must be declared first.
 
 If the shape of a seam is in question (depth of the module, place of the interface, what it exposes), consult `mattpocock-skills:codebase-design` if it is installed. Otherwise, present both possible shapes to the user with what each costs.
 

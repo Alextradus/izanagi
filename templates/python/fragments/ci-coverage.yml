@@ -1,0 +1,3 @@
+      # pytest coverage: `uv run --with pytest-cov==7.1.0` adds pytest-cov at
+      # launch, without touching the project's lock file. Nothing to install here
+      # after setup-uv.

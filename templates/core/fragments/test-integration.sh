@@ -1,2 +1,2 @@
-    echo "-- {{component}} : integration"
-    # À ÉCRIRE : {{component}} ({{pile}}), couche integration
+    echo "-- {{component}}: integration"
+    # TO WRITE: {{component}} ({{stack}}), integration layer

@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Contribute
 
-You propose to the Izanagi plugin the general rules of a language that this project learned. They wait in the `## For the plugin` section of `docs/standards/<language>.md` (`## À proposer au plugin` in a project set up before 0.10), where `/izanagi:retro` puts them. You rewrite them without anything that comes from the project, you prepare a PR to Izanagi's repository, and you only send it with the user's agreement.
+You propose to the Izanagi plugin the general rules of a language that this project learned. They wait in the `## For the plugin` section of `docs/standards/<language>.md`, where `/izanagi:retro` puts them. You rewrite them without anything that comes from the project, you prepare a PR to Izanagi's repository, and you only send it with the user's agreement.
 
 A PR to a public repository publishes its content. Nothing leaves without an explicit yes from the user, given after they have seen the full diff.
 

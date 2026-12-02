@@ -1,5 +1,5 @@
-# Actions épinglées par SHA, avec l'étiquette en commentaire. Dependabot
-# (.github/dependabot.yml) propose leurs mises à jour.
+# Actions pinned by SHA, with the tag in a comment. Dependabot
+# (.github/dependabot.yml) proposes their updates.
 name: CI
 
 on:
@@ -26,20 +26,19 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-          # Tout l'historique : la recherche de secrets lit la plage depuis la branche principale.
+          # The whole history: the secret search reads the range from the main branch.
           fetch-depth: 0
 {{ci_gitleaks}}
 {{ci_setup}}
 {{ci_playwright}}
-      - name: Vérifications
+      - name: Checks
         shell: bash
-{{ci_navigateur}}
+{{ci_browser}}
         run: bash scripts/check.sh --host --full
 
-  # Couverture des tests, sur Ubuntu seulement. Sans seuil : le job ne fait
-  # jamais échouer la PR.
-  couverture:
-    name: couverture
+  # Test coverage, on Ubuntu only. No threshold: the job never fails the PR.
+  coverage:
+    name: coverage
     runs-on: ubuntu-latest
     continue-on-error: true
     steps:
@@ -49,14 +48,14 @@ jobs:
           fetch-depth: 0
 {{ci_gitleaks}}
 {{ci_setup}}
-{{ci_playwright_couverture}}
-{{ci_couverture}}
-      - name: Vérifications avec couverture
+{{ci_playwright_coverage}}
+{{ci_coverage}}
+      - name: Checks with coverage
         shell: bash
-        run: IZANAGI_COUVERTURE=1 bash scripts/check.sh --host --full
+        run: IZANAGI_COVERAGE=1 bash scripts/check.sh --host --full
 
   audit:
-    name: audit des dépendances
+    name: dependency audit
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -64,4 +63,4 @@ jobs:
           persist-credentials: false
 {{ci_audit}}
 
-{{ci_analyse}}
+{{ci_analysis}}

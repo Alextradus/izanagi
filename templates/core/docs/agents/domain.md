@@ -1,17 +1,17 @@
-# Documentation du domaine
+# Domain docs
 
-Comment les skills d'ingénierie lisent la documentation du domaine de ce dépôt quand ils explorent le code.
+How the engineering skills read this repository's domain documentation when they explore the code.
 
-## Avant d'explorer, lire
+## Before exploring, read
 
-- **`CONTEXT.md`** à la racine : le glossaire.
-- **`{{spec}}`** : la spec fait foi. Lire les sections qui touchent la zone de travail, et les décisions datées qui la concernent. Les décisions sont dans {{decisions}}.
+- **`CONTEXT.md`** at the root: the glossary.
+- **`{{spec}}`**: the spec is the reference. Read the sections that touch the work area, and the dated decisions about it. The decisions are in {{decisions}}.
 
-Si `CONTEXT.md` n'existe pas, **continuer sans le dire**. Ne pas signaler son absence et ne pas proposer de le créer d'avance. Le skill `izanagi:domain-modeling` le crée quand un terme est tranché.
+If `CONTEXT.md` does not exist, **carry on without saying so**. Do not flag its absence and do not offer to create it in advance. The `izanagi:domain-modeling` skill creates it when a term is settled.
 
-## Disposition
+## Layout
 
-Ce dépôt a un seul contexte et pas de `docs/adr/`. Les décisions tiennent lieu d'ADR : chacune est datée dans {{decisions}} et reportée dans la section concernée. Un skill qui veut écrire un ADR écrit donc dans la spec.
+This repository has a single context and no `docs/adr/`. The decisions stand in for ADRs: each one is dated in {{decisions}} and carried into the section it concerns. A skill that wants to write an ADR therefore writes into the spec.
 
 ```
 /
@@ -19,14 +19,14 @@ Ce dépôt a un seul contexte et pas de `docs/adr/`. Les décisions tiennent lie
 └── {{spec}}
 ```
 
-## Employer le vocabulaire du glossaire
+## Use the glossary's vocabulary
 
-Quand une sortie nomme une notion du domaine (titre d'issue, proposition de refactorisation, hypothèse, nom de test), elle emploie le terme défini dans `CONTEXT.md`. Pas de synonyme que le glossaire écarte.
+When an output names a domain notion (issue title, refactoring proposal, hypothesis, test name), it uses the term defined in `CONTEXT.md`. No synonym the glossary rules out.
 
-Si la notion manque au glossaire, c'est un signal : soit tu inventes un langage que le projet n'emploie pas (à reconsidérer), soit il y a un vrai manque (à noter pour `izanagi:domain-modeling`).
+If the notion is missing from the glossary, that is a signal: either you are inventing language the project does not use (reconsider), or there is a real gap (note it for `izanagi:domain-modeling`).
 
-## Signaler les contradictions avec la spec
+## Flag contradictions with the spec
 
-Si une sortie contredit la spec, le dire explicitement au lieu de passer outre :
+If an output contradicts the spec, say so explicitly instead of overriding it:
 
-> _Contredit la spec §4 (…), mais mérite d'être rouvert parce que…_
+> _Contradicts spec §4 (…), but worth reopening because…_

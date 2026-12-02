@@ -1,0 +1,25 @@
+
+  # Publishing to PyPI through trusted publishing: declare this repository and
+  # the release.yml file as a trusted publisher of the project on PyPI.
+  # `uv build` writes into dist/; `uv publish` needs no credential from GitHub
+  # Actions when the job carries `id-token: write` (read on 2026-11-20 at
+  # https://docs.astral.sh/uv/guides/package/).
+  publish-{{component}}:
+    name: publishing of {{component}} to PyPI
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.ref }}
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+      - name: Publishing of {{component}}
+        working-directory: {{path}}
+        shell: bash
+        run: |
+          uv build
+          uv publish

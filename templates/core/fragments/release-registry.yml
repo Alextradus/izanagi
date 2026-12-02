@@ -1,0 +1,17 @@
+
+  # The {{stack}} stack has no default publishing. The project writes here the
+  # publishing of {{component}} to its registry. If the registry allows trusted
+  # publishing, the job also gets `id-token: write`.
+  publish-{{component}}:
+    name: publishing of {{component}}
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      # TO WRITE: publishing of {{component}} ({{stack}})
+      - name: Publishing of {{component}}
+        shell: bash
+        run: |
+          echo "::error::release.yml: publishing of {{component}} to write for {{stack}}"
+          exit 1

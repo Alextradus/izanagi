@@ -1,6 +1,6 @@
 # General rules: TypeScript
 
-Rules for any TypeScript or JavaScript project, read together with the project's `docs/standards/typescript.md`. A project excludes a rule with a line `Exclude: R<n>, because <reason>` in its file (`Écarte : R<n>, parce que <raison>` in a project set up before 0.10).
+Rules for any TypeScript or JavaScript project, read together with the project's `docs/standards/typescript.md`. A project excludes a rule with a line `Exclude: R<n>, because <reason>` in its file.
 
 ## R1. External data is validated before it is typed
 

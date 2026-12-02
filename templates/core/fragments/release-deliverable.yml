@@ -1,0 +1,17 @@
+
+  # The {{type}} type has no default deliverable: the project writes here the
+  # build of its deliverable. A `.tar.gz` archive uploaded by
+  # actions/upload-artifact is attached to the release.
+  deliverable:
+    name: deliverable of {{type}}
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      # TO WRITE: deliverable of {{type}}
+      - name: Deliverable of {{type}}
+        shell: bash
+        run: |
+          echo "::error::release.yml: the deliverable of {{type}} is to write"
+          exit 1

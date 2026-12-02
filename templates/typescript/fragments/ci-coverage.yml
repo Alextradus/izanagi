@@ -1,0 +1,4 @@
+      # Vitest coverage: the `@vitest/coverage-v8` provider is a development
+      # dependency of the component, installed by `npm ci` from the lock file
+      # (https://vitest.dev/guide/coverage, read on 2026-11-19). Nothing to
+      # install here.

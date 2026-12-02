@@ -30,11 +30,11 @@ Vulnerability classes the security reviewer looks for in the diff, at the high r
 
 ## Deliverable
 
-The release attaches no file. The tag and the release mark the version, and `deploiement.yml` puts that version into service.
+The release attaches no file. The tag and the release mark the version, and `deploy.yml` puts that version into service.
 
 ## Deployment
 
-Izanagi does not choose a host. The project writes the command that publishes the built site of a tag, in the `deployment` entry of `docs/agents/harness.md`, and `deploiement.yml` runs it by hand on a tag. As long as it is "à préciser", the workflow does not exist.
+Izanagi does not choose a host. The project writes the command that publishes the built site of a tag, in the `deployment` entry of `docs/agents/harness.md`, and `deploy.yml` runs it by hand on a tag. As long as it is "to define", the workflow does not exist.
 
 The command reads repository secrets, for example the site host's token or the project's identifier there. GitHub does not put them in its environment. The command therefore writes them as `${{ secrets.NAME }}` expressions, for example `FLY_API_TOKEN=${{ secrets.FLY_API_TOKEN }} flyctl deploy`. The `wizard` skill helps set these secrets in the repository settings.
 

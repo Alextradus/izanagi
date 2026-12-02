@@ -1,11 +1,11 @@
-# Configuration de gitleaks, que scripts/check.sh et la CI lancent.
-# Elle étend la configuration par défaut de gitleaks.
+# gitleaks configuration, run by scripts/check.sh and the CI.
+# It extends gitleaks' default configuration.
 #
-# Un faux positif s'écarte ici, dans une section [[allowlists]], avec en commentaire
-# la raison de l'exception. Jamais par un commentaire `gitleaks:allow` dans le code.
+# A false positive is set aside here, in an [[allowlists]] section, with the
+# reason for the exception in a comment. Never with a `gitleaks:allow` comment in the code.
 #
 # [[allowlists]]
-# description = "jeux de données de test, sans vraie clé"
+# description = "test data sets, without a real key"
 # paths = ['''^tests/fixtures/''']
 
 [extend]
