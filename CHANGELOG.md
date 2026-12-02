@@ -2,6 +2,21 @@
 
 This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project follows [semantic versioning](https://semver.org/spec/v2.0.0.html). Each entry names the commands, scripts and keys as they were in that version.
 
+## [0.10.0] - 2026-12-02
+
+### Added
+
+- The `language` key, an ISO 639-1 code that `/izanagi:init` asks first (`en` by default). Claude speaks this language during the flows and writes the project's files in it: spec, plan, journal, project rules, commit messages, pull requests, issues, changelog and release notes. `init` translates into it the prose files it sets up.
+
+### Changed
+
+- English is the plugin's source language: skills, subagents, references, templates, script and hook messages, tests, guide and README. The past specs, plans and this changelog are translated too.
+- The commands, flows and scripts have English names. `/izanagi:jalon` becomes `/izanagi:milestone` and `/izanagi:contribuer` becomes `/izanagi:contribute`; both old names stay as aliases in 0.10 only. Milestone branches start with `milestone/`, and the phases are `framing`, `plan`, `slices`, `review`, `test` and `closing`. `attendre-ci.sh`, `historique.sh` and `refus.sh` become `wait-ci.sh`, `history.sh` and `refusals.sh`, and `check.sh --complet` becomes `check.sh --full` (the old option stays accepted).
+- The keys of `.izanagi/config.env` and `.izanagi/state.env` are in English (`branch`, `sensitive_paths`, `slice_size`…), and so are the values the plugin writes (`block`, `warn`, `ask`, `yes`, `no`, `low`, `normal`, `high`).
+- The test layers are `unit`, `integration` and `functional`. Their folders are `tests/unit` and `tests/functional`, the Rust functional tests `tests/functional_*.rs` with the `functional` feature, and the npm scripts `test:unit` and `test:functional`.
+- The set-up files have English names: `security.yml`, `deploy.yml` and `release-notes.sh`. The lines the scripts read in `docs/agents/harness.md` become `- component:` and `- layer:`, and an undefined value is written `to define`.
+- The 0.10.0 migration, run by `/izanagi:upgrade`, renames all of this in an existing project: the configuration keys, `refus.log`, the test folders, the Rust test files, `Cargo.toml`, `package.json`, `pyproject.toml`, the Vitest and Playwright configurations, the three workflow and script files, and the lines the scripts read. It refuses to run while a flow is open: finish or abandon each flow first. Other files that name the old test folders are left to the user, and the verification run after the upgrade finds them.
+
 ## [0.9.0] - 2026-11-26
 
 ### Added
