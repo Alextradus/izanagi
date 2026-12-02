@@ -1,134 +1,134 @@
-# Izanagi, harnais complet : des skills intégrés, un état et des hooks
+# Izanagi, full harness: built-in skills, a state and hooks
 
-Décisions prises le 2026-11-12 lors d'un entretien (grilling). Elles font foi pour les versions 0.3, 0.4 et 0.5.
+Decisions taken on 2026-11-12 during an interview (grilling). They are the reference for versions 0.3, 0.4 and 0.5. The names of commands, files and keys are those of these versions.
 
-## But
+## Goal
 
-Izanagi conduit tout le travail d'un projet, pas seulement sa pose et ses jalons. Il n'a plus de prérequis de skill, il garde l'état d'un flux dans le dépôt, et des hooks Claude Code appliquent les règles que les skills ne faisaient que décrire.
+Izanagi drives all the work of a project, not only its setup and its milestones. It no longer has any skill prerequisite, it keeps a flow's state in the repository, and Claude Code hooks enforce the rules that the skills only described.
 
-En 0.2, le plugin lance quatorze skills externes sans les copier, déduit la phase d'un jalon de `git log` à chaque lancement, et n'a aucun flux pour un correctif ou un petit changement.
+In 0.2, the plugin starts fourteen external skills without copying them, works out a milestone's phase from `git log` at each start, and has no flow for a fix or a small change.
 
-## Décisions
+## Decisions
 
-### Périmètre
+### Scope
 
-1. Izanagi reste générique sur la pile et le type d'application, et propre à Claude Code. Il utilise les hooks, les sous-agents et les skills de Claude Code sans chercher d'équivalent pour un autre agent.
-2. `init` pose un `AGENTS.md` en plus de `CLAUDE.md`. `AGENTS.md` donne à un autre agent la spec, la commande de vérification et les règles de relecture. Il ne décrit pas les flux d'Izanagi.
+1. Izanagi stays generic on the stack and the application type, and specific to Claude Code. It uses Claude Code's hooks, subagents and skills without looking for an equivalent for another agent.
+2. `init` sets up an `AGENTS.md` in addition to `CLAUDE.md`. `AGENTS.md` gives another agent the spec, the verification command and the review rules. It does not describe Izanagi's flows.
 
-### Skills intégrés
+### Built-in skills
 
-3. Izanagi contient les skills que chaque jalon traverse. Ils sont réécrits en français, réduits à ce que le flux utilise, avec les règles de `jalon` fondues dedans : tranches, titres « Tâche N », revue convergente, étiquettes de `references/finding.md`. Le plugin ne copie aucun skill tel quel.
-4. Dix skills externes sont intégrés :
+3. Izanagi contains the skills each milestone goes through. They are rewritten in French, reduced to what the flow uses, with the rules of `jalon` merged in: slices, "Tâche N" headings, convergent review, labels of `references/finding.md`. The plugin copies no skill as is.
+4. Ten external skills are built in:
 
-   | Source | Devient dans Izanagi |
+   | Source | Becomes in Izanagi |
    |---|---|
-   | `superpowers:brainstorming` | skill `brainstorming`, sans son compagnon visuel ni ses scripts de serveur |
+   | `superpowers:brainstorming` | skill `brainstorming`, without its visual companion or its server scripts |
    | `mattpocock-skills:grilling` | skill `grilling` |
-   | `mattpocock-skills:domain-modeling` | skill `domain-modeling`, sans format d'ADR puisque les décisions vont dans la spec |
-   | `superpowers:writing-plans` | skill `planning`, avec les coutures et les tranches dans son format |
-   | `superpowers:subagent-driven-development` | skill `task-loop` et sous-agent implémenteur |
+   | `mattpocock-skills:domain-modeling` | skill `domain-modeling`, without an ADR format since the decisions go into the spec |
+   | `superpowers:writing-plans` | skill `planning`, with the seams and slices in its format |
+   | `superpowers:subagent-driven-development` | skill `task-loop` and implementer subagent |
    | `mattpocock-skills:tdd` | skill `tdd` |
-   | `mattpocock-skills:code-review` | skill `review`, qui porte la revue convergente, et deux sous-agents relecteurs |
-   | `mattpocock-skills:diagnosing-bugs` | skill `diagnosing` et sous-agent diagnostiqueur |
+   | `mattpocock-skills:code-review` | skill `review`, which carries the convergent review, and two reviewer subagents |
+   | `mattpocock-skills:diagnosing-bugs` | skill `diagnosing` and diagnostician subagent |
    | `mattpocock-skills:resolving-merge-conflicts` | skill `merge-conflicts` |
-   | `superpowers:finishing-a-development-branch` | fondu dans `jalon` (ouverture de la PR, nettoyage des branches) |
+   | `superpowers:finishing-a-development-branch` | merged into `jalon` (opening the PR, cleaning up the branches) |
 
-5. Seuls `init`, `jalon` et `grilling` apparaissent comme commandes de l'utilisateur en 0.3. Les autres skills intégrés sont internes : les flux et les sous-agents les chargent.
-6. Un fichier `NOTICE` à la racine cite les deux sources, leurs auteurs et leur licence MIT (Matt Pocock, 2026 ; Jesse Vincent, 2025).
-7. Cinq skills restent optionnels : `codebase-design`, `prototype`, `research`, `wizard` et `retro`. Un flux propose un skill optionnel s'il est installé et continue sans lui sinon. `init` contrôle leur présence, donne la commande d'installation de ceux qui manquent et attend l'accord de l'utilisateur avant de la lancer.
-8. Le `CLAUDE.md` posé dit que, dans ce projet, les skills d'Izanagi priment sur tout autre skill de même rôle. `doctor` signale Superpowers et les skills de Matt Pocock quand ils sont actifs dans un projet Izanagi, sans rien désinstaller.
+5. Only `init`, `jalon` and `grilling` appear as user commands in 0.3. The other built-in skills are internal: the flows and the subagents load them.
+6. A `NOTICE` file at the root credits the two sources, their authors and their MIT license (Matt Pocock, 2026; Jesse Vincent, 2025).
+7. Five skills stay optional: `codebase-design`, `prototype`, `research`, `wizard` and `retro`. A flow proposes an optional skill if it is installed and carries on without it otherwise. `init` checks that they are present, gives the install command of the missing ones and waits for the user's approval before running it.
+8. The `CLAUDE.md` set up says that, in this project, Izanagi's skills take precedence over any other skill with the same role. `doctor` reports Superpowers and Matt Pocock's skills when they are active in an Izanagi project, without uninstalling anything.
 
-### Sous-agents
+### Subagents
 
-9. Le plugin définit quatre sous-agents dans `agents/` :
-   - l'implémenteur suit `tdd` et rend sa tâche avec la vérification verte ;
-   - le relecteur Standards relit le diff contre `docs/CODING_STANDARDS.md` et `CLAUDE.md` ;
-   - le relecteur Spec relit le diff contre l'axe Spec que la phase fournit ;
-   - le diagnostiqueur suit `diagnosing` et rend une cause prouvée par un test rouge.
-10. Les deux relecteurs sont en lecture seule. Ils rendent leurs constats dans la forme de `references/finding.md`.
+9. The plugin defines four subagents in `agents/`:
+   - the implementer follows `tdd` and hands in its task with the green verification;
+   - the Standards reviewer reads the diff against `docs/CODING_STANDARDS.md` and `CLAUDE.md`;
+   - the Spec reviewer reads the diff against the Spec axis that the phase provides;
+   - the diagnostician follows `diagnosing` and hands in a cause proven by a red test.
+10. The two reviewers are read-only. They return their findings in the form of `references/finding.md`.
 
-### État et réglages
+### State and settings
 
-11. `.izanagi/config.env` porte les réglages du projet en `clé=valeur`, une par ligne, que bash lit sans outil. Il remplace `docs/agents/jalon.md`. `docs/agents/harness.md` reste en prose.
-12. `config.env` porte une clé `IZANAGI_VERSION`, la version du plugin qui a posé ou migré le cadre.
-13. `.izanagi/state.env` porte l'état du flux de la branche courante : flux, nom, phase, tranche, tour de revue. Il est versionné. Seul un script du plugin l'écrit, jamais le modèle à la main.
-14. Chaque branche de flux porte son `state.env`. La branche principale n'en porte aucun : le dernier commit d'un flux le supprime avant la fusion.
-15. Si `state.env` et git se contredisent, git l'emporte et `doctor` signale l'écart.
-16. Le journal des tâches va dans `.izanagi/journal/<flux>.md`. Pour un nouveau projet, la spec va dans `docs/specs/` et les plans dans `docs/plans/`. Ces chemins sont des clés de `config.env`.
+11. `.izanagi/config.env` holds the project's settings as `key=value`, one per line, which bash reads without a tool. It replaces `docs/agents/jalon.md`. `docs/agents/harness.md` stays in prose.
+12. `config.env` holds an `IZANAGI_VERSION` key, the version of the plugin that set up or migrated the framework.
+13. `.izanagi/state.env` holds the state of the current branch's flow: flow, name, phase, slice, review round. It is versioned. Only a script of the plugin writes it, never the model by hand.
+14. Each flow branch carries its `state.env`. The main branch carries none: the last commit of a flow deletes it before the merge.
+15. If `state.env` and git contradict each other, git wins and `doctor` reports the gap.
+16. The task journal goes in `.izanagi/journal/<flow>.md`. For a new project, the spec goes in `docs/specs/` and the plans in `docs/plans/`. These paths are keys of `config.env`.
 
 ### Hooks
 
-17. Le plugin installe trois hooks, écrits en bash :
-    - `SessionStart` injecte dans le contexte l'état lu dans `state.env` et avertit quand `IZANAGI_VERSION` est en retard sur le plugin. Il ne bloque rien.
-    - `PreToolUse` refuse un `git push` direct sur la branche principale.
-    - `SubagentStop` refuse qu'un implémenteur rende sa tâche quand la vérification échoue.
-18. Les hooks `PreToolUse` et `SubagentStop` bloquent par défaut. Une clé de `config.env` par hook le passe en avertissement.
-19. Aucun hook ne lance la vérification sur le `Stop` de la session principale.
+17. The plugin installs three hooks, written in bash:
+    - `SessionStart` injects into the context the state read in `state.env` and warns when `IZANAGI_VERSION` lags behind the plugin. It blocks nothing.
+    - `PreToolUse` refuses a direct `git push` to the main branch.
+    - `SubagentStop` refuses that an implementer hands in its task when the verification fails.
+18. The `PreToolUse` and `SubagentStop` hooks block by default. One `config.env` key per hook turns it into a warning.
+19. No hook runs the verification on the main session's `Stop`.
 
-### Flux
+### Flows
 
-20. Les commandes sont `init`, `jalon`, `task`, `fix`, `upgrade`, `status` et `doctor`. `jalon` garde son nom, déjà écrit dans les projets posés.
-21. `task` conduit un petit changement : issue existante ou créée, branche `task/<nom>` depuis la branche principale, cadrage en quelques questions, `tdd` aux coutures convenues, revue selon le niveau de risque, PR vers la branche principale. Il n'écrit ni spec ni plan. Si le diff prévu dépasse la taille d'une tranche ou touche plusieurs coutures, `task` s'arrête et propose `jalon`.
-22. `fix` conduit un correctif : diagnostic, test de régression rouge, correctif, revue selon le niveau de risque, PR. La branche `fix/<nom>` part de la branche principale, ou de la branche du jalon quand le bug vient du jalon en cours. Les retours de test d'un jalon passent par `fix`.
-23. `upgrade` compare `IZANAGI_VERSION` à la version du plugin et applique les migrations une à une, chacune dans son commit, sur une branche `task/izanagi-upgrade` avec une PR. Il montre chaque écart au gabarit et n'écrase un fichier modifié qu'avec l'accord de l'utilisateur. Il laisse la spec et les plans d'un projet existant à leur place et ne déplace que le journal. Le cas « projet 0.1 » quitte `init`, qui ne garde que la pose initiale.
-24. `status` liste les flux ouverts en lisant le `state.env` des branches `jalon/*`, `task/*` et `fix/*`.
-25. `doctor` contrôle le poste (outils de la pile, Git Bash, `gh` connecté, WSL si `linux` est une cible, hook `pre-push` de git activé, réglage des clés `hook_push` et `hook_verification`) et le projet (contrat de vérification, écarts au gabarit, cohérence de `state.env` avec git, doublons de skills de la décision 8). Il ne sait pas si Claude Code a chargé les hooks du plugin : le skill renvoie à `/hooks` pour le voir.
+20. The commands are `init`, `jalon`, `task`, `fix`, `upgrade`, `status` and `doctor`. `jalon` keeps its name, already written in the set-up projects.
+21. `task` drives a small change: existing or created issue, `task/<name>` branch from the main branch, framing in a few questions, `tdd` at the agreed seams, review according to the risk level, PR to the main branch. It writes neither a spec nor a plan. If the planned diff goes beyond the size of a slice or touches several seams, `task` stops and suggests `jalon`.
+22. `fix` drives a fix: diagnosis, red regression test, fix, review according to the risk level, PR. The `fix/<name>` branch starts from the main branch, or from the milestone branch when the bug comes from the current milestone. A milestone's test feedback goes through `fix`.
+23. `upgrade` compares `IZANAGI_VERSION` with the plugin's version and applies the migrations one by one, each in its commit, on a `task/izanagi-upgrade` branch with a PR. It shows each gap with the template and only overwrites a changed file with the user's approval. It leaves the spec and the plans of an existing project where they are and only moves the journal. The "0.1 project" case leaves `init`, which only keeps the initial setup.
+24. `status` lists the open flows by reading the `state.env` of the `jalon/*`, `task/*` and `fix/*` branches.
+25. `doctor` checks the machine (stack tools, Git Bash, logged-in `gh`, WSL if `linux` is a target, git's `pre-push` hook enabled, setting of the `hook_push` and `hook_verification` keys) and the project (verification contract, gaps with the template, consistency of `state.env` with git, duplicate skills of decision 8). It does not know whether Claude Code loaded the plugin's hooks: the skill points to `/hooks` to see it.
 
-### Niveaux de risque
+### Risk levels
 
-26. Une tranche, une tâche ou un correctif porte un niveau de risque. Le plan fixe celui de chaque tranche. `task` et `fix` le proposent au départ. L'utilisateur peut le changer à tout moment.
+26. A slice, a task or a fix carries a risk level. The plan sets each slice's. `task` and `fix` propose one at the start. The user can change it at any time.
 
-    | Niveau | Exemple | Revue | Test manuel |
+    | Level | Example | Review | Manual test |
     |---|---|---|---|
-    | faible | documentation, renommage, configuration | un relecteur, un tour | non |
-    | normal | comportement nouveau | deux relecteurs, trois tours au plus | oui |
-    | élevé | données, sécurité, migration, API publique | deux relecteurs, trois tours au plus, puis relecture du diff par l'utilisateur | oui |
+    | low | documentation, renaming, configuration | one reviewer, one round | no |
+    | normal | new behaviour | two reviewers, three rounds at most | yes |
+    | high | data, security, migration, public API | two reviewers, three rounds at most, then the user rereads the diff | yes |
 
-27. `config.env` peut déclarer des chemins sensibles. Un diff qui touche un chemin sensible prend le niveau élevé.
+27. `config.env` can declare sensitive paths. A diff that touches a sensitive path takes the high level.
 
-### Livraison
+### Delivery
 
-28. Le chantier sort en trois versions, chacune utilisable seule :
-    - la 0.3 contient les skills intégrés, les quatre sous-agents et le `NOTICE`, et retire les prérequis de skill. `jalon` garde son comportement.
-    - la 0.4 contient `config.env`, `state.env`, les trois hooks, `status`, `doctor`, `upgrade` et `AGENTS.md`.
-    - la 0.5 contient les niveaux de risque, `task` et `fix`.
-29. La 1.0 sort après un projet mené de bout en bout sur la 0.5.
-30. Chaque version a son plan dans `docs/plans/`. Izanagi garde son mode de travail : pas de jalon, une PR par version, relue par la revue convergente, validée à la main dans un bac à sable.
+28. The work ships in three versions, each usable on its own:
+    - 0.3 contains the built-in skills, the four subagents and the `NOTICE`, and removes the skill prerequisites. `jalon` keeps its behaviour.
+    - 0.4 contains `config.env`, `state.env`, the three hooks, `status`, `doctor`, `upgrade` and `AGENTS.md`.
+    - 0.5 contains the risk levels, `task` and `fix`.
+29. 1.0 ships after a project driven end to end on 0.5.
+30. Each version has its plan in `docs/plans/`. Izanagi keeps its way of working: no milestone, one PR per version, reviewed by the convergent review, validated by hand in a sandbox.
 
-### Décisions ajoutées le 2026-11-12, après la 0.3
+### Decisions added on 2026-11-12, after 0.3
 
-Ces décisions précisent ou corrigent des décisions précédentes, qui restent écrites telles qu'elles ont été prises.
+These decisions clarify or correct earlier decisions, which stay written as they were taken.
 
-31. La décision 7 annonçait cinq skills optionnels contrôlés par `init`. `init` en contrôle quatre : `codebase-design`, `prototype`, `research` et `wizard`, tous du plugin `mattpocock-skills`. `/retro` est un skill personnel de l'utilisateur, sans commande d'installation. `jalon` le propose à la clôture si l'utilisateur l'a.
-32. Le journal d'un flux est versionné, comme `state.env` (précise la décision 16). Il vit sur la branche du flux, et le dernier commit du flux le supprime avec `state.env`, après la fin de jalon du vault. Le dossier du plan (`.izanagi/journal/<plan>/`), qui reçoit les briefs, les rapports et les diffs, reste hors de git.
-33. À la clôture d'un jalon, `jalon` supprime la branche du jalon en plus des branches de tranche, en local et sur le dépôt distant, une fois la PR fusionnée et le tag poussé (précise la décision 4).
-34. Les clés de `config.env` et de `state.env` sont en minuscules, comme celles du fichier de valeurs d'`install.sh` (`branche`, `verification`). La clé de version s'écrit `izanagi_version` (corrige la décision 12). `config.env` reprend les clés que `docs/agents/jalon.md` portait, plus `izanagi_version` et une clé par hook.
-35. Le hook `SubagentStop` laisse passer un implémenteur qui rend le statut « bloqué » ou « question », parce qu'il n'a pas de vérification verte à montrer. Il cesse de bloquer après deux refus pour le même sous-agent et avertit l'utilisateur à la place (précise la décision 17).
-36. La clôture d'un jalon ne pousse plus de commit sur la branche principale, que le hook `PreToolUse` refuse. La version mineure monte sur la branche du jalon avant la fusion, et le tag est posé sur le commit de fusion.
-37. Pour la même raison, le cadrage et le plan d'un jalon s'écrivent sur une branche `jalon/<nom court>-cadrage`, fusionnée dans la branche principale par une PR avant la création de la branche du jalon. Les tranches d'un jalon ne touchent pas à la version : seule la clôture la monte.
+31. Decision 7 announced five optional skills checked by `init`. `init` checks four: `codebase-design`, `prototype`, `research` and `wizard`, all from the `mattpocock-skills` plugin. `/retro` is a personal skill of the user, without an install command. `jalon` proposes it at closing if the user has it.
+32. A flow's journal is versioned, like `state.env` (clarifies decision 16). It lives on the flow's branch, and the last commit of the flow deletes it with `state.env`, after the vault's end-of-milestone step. The plan's folder (`.izanagi/journal/<plan>/`), which receives the briefs, the reports and the diffs, stays outside git.
+33. At a milestone's closing, `jalon` deletes the milestone branch in addition to the slice branches, locally and on the remote, once the PR is merged and the tag pushed (clarifies decision 4).
+34. The keys of `config.env` and `state.env` are lowercase, like those of `install.sh`'s values file (`branche`, `verification`). The version key is written `izanagi_version` (corrects decision 12). `config.env` takes over the keys that `docs/agents/jalon.md` held, plus `izanagi_version` and one key per hook.
+35. The `SubagentStop` hook lets through an implementer that returns the "blocked" or "question" status, because it has no green verification to show. It stops blocking after two refusals for the same subagent and warns the user instead (clarifies decision 17).
+36. A milestone's closing no longer pushes a commit to the main branch, which the `PreToolUse` hook refuses. The minor version goes up on the milestone branch before the merge, and the tag is set on the merge commit.
+37. For the same reason, a milestone's framing and plan are written on a `jalon/<short name>-cadrage` branch, merged into the main branch by a PR before the milestone branch is created. A milestone's slices do not touch the version: only the closing raises it.
 
-### Décisions ajoutées le 2026-11-13, avant la 0.5
+### Decisions added on 2026-11-13, before 0.5
 
-38. `state.env` reçoit trois clés : `risque` (`faible`, `normal` ou `eleve`, écrit sans accent parce qu'un script le compare), `issue` (le numéro de l'issue d'un flux `task` ou `fix`) et `correctif` (précise la décision 13).
-39. Au niveau faible, le relecteur unique de la décision 26 est le relecteur Standards. Un constat Important se corrige sans second tour.
-40. Les chemins sensibles de la décision 27 sont une clé `chemins_sensibles` de `config.env`, une liste de motifs séparés par des virgules. Un script, `scripts/risk.sh`, calcule le niveau retenu pour un diff : le niveau déclaré, ou élevé si le diff touche un chemin sensible. Le modèle ne décide pas seul qu'un chemin est sensible.
-41. Un flux `task` passe par les phases `debut`, `travail`, `revue`, `test` et `cloture`. Un flux `fix` hors jalon commence par la phase `diagnostic` à la place de `debut`. Le journal d'un flux hors jalon est `.izanagi/journal/<flux>-<nom>.md`.
-42. Un correctif né d'un jalon (décision 22) vit sur une branche `fix/<nom>` partie de la branche du jalon ou d'une tranche. Cette branche garde le `state.env` du jalon, comme une branche de tranche, et y ajoute la clé `correctif`, que le correctif retire avant sa fusion. Il n'a ni état ni phase propres, et la version ne bouge pas.
+38. `state.env` receives three keys: `risque` (`faible`, `normal` or `eleve`, written without an accent because a script compares it), `issue` (the issue number of a `task` or `fix` flow) and `correctif` (clarifies decision 13).
+39. At the low level, the single reviewer of decision 26 is the Standards reviewer. An Important finding is fixed without a second round.
+40. The sensitive paths of decision 27 are a `chemins_sensibles` key of `config.env`, a list of patterns separated by commas. A script, `scripts/risk.sh`, computes the level kept for a diff: the declared level, or high if the diff touches a sensitive path. The model does not decide on its own that a path is sensitive.
+41. A `task` flow goes through the `debut`, `travail`, `revue`, `test` and `cloture` phases. A `fix` flow outside a milestone starts with the `diagnostic` phase instead of `debut`. The journal of a flow outside a milestone is `.izanagi/journal/<flow>-<name>.md`.
+42. A fix born from a milestone (decision 22) lives on a `fix/<name>` branch started from the milestone branch or from a slice. This branch keeps the milestone's `state.env`, like a slice branch, and adds the `correctif` key to it, which the fix removes before its merge. It has no state or phase of its own, and the version does not move.
 
-### Décisions ajoutées le 2026-11-24, pour la 0.8.2
+### Decisions added on 2026-11-24, for 0.8.2
 
-141. La revue de jalon prend le niveau le plus haut de ses tranches et de ses correctifs, avec `normal` au minimum. Elle cherche les écarts à la spec sur tout le jalon : un jalon dont toutes les tranches étaient de niveau faible garde le relecteur Spec (précise la décision 26).
-142. Au niveau faible, un constat Important au tour unique fait monter le niveau retenu à `normal`. La revue continue avec les relecteurs Standards et Spec et le plafond de trois tours, le premier compris. Au tour 2, le relecteur Spec relit le diff entier, qu'il n'a pas encore vu. La phase appelante applique ensuite le niveau normal, test manuel compris (remplace la décision 39 pour ce point). Avant, la correction partait sans relecture ni test manuel.
+141. The milestone review takes the highest level of its slices and of its fixes, with `normal` at least. It looks for the gaps with the spec over the whole milestone: a milestone whose slices were all at the low level keeps the Spec reviewer (clarifies decision 26).
+142. At the low level, an Important finding in the single round raises the kept level to `normal`. The review continues with the Standards and Spec reviewers and the limit of three rounds, the first one included. In round 2, the Spec reviewer reads the whole diff, which it has not seen yet. The calling phase then applies the normal level, manual test included (replaces decision 39 on this point). Before, the fix went out without a review or a manual test.
 
-## Hors périmètre
+## Out of scope
 
-- La release et le déploiement d'un projet. La release reste dans la clôture de `jalon`.
-- Les évals du harnais, c'est-à-dire des scénarios rejoués sur un projet témoin. Les deux sujets sont prévus pour une V2.
-- Le template de PR, qui reste sur la feuille de route.
+- A project's release and deployment. The release stays in `jalon`'s closing.
+- Harness evals, that is scenarios replayed on a reference project. Both topics are planned for a V2.
+- The PR template, which stays on the roadmap.
 
-## Coûts
+## Costs
 
-- Izanagi ne reçoit plus les améliorations des skills sources. Une correction d'amont se reporte à la main.
-- Le plugin passe de deux skills à onze, tous à maintenir et à relire.
-- `state.env` versionné ajoute un commit à chaque changement de phase.
-- Un projet posé en 0.2 doit passer par `upgrade` en 0.4 : sans lui, il garde `docs/agents/jalon.md`, que les flux ne lisent plus.
+- Izanagi no longer receives the improvements of the source skills. An upstream fix is carried over by hand.
+- The plugin goes from two skills to eleven, all to maintain and review.
+- A versioned `state.env` adds a commit at each phase change.
+- A project set up in 0.2 must go through `upgrade` in 0.4: without it, it keeps `docs/agents/jalon.md`, which the flows no longer read.

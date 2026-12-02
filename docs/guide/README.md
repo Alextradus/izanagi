@@ -24,4 +24,4 @@ The [README](../../README.md) gives the basics: installing the plugin, setting u
 
 ## The decisions
 
-Each behaviour of the plugin comes from a numbered decision of a spec in `docs/specs/`. The 1.0 criterion is in [`2026-11-26-izanagi-1.0-critere.md`](../specs/2026-11-26-izanagi-1.0-critere.md).
+Each behaviour of the plugin comes from a numbered decision of a spec in `docs/specs/`. The 1.0 criterion is in [`2026-11-26-izanagi-1.0-criterion.md`](../specs/2026-11-26-izanagi-1.0-criterion.md).
