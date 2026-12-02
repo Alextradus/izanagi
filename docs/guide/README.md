@@ -1,27 +1,27 @@
-# Guide d'Izanagi
+# Izanagi guide
 
-Le [README](../../README.md) donne les bases : installer le plugin, poser un projet, le workflow de tous les jours. Ce guide entre dans le détail.
+The [README](../../README.md) gives the basics: installing the plugin, setting up a project, the everyday workflow. This guide goes into the details.
 
-| Page | Ce qu'elle couvre |
+| Page | What it covers |
 |---|---|
-| [Démarrer](demarrer.md) | prérequis, installation, `/izanagi:init` dans un dossier vide ou un projet existant, les fichiers posés, les piles, `upgrade`, `doctor` et `status` |
-| [Les flux](flux.md) | le schéma du workflow, le jalon phase par phase, `task`, `fix`, la revue convergente, les niveaux de risque, l'attente de la CI, la rétrospective, les skills internes et les sous-agents |
-| [Tests](tests.md) | les trois couches de test, la double boucle, la mutation, les règles par langage |
-| [Garde-fous](garde-fous.md) | les quatre hooks et la sécurité posée dans le projet |
-| [Release](release.md) | le changelog, la release GitHub, le livrable par type d'application, le déploiement |
+| [Getting started](getting-started.md) | prerequisites, installation, `/izanagi:init` in an empty folder or an existing project, the language, the files set up, the stacks, `upgrade`, `doctor` and `status` |
+| [Flows](flows.md) | the workflow diagram, the milestone phase by phase, `task`, `fix`, the convergent review, the risk levels, waiting for the CI, the retrospective, the internal skills and the subagents |
+| [Tests](tests.md) | the three test layers, the double loop, mutation testing, the rules per language |
+| [Guardrails](guardrails.md) | the four hooks and the security set up in the project |
+| [Release](release.md) | the changelog, the GitHub release, the deliverable per application type, the deployment |
 
-## Vocabulaire
+## Vocabulary
 
-- **Cadre** : ce qu'`init` pose dans un projet (réglages, vérification, CI, hooks, conventions).
-- **Flux** : un travail conduit par Izanagi sur sa branche, jusqu'à la PR fusionnée : un jalon, un petit changement (`task`) ou un correctif (`fix`).
-- **Jalon** : une fonctionnalité livrée en plusieurs tranches, du cadrage au tag.
-- **Tranche** : une part d'un jalon, avec sa branche, sa revue, sa PR et son test par toi.
-- **Couture** : l'interface par laquelle un test prouve un comportement (une fonction publique, une route, la ligne de commande).
-- **Couche de test** : unitaire, intégration ou fonctionnelle, selon ce que le test traverse.
-- **Revue convergente** : des relecteurs en parallèle, puis des tours de correction jusqu'à un tour sans constat Important.
-- **Niveau de risque** : faible, normal ou élevé ; il règle la profondeur de la revue et le test manuel.
-- **Journal** : la trace d'un flux, versionnée sur sa branche, que la rétrospective lit.
+- **Framework**: what `init` sets up in a project (settings, verification, CI, hooks, conventions).
+- **Flow**: a piece of work driven by Izanagi on its branch, up to the merged pull request: a milestone, a small change (`task`) or a fix (`fix`).
+- **Milestone**: a feature shipped in several slices, from framing to tag.
+- **Slice**: a part of a milestone, with its branch, its review, its pull request and your test.
+- **Seam**: the interface through which a test proves a behaviour (a public function, a route, the command line).
+- **Test layer**: unit, integration or functional, depending on what the test goes through.
+- **Convergent review**: reviewers in parallel, then correction rounds until a round without an Important finding.
+- **Risk level**: low, normal or high; it sets the depth of the review and the manual test.
+- **Journal**: the trace of a flow, versioned on its branch, which the retrospective reads.
 
-## Les décisions
+## The decisions
 
-Chaque comportement du plugin vient d'une décision numérotée d'une spec de `docs/specs/`. Le critère de la 1.0 est dans [`2026-11-26-izanagi-1.0-critere.md`](../specs/2026-11-26-izanagi-1.0-critere.md).
+Each behaviour of the plugin comes from a numbered decision of a spec in `docs/specs/`. The 1.0 criterion is in [`2026-11-26-izanagi-1.0-critere.md`](../specs/2026-11-26-izanagi-1.0-critere.md).

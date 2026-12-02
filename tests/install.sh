@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Teste scripts/install.sh : première pose, relance sans écrasement, écart signalé,
-# valeur manquante refusée.
+# Tests scripts/install.sh: first setup, rerun without overwriting, gap reported,
+# missing value refused.
 set -euo pipefail
 
 racine="$(cd "$(dirname "$0")/.." && pwd)"
@@ -8,7 +8,7 @@ install="$racine/scripts/install.sh"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
-echoue() { echo "ÉCHEC : $*" >&2; exit 1; }
+echoue() { echo "FAILED: $*" >&2; exit 1; }
 
 mkdir "$tmp/p"
 cat >"$tmp/v" <<'FIN'
@@ -20,255 +20,255 @@ decisions=section 14 of the spec
 FIN
 
 sortie="$("$install" "$tmp/p" "$tmp/v")"
-[[ $(grep -c '^created' <<<"$sortie") -eq 21 ]] || echoue "première pose : $sortie"
-grep -qxF 'useDefault = true' "$tmp/p/.gitleaks.toml" || echoue ".gitleaks.toml n'étend pas la configuration par défaut"
-grep -qF 'gitleaks git' "$tmp/p/scripts/check.sh" || echoue "check.sh ne lance pas gitleaks"
+[[ $(grep -c '^created' <<<"$sortie") -eq 21 ]] || echoue "first setup: $sortie"
+grep -qxF 'useDefault = true' "$tmp/p/.gitleaks.toml" || echoue ".gitleaks.toml does not extend the default configuration"
+grep -qF 'gitleaks git' "$tmp/p/scripts/check.sh" || echoue "check.sh does not run gitleaks"
 for f in .izanagi/config.env .izanagi/.gitignore .claude/settings.json AGENTS.md .github/pull_request_template.md; do
-  grep -qxF "created    $f" <<<"$sortie" || echoue "$f non posé : $sortie"
+  grep -qxF "created    $f" <<<"$sortie" || echoue "$f not set up: $sortie"
 done
-[[ ! -e $tmp/p/docs/agents/jalon.md ]] || echoue "docs/agents/jalon.md encore posé"
+[[ ! -e $tmp/p/docs/agents/jalon.md ]] || echoue "docs/agents/jalon.md still set up"
 # shellcheck source=../scripts/lib.sh
 . "$racine/scripts/lib.sh"
 config="$tmp/p/.izanagi/config.env"
-[[ $(kv_get "$config" branch) == main ]] || echoue "config.env : branche"
-[[ $(kv_get "$config" verification) == scripts/check.sh ]] || echoue "config.env : verification"
-[[ $(kv_get "$config" izanagi_version) == "$(plugin_version)" ]] || echoue "config.env : izanagi_version"
-[[ $(kv_get "$config" hook_push) == block && $(kv_get "$config" hook_verification) == block ]] || echoue "config.env : hooks"
-[[ $(kv_get "$config" decisions) == 'section 14 of the spec' ]] || echoue "config.env : decisions"
-[[ $(kv_get "$config" spec) == docs/spec.md ]] || echoue "config.env : spec"
-[[ $(kv_get "$config" test_location) == 'dans WSL' ]] || echoue "config.env : test_location"
-grep -q '{{' "$config" && echoue "config.env garde un {{"
+[[ $(kv_get "$config" branch) == main ]] || echoue "config.env: branch"
+[[ $(kv_get "$config" verification) == scripts/check.sh ]] || echoue "config.env: verification"
+[[ $(kv_get "$config" izanagi_version) == "$(plugin_version)" ]] || echoue "config.env: izanagi_version"
+[[ $(kv_get "$config" hook_push) == block && $(kv_get "$config" hook_verification) == block ]] || echoue "config.env: hooks"
+[[ $(kv_get "$config" decisions) == 'section 14 of the spec' ]] || echoue "config.env: decisions"
+[[ $(kv_get "$config" spec) == docs/spec.md ]] || echoue "config.env: spec"
+[[ $(kv_get "$config" test_location) == 'dans WSL' ]] || echoue "config.env: test_location"
+grep -q '{{' "$config" && echoue "config.env keeps a {{"
 [[ $(cat "$tmp/p/.izanagi/.gitignore") == $'journal/*/\nrefusals.log' ]] || echoue ".izanagi/.gitignore"
-[[ $(kv_get "$config" hook_destructive) == ask ]] || echoue "config.env : hook_destructive"
-# Mutation (décision 111) : `oui` quand toutes les piles des composants ont un gabarit.
-[[ $(kv_get "$config" mutation) == yes ]] || echoue "config.env : mutation pour rust"
-[[ $(kv_get "$config" mutation_timeout) == 15 ]] || echoue "config.env : mutation_timeout"
-[[ $(kv_get "$config" browser) == no ]] || echoue "config.env : navigateur par défaut"
-[[ $(kv_get "$config" language) == en ]] || echoue "config.env : language par défaut"
-[[ $(kv_get "$config" version_component) == rust ]] || echoue "config.env : version_component par défaut vaut le premier composant"
-# Le template de PR : quatre titres, chacun suivi d'un commentaire HTML.
+[[ $(kv_get "$config" hook_destructive) == ask ]] || echoue "config.env: hook_destructive"
+# Mutation (decision 111): `yes` when every component's stack has a template.
+[[ $(kv_get "$config" mutation) == yes ]] || echoue "config.env: mutation for rust"
+[[ $(kv_get "$config" mutation_timeout) == 15 ]] || echoue "config.env: mutation_timeout"
+[[ $(kv_get "$config" browser) == no ]] || echoue "config.env: default browser"
+[[ $(kv_get "$config" language) == en ]] || echoue "config.env: default language"
+[[ $(kv_get "$config" version_component) == rust ]] || echoue "config.env: version_component defaults to the first component"
+# The PR template: four headings, each followed by an HTML comment.
 pr="$tmp/p/.github/pull_request_template.md"
-[[ $(grep -c '^## ' "$pr") -eq 4 ]] || echoue "template de PR : quatre titres attendus"
+[[ $(grep -c '^## ' "$pr") -eq 4 ]] || echoue "PR template: four headings expected"
 for titre in What Why Verification Risk; do
-  grep -qxF "## $titre" "$pr" || echoue "template de PR : titre « $titre » absent"
-  [[ $(grep -A2 -xF "## $titre" "$pr" | grep -c '^<!-- .* -->$') -eq 1 ]] || echoue "template de PR : « $titre » sans ligne de commentaire HTML"
+  grep -qxF "## $titre" "$pr" || echoue "PR template: heading \"$titre\" missing"
+  [[ $(grep -A2 -xF "## $titre" "$pr" | grep -c '^<!-- .* -->$') -eq 1 ]] || echoue "PR template: \"$titre\" without an HTML comment line"
 done
 for regle in 'Read(.env*)' 'Read(!.env.example)' 'Read(*.pem)' 'Read(*.key)' 'Read(id_rsa*)' 'Read(id_ed25519*)' 'Read(id_ecdsa*)' 'Read(credentials*)' 'Edit(.env*)' 'Edit(!.env.example)' 'Edit(*.pem)' 'Edit(*.key)' 'Edit(id_rsa*)' 'Edit(id_ed25519*)' 'Edit(id_ecdsa*)' 'Edit(credentials*)'; do
-  grep -qF "\"$regle\"" "$tmp/p/.claude/settings.json" || echoue ".claude/settings.json : règle $regle absente"
+  grep -qF "\"$regle\"" "$tmp/p/.claude/settings.json" || echoue ".claude/settings.json: rule $regle missing"
 done
-grep -q '{{' "$tmp/p/AGENTS.md" && echoue "AGENTS.md garde un {{"
+grep -q '{{' "$tmp/p/AGENTS.md" && echoue "AGENTS.md keeps a {{"
 grep -qi 'izanagi' "$tmp/p/AGENTS.md" && echoue "AGENTS.md nomme Izanagi"
-grep -qF 'docs/spec.md' "$tmp/p/AGENTS.md" || echoue "AGENTS.md : spec"
-grep -qF 'scripts/check.sh' "$tmp/p/AGENTS.md" || echoue "AGENTS.md : vérification"
-grep -qF '.izanagi/config.env' "$tmp/p/CLAUDE.md" || echoue "CLAUDE.md ne cite pas config.env"
-[[ -x $tmp/p/scripts/check.sh && -x $tmp/p/.githooks/pre-push ]] || echoue "bit exécutable"
-grep -q '{{' "$tmp/p/CLAUDE.md" && echoue "CLAUDE.md garde un {{"
-grep -qF 'The decisions are in section 14 of the spec.' "$tmp/p/docs/agents/domain.md" || echoue "domain.md : décisions mal accordées"
-[[ $(kv_get "$config" vault) == no ]] || echoue "config.env : vault absent"
-grep -q 'github.workflow' "$tmp/p/.github/workflows/ci.yml" || echoue "ci.yml a perdu ses expressions"
-[[ -e $tmp/p/docs/agents/vault.md ]] && echoue "vault.md posé sans vault"
+grep -qF 'docs/spec.md' "$tmp/p/AGENTS.md" || echoue "AGENTS.md: spec"
+grep -qF 'scripts/check.sh' "$tmp/p/AGENTS.md" || echoue "AGENTS.md: verification"
+grep -qF '.izanagi/config.env' "$tmp/p/CLAUDE.md" || echoue "CLAUDE.md does not cite config.env"
+[[ -x $tmp/p/scripts/check.sh && -x $tmp/p/.githooks/pre-push ]] || echoue "executable bit"
+grep -q '{{' "$tmp/p/CLAUDE.md" && echoue "CLAUDE.md keeps a {{"
+grep -qF 'The decisions are in section 14 of the spec.' "$tmp/p/docs/agents/domain.md" || echoue "domain.md: decisions badly worded"
+[[ $(kv_get "$config" vault) == no ]] || echoue "config.env: vault missing"
+grep -q 'github.workflow' "$tmp/p/.github/workflows/ci.yml" || echoue "ci.yml lost its expressions"
+[[ -e $tmp/p/docs/agents/vault.md ]] && echoue "vault.md set up without a vault"
 
 echo "règle du projet" >>"$tmp/p/docs/CODING_STANDARDS.md"
 avant="$(cat "$tmp/p/docs/CODING_STANDARDS.md")"
 sortie="$("$install" "$tmp/p" "$tmp/v")"
-grep -q '^different  docs/CODING_STANDARDS.md' <<<"$sortie" || echoue "écart non signalé : $sortie"
-[[ $(grep -c '^identical' <<<"$sortie") -eq 20 ]] || echoue "relance : $sortie"
-[[ $(cat "$tmp/p/docs/CODING_STANDARDS.md") == "$avant" ]] || echoue "fichier écrasé"
+grep -q '^different  docs/CODING_STANDARDS.md' <<<"$sortie" || echoue "gap not reported: $sortie"
+[[ $(grep -c '^identical' <<<"$sortie") -eq 20 ]] || echoue "rerun: $sortie"
+[[ $(cat "$tmp/p/docs/CODING_STANDARDS.md") == "$avant" ]] || echoue "file overwritten"
 rapport="$(sed -n 's/^report: //p' <<<"$sortie")"
-grep -q '^-règle du projet' "$rapport/diff/docs/CODING_STANDARDS.md.diff" || echoue "diff sans l'ajout du projet"
+grep -q '^-règle du projet' "$rapport/diff/docs/CODING_STANDARDS.md.diff" || echoue "diff without the project's addition"
 
 echo "vault=C:/Vault/essai" >>"$tmp/v"
 sortie="$("$install" "$tmp/p" "$tmp/v")"
-grep -q '^created    docs/agents/vault.md' <<<"$sortie" || echoue "vault.md non posé : $sortie"
+grep -q '^created    docs/agents/vault.md' <<<"$sortie" || echoue "vault.md not set up: $sortie"
 rapport="$(sed -n 's/^report: //p' <<<"$sortie")"
-[[ $(kv_get "$rapport/rendered/.izanagi/config.env" vault) == C:/Vault/essai ]] || echoue "config.env : chemin du vault"
+[[ $(kv_get "$rapport/rendered/.izanagi/config.env" vault) == C:/Vault/essai ]] || echoue "config.env: path of the vault"
 
-# Une version passée dans les valeurs remplace celle du plugin : la relance compare à valeurs égales.
+# A version given in the values replaces the plugin's: the rerun compares with equal values.
 mkdir "$tmp/iv"
 printf 'pile=rust\nproject=Essai\nspec=s.md\ntest_location=ici\nizanagi_version=0.1.0\n' >"$tmp/ivv"
 "$install" "$tmp/iv" "$tmp/ivv" >/dev/null
-[[ $(kv_get "$tmp/iv/.izanagi/config.env" izanagi_version) == 0.1.0 ]] || echoue "izanagi_version des valeurs ignorée"
-# Un délai de mutation choisi par le projet passe dans config.env : upgrade le garde.
+[[ $(kv_get "$tmp/iv/.izanagi/config.env" izanagi_version) == 0.1.0 ]] || echoue "izanagi_version of the values ignored"
+# A mutation timeout chosen by the project goes into config.env: upgrade keeps it.
 mkdir "$tmp/md"
 printf 'pile=rust\nproject=Essai\nspec=s.md\ntest_location=ici\nmutation_timeout=30\n' >"$tmp/mdv"
 "$install" "$tmp/md" "$tmp/mdv" >/dev/null
-[[ $(kv_get "$tmp/md/.izanagi/config.env" mutation_timeout) == 30 ]] || echoue "mutation_timeout des valeurs ignoré"
+[[ $(kv_get "$tmp/md/.izanagi/config.env" mutation_timeout) == 30 ]] || echoue "mutation_timeout of the values ignored"
 
-# Valeur de hook refusée avant toute écriture.
+# Hook value refused before any write.
 mkdir "$tmp/hk"
 for cle in hook_push hook_verification hook_destructive; do
   printf 'pile=rust\nproject=Essai\nspec=s.md\ntest_location=ici\n%s=parfois\n' "$cle" >"$tmp/hkv"
-  if sortie="$("$install" "$tmp/hk" "$tmp/hkv" 2>&1)"; then echoue "$cle=parfois accepté"; fi
-  grep -q 'refused' <<<"$sortie" || echoue "$cle=parfois : message : $sortie"
-  [[ -z $(ls -A "$tmp/hk") ]] || echoue "$cle=parfois : écriture avant le refus"
+  if sortie="$("$install" "$tmp/hk" "$tmp/hkv" 2>&1)"; then echoue "$cle=parfois accepted"; fi
+  grep -q 'refused' <<<"$sortie" || echoue "$cle=parfois: message: $sortie"
+  [[ -z $(ls -A "$tmp/hk") ]] || echoue "$cle=parfois: write before the refusal"
 done
 printf 'pile=rust\nproject=Essai\nspec=s.md\ntest_location=ici\nhook_push=warn\n' >"$tmp/hkv"
 "$install" "$tmp/hk" "$tmp/hkv" >/dev/null
-[[ $(kv_get "$tmp/hk/.izanagi/config.env" hook_push) == warn ]] || echoue "hook_push=warn non posé"
+[[ $(kv_get "$tmp/hk/.izanagi/config.env" hook_push) == warn ]] || echoue "hook_push=warn not set up"
 
-# CI : pinned actions par SHA, jeton non gardé, gitleaks vérifié, audit des dépendances.
+# CI: actions pinned by SHA, token not kept, gitleaks checked, dependency audit.
 for f in .github/dependabot.yml .github/workflows/security.yml; do
-  [[ -f $tmp/p/$f ]] || echoue "$f non posé"
+  [[ -f $tmp/p/$f ]] || echoue "$f not set up"
 done
 non_epinglees="$(grep -hE '^[[:space:]]*-?[[:space:]]*uses:' "$tmp/p/.github/workflows/"*.yml | grep -vE '@[0-9a-f]{40} # ' || true)"
-[[ -z $non_epinglees ]] || echoue "actions non épinglées : $non_epinglees"
+[[ -z $non_epinglees ]] || echoue "unpinned actions: $non_epinglees"
 for mot in 'persist-credentials: false' 'fetch-depth: 0' 'gitleaks_8.30.1_' 'sha256' 'cargo audit' 'severity_threshold = "high"'; do
-  grep -qF -- "$mot" "$tmp/p/.github/workflows/ci.yml" || echoue "ci.yml : « $mot » absent"
+  grep -qF -- "$mot" "$tmp/p/.github/workflows/ci.yml" || echoue "ci.yml: \"$mot\" missing"
 done
 for mot in 'cron:' 'workflow_dispatch:' 'issues: write' 'gitleaks git --redact --no-banner .' 'cargo audit' 'security'; do
-  grep -qF -- "$mot" "$tmp/p/.github/workflows/security.yml" || echoue "security.yml : « $mot » absent"
+  grep -qF -- "$mot" "$tmp/p/.github/workflows/security.yml" || echoue "security.yml: \"$mot\" missing"
 done
-# Seul le job de l'issue peut écrire, et il ne lance aucune action tierce.
-[[ $(grep -c 'issues: write' "$tmp/p/.github/workflows/security.yml") -eq 1 ]] || echoue "security.yml : issues: write hors du seul job de l'issue"
-[[ -z $(sed -n '/^  issue:/,$p' "$tmp/p/.github/workflows/security.yml" | grep 'uses:') ]] || echoue "security.yml : le job de l'issue lance une action"
-grep -qF 'package-ecosystem: github-actions' "$tmp/p/.github/dependabot.yml" || echoue "dependabot.yml : écosystème"
+# Only the issue job can write, and it runs no third-party action.
+[[ $(grep -c 'issues: write' "$tmp/p/.github/workflows/security.yml") -eq 1 ]] || echoue "security.yml: issues: write outside the issue job alone"
+[[ -z $(sed -n '/^  issue:/,$p' "$tmp/p/.github/workflows/security.yml" | grep 'uses:') ]] || echoue "security.yml: the issue job runs an action"
+grep -qF 'package-ecosystem: github-actions' "$tmp/p/.github/dependabot.yml" || echoue "dependabot.yml: ecosystem"
 
-# Analyse Semgrep : un job `analyse` dans ci.yml et security.yml, la première étape sans échec,
-# la seconde qui échoue sur un constat ERROR.
+# Semgrep analysis: an `analysis` job in ci.yml and security.yml, the first step without failure,
+# the second one failing on an ERROR finding.
 for wf in ci security; do
   w="$tmp/p/.github/workflows/$wf.yml"
-  grep -qxF "  analysis:" "$w" || echoue "$wf.yml : job analysis absent"
+  grep -qxF "  analysis:" "$w" || echoue "$wf.yml: analysis job missing"
   job="$(awk '/^  analysis:$/ {d=1; print; next} d && /^  [a-z]+:$/ {d=0} d' "$w")"
-  grep -qxF "    runs-on: ubuntu-latest" <<<"$job" || echoue "$wf.yml : analyse hors ubuntu-latest"
-  grep -qxF "    permissions:" <<<"$job" || echoue "$wf.yml : analyse sans permissions"
-  grep -qF "pipx install semgrep==1.186.0" <<<"$job" || echoue "$wf.yml : semgrep non épinglé"
-  grep -qxF "        run: semgrep scan --config p/default --metrics=off" <<<"$job" || echoue "$wf.yml : première étape Semgrep"
-  grep -qxF "        run: semgrep scan --config p/default --metrics=off --severity ERROR --error" <<<"$job" || echoue "$wf.yml : seconde étape Semgrep"
-  [[ $(grep -c -- "--error" <<<"$job") -eq 1 ]] || echoue "$wf.yml : --error hors de la seconde étape"
-  [[ $(grep -c -- "--metrics=off" <<<"$job") -eq 2 ]] || echoue "$wf.yml : --metrics=off manquant"
-  grep -qF "# nosemgrep: <rule>" "$w" || echoue "$wf.yml : faux positifs non expliqués"
-  grep -qF "continue-on-error: true" <<<"$job" || echoue "$wf.yml : première étape bloquante"
+  grep -qxF "    runs-on: ubuntu-latest" <<<"$job" || echoue "$wf.yml: analysis outside ubuntu-latest"
+  grep -qxF "    permissions:" <<<"$job" || echoue "$wf.yml: analysis without permissions"
+  grep -qF "pipx install semgrep==1.186.0" <<<"$job" || echoue "$wf.yml: semgrep not pinned"
+  grep -qxF "        run: semgrep scan --config p/default --metrics=off" <<<"$job" || echoue "$wf.yml: first Semgrep step"
+  grep -qxF "        run: semgrep scan --config p/default --metrics=off --severity ERROR --error" <<<"$job" || echoue "$wf.yml: second Semgrep step"
+  [[ $(grep -c -- "--error" <<<"$job") -eq 1 ]] || echoue "$wf.yml: --error outside the second step"
+  [[ $(grep -c -- "--metrics=off" <<<"$job") -eq 2 ]] || echoue "$wf.yml: --metrics=off missing"
+  grep -qF "# nosemgrep: <rule>" "$w" || echoue "$wf.yml: false positives not explained"
+  grep -qF "continue-on-error: true" <<<"$job" || echoue "$wf.yml: first step blocking"
 done
-grep -qF "needs: [secrets, audit, analysis]" "$tmp/p/.github/workflows/security.yml" || echoue "security.yml : issue n'attend pas analyse"
-grep -qF 'failures+="static analysis ($ANALYSIS) "' "$tmp/p/.github/workflows/security.yml" || echoue "security.yml : issue sans analyse"
+grep -qF "needs: [secrets, audit, analysis]" "$tmp/p/.github/workflows/security.yml" || echoue "security.yml: issue does not wait for analysis"
+grep -qF 'failures+="static analysis ($ANALYSIS) "' "$tmp/p/.github/workflows/security.yml" || echoue "security.yml: issue without analysis"
 
-# Un projet à trois piles et une pile sans gabarit : un audit par composant.
+# A project with three stacks and a stack without a template: one audit per component.
 mkdir "$tmp/au"
 printf '%s\n' pile=aucune project=Audit spec=s.md test_location=ici manual_test=x version_file=y \
   'component=moteur|moteur|rust|' 'component=web|web|typescript|' 'component=ml|ml|python|' 'component=api|api|zig|' >"$tmp/auv"
 "$install" "$tmp/au" "$tmp/auv" >/dev/null
 for mot in 'cargo audit' 'npm audit --audit-level=high' 'pip-audit' 'TO WRITE: dependency audit of api (zig)' 'working-directory: moteur' 'working-directory: web' 'working-directory: ml'; do
-  grep -qF -- "$mot" "$tmp/au/.github/workflows/ci.yml" || echoue "audit à trois piles : « $mot » absent de ci.yml"
-  grep -qF -- "$mot" "$tmp/au/.github/workflows/security.yml" || echoue "audit à trois piles : « $mot » absent de security.yml"
+  grep -qF -- "$mot" "$tmp/au/.github/workflows/ci.yml" || echoue "audit with three stacks: \"$mot\" missing from ci.yml"
+  grep -qF -- "$mot" "$tmp/au/.github/workflows/security.yml" || echoue "audit with three stacks: \"$mot\" missing from security.yml"
 done
 non_epinglees="$(grep -hE '^[[:space:]]*-?[[:space:]]*uses:' "$tmp/au/.github/workflows/"*.yml | grep -vE '@[0-9a-f]{40} # ' || true)"
-[[ -z $non_epinglees ]] || echoue "trois piles : actions non épinglées : $non_epinglees"
+[[ -z $non_epinglees ]] || echoue "three stacks: unpinned actions: $non_epinglees"
 
-# Règles par langage : un fichier par pile des composants, qui renvoie aux règles du
-# plugin quand elles existent.
+# Rules per language: one file per component stack, which points to the plugin's
+# rules when they exist.
 for l in rust typescript python zig; do
-  [[ -f $tmp/au/docs/standards/$l.md ]] || echoue "docs/standards/$l.md non posé"
-  grep -qx "# $l rules" "$tmp/au/docs/standards/$l.md" || echoue "docs/standards/$l.md : titre"
-  grep -qx '## For the plugin' "$tmp/au/docs/standards/$l.md" || echoue "docs/standards/$l.md : section À proposer au plugin"
-  grep -qF 'Exclude: R<n>, because <reason>' "$tmp/au/docs/standards/$l.md" || echoue "docs/standards/$l.md : forme d'une exception"
+  [[ -f $tmp/au/docs/standards/$l.md ]] || echoue "docs/standards/$l.md not set up"
+  grep -qx "# $l rules" "$tmp/au/docs/standards/$l.md" || echoue "docs/standards/$l.md: title"
+  grep -qx '## For the plugin' "$tmp/au/docs/standards/$l.md" || echoue "docs/standards/$l.md: For the plugin section"
+  grep -qF 'Exclude: R<n>, because <reason>' "$tmp/au/docs/standards/$l.md" || echoue "docs/standards/$l.md: form of an exception"
 done
 for l in rust typescript python; do
-  grep -qF "references/languages/$l.md" "$tmp/au/docs/standards/$l.md" || echoue "docs/standards/$l.md ne renvoie pas aux règles du plugin"
+  grep -qF "references/languages/$l.md" "$tmp/au/docs/standards/$l.md" || echoue "docs/standards/$l.md does not point to the plugin's rules"
 done
-grep -qF 'references/languages/' "$tmp/au/docs/standards/zig.md" && echoue "docs/standards/zig.md renvoie à des règles du plugin qui n'existent pas"
-grep -qF 'docs/standards/' "$tmp/au/docs/CODING_STANDARDS.md" || echoue "CODING_STANDARDS.md ne renvoie pas à docs/standards/"
+grep -qF 'references/languages/' "$tmp/au/docs/standards/zig.md" && echoue "docs/standards/zig.md points to plugin rules that do not exist"
+grep -qF 'docs/standards/' "$tmp/au/docs/CODING_STANDARDS.md" || echoue "CODING_STANDARDS.md does not point to docs/standards/"
 for f in AGENTS.md CLAUDE.md; do
-  grep -qF 'docs/standards/' "$tmp/au/$f" || echoue "$f ne nomme pas docs/standards/"
+  grep -qF 'docs/standards/' "$tmp/au/$f" || echoue "$f does not name docs/standards/"
 done
-# Deux composants de même pile : un seul fichier.
+# Two components of the same stack: a single file.
 mkdir "$tmp/deux"
 printf '%s\n' pile=aucune project=Deux spec=s.md test_location=ici manual_test=x version_file=y \
   'component=a|a|rust|' 'component=b|b|rust|' >"$tmp/deuxv"
 sortie="$("$install" "$tmp/deux" "$tmp/deuxv")"
-[[ $(grep -c 'docs/standards/' <<<"$sortie") -eq 1 ]] || echoue "deux composants rust : $sortie"
-# Sans composant : aucun fichier de langage.
+[[ $(grep -c 'docs/standards/' <<<"$sortie") -eq 1 ]] || echoue "two rust components: $sortie"
+# Without a component: no language file.
 mkdir "$tmp/nu"
 printf '%s\n' project=Nu spec=s.md test_location=ici manual_test=x version_file=y >"$tmp/nuv"
 "$install" "$tmp/nu" "$tmp/nuv" >/dev/null
-[[ ! -e $tmp/nu/docs/standards ]] || echoue "docs/standards posé sans composant"
-[[ $(kv_get "$tmp/nu/.izanagi/config.env" mutation) == no ]] || echoue "config.env : mutation sans composant"
-# Sans composant, le template de PR est posé et version_component reste vide.
-[[ -f $tmp/nu/.github/pull_request_template.md ]] || echoue "template de PR absent sans composant"
-grep -qxF 'version_component=' "$tmp/nu/.izanagi/config.env" || echoue "config.env : version_component sans composant"
-# language et version_component : la valeur donnée passe dans config.env.
+[[ ! -e $tmp/nu/docs/standards ]] || echoue "docs/standards set up without a component"
+[[ $(kv_get "$tmp/nu/.izanagi/config.env" mutation) == no ]] || echoue "config.env: mutation without a component"
+# Without a component, the PR template is set up and version_component stays empty.
+[[ -f $tmp/nu/.github/pull_request_template.md ]] || echoue "PR template missing without a component"
+grep -qxF 'version_component=' "$tmp/nu/.izanagi/config.env" || echoue "config.env: version_component without a component"
+# language and version_component: the given value goes into config.env.
 mkdir "$tmp/lp"
 printf '%s\n' language=fr 'component=api|api|rust|' 'component=web|web|rust|' version_component=web project=Lp spec=s.md test_location=ici manual_test=x version_file=y >"$tmp/lpv"
 "$install" "$tmp/lp" "$tmp/lpv" >/dev/null
-[[ $(kv_get "$tmp/lp/.izanagi/config.env" language) == fr ]] || echoue "config.env : language=fr refusée"
-[[ $(kv_get "$tmp/lp/.izanagi/config.env" version_component) == web ]] || echoue "config.env : version_component explicite"
+[[ $(kv_get "$tmp/lp/.izanagi/config.env" language) == fr ]] || echoue "config.env: language=fr refused"
+[[ $(kv_get "$tmp/lp/.izanagi/config.env" version_component) == web ]] || echoue "config.env: explicit version_component"
 mkdir "$tmp/lp2"
 printf '%s\n' 'component=api|api|rust|' 'component=web|web|rust|' project=Lp spec=s.md test_location=ici manual_test=x version_file=y >"$tmp/lpv2"
 "$install" "$tmp/lp2" "$tmp/lpv2" >/dev/null
-[[ $(kv_get "$tmp/lp2/.izanagi/config.env" version_component) == api ]] || echoue "config.env : version_component par défaut avec deux composants"
+[[ $(kv_get "$tmp/lp2/.izanagi/config.env" version_component) == api ]] || echoue "config.env: default version_component with two components"
 
-# Nom de projet hostile au shell : apostrophe, &, /, majuscule accentuée.
+# Project name hostile to the shell: apostrophe, &, /, accented capital.
 mkdir "$tmp/r"
 printf "pile=rust\nproject=Élan d'été & Co/x\nspec=s.md\ntest_location=ici\n" >"$tmp/u"
 LC_ALL=C "$install" "$tmp/r" "$tmp/u" >/dev/null
-# Même résultat sous une locale UTF-8, où `${x,,}` changerait « É ».
+# Same result under a UTF-8 locale, where `${x,,}` would change "É".
 mkdir "$tmp/r8"
 LC_ALL=C.UTF-8 "$install" "$tmp/r8" "$tmp/u" >/dev/null
-cmp -s "$tmp/r/scripts/check.sh" "$tmp/r8/scripts/check.sh" || echoue "project_folder dépend de la locale"
-bash -n "$tmp/r/scripts/check.sh" || echoue "check.sh n'est plus du shell valide"
-grep -qF '.cache/lan-d-t-co-x-wsl' "$tmp/r/scripts/check.sh" || echoue "cache WSL du nom hostile"
-grep -qF "# Élan d'été & Co/x" "$tmp/r/CLAUDE.md" || echoue "CLAUDE.md : le nom du projet doit rester tel quel"
+cmp -s "$tmp/r/scripts/check.sh" "$tmp/r8/scripts/check.sh" || echoue "project_folder depends on the locale"
+bash -n "$tmp/r/scripts/check.sh" || echoue "check.sh is no longer valid shell"
+grep -qF '.cache/lan-d-t-co-x-wsl' "$tmp/r/scripts/check.sh" || echoue "WSL cache of the hostile name"
+grep -qF "# Élan d'été & Co/x" "$tmp/r/CLAUDE.md" || echoue "CLAUDE.md: the project's name must stay as it is"
 
-# project_folder donné par le fichier de valeurs (le name de Cargo.toml).
+# project_folder given by the values file (the name of Cargo.toml).
 mkdir "$tmp/s"
 printf 'pile=rust\nproject=Atelier\nproject_folder=atelier-editeur\nspec=s.md\ntest_location=ici\n' >"$tmp/x"
 "$install" "$tmp/s" "$tmp/x" >/dev/null
-grep -qF '.cache/atelier-editeur-wsl' "$tmp/s/scripts/check.sh" || echoue "cache WSL : project_folder explicite"
+grep -qF '.cache/atelier-editeur-wsl' "$tmp/s/scripts/check.sh" || echoue "WSL cache: explicit project_folder"
 
-# --- composants multiples, systèmes, squelette de check.sh ---
+# --- several components, systems, skeleton of check.sh ---
 base=(project=essai spec=s.md test_location=ici manual_test=x version_file=y)
 mkdir "$tmp/m1"
 printf '%s
 ' 'component=cli|.|rust|cargo run' systems=linux,windows "${base[@]}" >"$tmp/m1v"
 sortie="$("$install" "$tmp/m1" "$tmp/m1v")"
-grep -q '^components: cli(rust)$' <<<"$sortie" || echoue "ligne components: $sortie"
-grep -q '^pile :' <<<"$sortie" && echoue "ligne pile : conservée"
-grep -q '^to write' <<<"$sortie" && echoue "à écrire pour une pile connue"
-grep -qxF '# --- component cli (rust) ---' "$tmp/m1/scripts/check.sh" || echoue "marqueur de composant"
+grep -q '^components: cli(rust)$' <<<"$sortie" || echoue "components line: $sortie"
+grep -q '^pile :' <<<"$sortie" && echoue "stack line: kept"
+grep -q '^to write' <<<"$sortie" && echoue "to write for a known stack"
+grep -qxF '# --- component cli (rust) ---' "$tmp/m1/scripts/check.sh" || echoue "component marker"
 grep -qx '  verify_cli' "$tmp/m1/scripts/check.sh" || echoue "appel verify_cli"
 bash -n "$tmp/m1/scripts/check.sh" || echoue "check.sh invalide"
-grep -qxF '        os: [ubuntu-latest, windows-latest]' "$tmp/m1/.github/workflows/ci.yml" || echoue "ci.yml : os"
+grep -qxF '        os: [ubuntu-latest, windows-latest]' "$tmp/m1/.github/workflows/ci.yml" || echoue "ci.yml: os"
 ci_m1="$tmp/m1/.github/workflows/ci.yml"
-grep -qxF '        run: bash scripts/check.sh --host --full' "$ci_m1" || echoue "ci.yml : run --host --full"
-grep -qxF '        run: bash scripts/check.sh --host' "$ci_m1" && echoue "ci.yml : run --host seul"
+grep -qxF '        run: bash scripts/check.sh --host --full' "$ci_m1" || echoue "ci.yml: run --host --full"
+grep -qxF '        run: bash scripts/check.sh --host' "$ci_m1" && echoue "ci.yml: run --host alone"
 grep -q 'cargo test' "$ci_m1" && echoue "ci.yml garde cargo test"
-# Job couverture : Ubuntu seul, jamais bloquant, outils de couverture Rust.
+# Coverage job: Ubuntu only, never blocking, Rust coverage tools.
 job_couverture="$(sed -n '/^  coverage:/,/^  [a-z]*:$/p' "$ci_m1")"
 for mot in 'runs-on: ubuntu-latest' 'continue-on-error: true' 'run: IZANAGI_COVERAGE=1 bash scripts/check.sh --host --full' \
   'rustup component add llvm-tools-preview' 'tool: cargo-llvm-cov@' 'taiki-e/install-action@' 'rust-toolchain' 'gitleaks_8.30.1_' 'fetch-depth: 0'; do
-  grep -qF -- "$mot" <<<"$job_couverture" || echoue "job couverture : « $mot » absent"
+  grep -qF -- "$mot" <<<"$job_couverture" || echoue "coverage job: \"$mot\" missing"
 done
-sed -n '/^  check:/,/^  coverage:/p' "$ci_m1" | grep -qF 'cargo-llvm-cov' && echoue "job check : outil de couverture installé"
-# Sans browser=yes : ni Playwright ni IZANAGI_BROWSER.
-grep -qE 'playwright|IZANAGI_BROWSER' "$ci_m1" && echoue "ci.yml : Playwright sans browser=yes"
+sed -n '/^  check:/,/^  coverage:/p' "$ci_m1" | grep -qF 'cargo-llvm-cov' && echoue "check job: coverage tool installed"
+# Without browser=yes: neither Playwright nor IZANAGI_BROWSER.
+grep -qE 'playwright|IZANAGI_BROWSER' "$ci_m1" && echoue "ci.yml: Playwright without browser=yes"
 non_epinglees="$(grep -hE '^[[:space:]]*-?[[:space:]]*uses:' "$ci_m1" | grep -vE '@[0-9a-f]{40} # ' || true)"
-[[ -z $non_epinglees ]] || echoue "m1 : actions non épinglées : $non_epinglees"
-grep -qF 'rust-toolchain' "$tmp/m1/.github/workflows/ci.yml" || echoue "ci.yml : installation Rust"
-[[ -e $tmp/m1/fragments || -e $tmp/m1/defaults.env ]] && echoue "fragments posés"
+[[ -z $non_epinglees ]] || echoue "m1: unpinned actions: $non_epinglees"
+grep -qF 'rust-toolchain' "$tmp/m1/.github/workflows/ci.yml" || echoue "ci.yml: Rust install"
+[[ -e $tmp/m1/fragments || -e $tmp/m1/defaults.env ]] && echoue "fragments set up"
 
-# 0.1 : pile=rust sans component= équivaut à un composant `rust|.|rust|`.
+# 0.1: pile=rust without component= equals a `rust|.|rust|` component.
 mkdir "$tmp/m2"
 printf '%s\n' pile=rust "${base[@]}" >"$tmp/m2v"
 sortie="$("$install" "$tmp/m2" "$tmp/m2v")"
-grep -q '^components: rust(rust)$' <<<"$sortie" || echoue "compat pile : $sortie"
-diff <(sed -e 's/\bcli\b/rust/g' -e 's/verify_cli/verify_rust/' "$tmp/m1/scripts/check.sh") "$tmp/m2/scripts/check.sh" >/dev/null || echoue "compat pile : check.sh diffère"
+grep -q '^components: rust(rust)$' <<<"$sortie" || echoue "pile compatibility: $sortie"
+diff <(sed -e 's/\bcli\b/rust/g' -e 's/verify_cli/verify_rust/' "$tmp/m1/scripts/check.sh") "$tmp/m2/scripts/check.sh" >/dev/null || echoue "pile compatibility: check.sh differs"
 
-# Vérification dans WSL par copie, et --clean.
-grep -qF '.cache/essai-wsl' "$tmp/m1/scripts/check.sh" || echoue "cache WSL du projet"
+# Verification in WSL by copy, and --clean.
+grep -qF '.cache/essai-wsl' "$tmp/m1/scripts/check.sh" || echoue "WSL cache of the project"
 grep -qF 'CARGO_TARGET_DIR' "$tmp/m1/scripts/check.sh" && echoue "CARGO_TARGET_DIR subsiste"
 grep -qxF 'targets="linux,windows"' "$tmp/m1/scripts/check.sh" || echoue "cibles linux,windows"
-grep -qF 'verify_wsl' "$tmp/m1/scripts/check.sh" || echoue "verify_wsl absent"
-grep -qF 'wsl: missing, step skipped' "$tmp/m1/scripts/check.sh" || echoue "message wsl absent"
-# Dans WSL, les dossiers Windows (/mnt/...) sortent du PATH avant la vérification.
-grep -qF '[[ $d == /mnt/* ]] || linux_only+=' "$tmp/m1/scripts/check.sh" || echoue "PATH WSL garde les dossiers Windows"
-grep -qF '. "$HOME/.nvm/nvm.sh"' "$tmp/m1/scripts/check.sh" || echoue "nvm non chargé dans WSL"
+grep -qF 'verify_wsl' "$tmp/m1/scripts/check.sh" || echoue "verify_wsl missing"
+grep -qF 'wsl: missing, step skipped' "$tmp/m1/scripts/check.sh" || echoue "wsl message missing"
+# In WSL, the Windows folders (/mnt/...) leave the PATH before the verification.
+grep -qF '[[ $d == /mnt/* ]] || linux_only+=' "$tmp/m1/scripts/check.sh" || echoue "WSL PATH keeps the Windows folders"
+grep -qF '. "$HOME/.nvm/nvm.sh"' "$tmp/m1/scripts/check.sh" || echoue "nvm not loaded in WSL"
 grep -qF 'WSL cache cleaned' "$tmp/m1/scripts/check.sh" || echoue "message --clean"
 mkdir "$tmp/w1"
 printf '%s
 ' 'component=cli|.|rust|' systems=windows "${base[@]}" >"$tmp/w1v"
 "$install" "$tmp/w1" "$tmp/w1v" >/dev/null
-grep -qxF 'targets="windows"' "$tmp/w1/scripts/check.sh" || echoue "cibles windows seul"
-bash -n "$tmp/w1/scripts/check.sh" || echoue "check.sh windows seul invalide"
-# Liste des fichiers à copier, sans WSL : le fichier supprimé non indexé disparaît.
+grep -qxF 'targets="windows"' "$tmp/w1/scripts/check.sh" || echoue "windows-only targets"
+bash -n "$tmp/w1/scripts/check.sh" || echoue "windows-only check.sh invalid"
+# List of the files to copy, without WSL: the deleted unstaged file disappears.
 eval "$(sed -n '/^list_files() {/,/^}/p' "$tmp/m1/scripts/check.sh")"
 mkdir "$tmp/l"
 (
@@ -281,49 +281,49 @@ mkdir "$tmp/l"
   echo 5 >neuf.txt
   rm gone.txt
   [[ $(list_files | sort -z | tr '\0' '|') == ".gitignore|d e/f g.txt|neuf.txt|" ]] || exit 1
-) || echoue "list_files : liste inattendue"
-# Test de la sélection de cibles : éléments entiers, pas sous-chaînes.
-grep -qF '",$targets," == *,linux,*' "$tmp/m1/scripts/check.sh" || echoue "cibles : élément entier"
+) || echoue "list_files: unexpected list"
+# Test of the target selection: whole elements, not substrings.
+grep -qF '",$targets," == *,linux,*' "$tmp/m1/scripts/check.sh" || echoue "targets: whole element"
 
-# Système courant hors des cibles. `uname` et `wsl.exe` factices simulent
-# Windows sans WSL réel : wsl.exe note ses arguments dans `appels` et sort 0.
+# Current system outside the targets. Fake `uname` and `wsl.exe` simulate
+# Windows without a real WSL: wsl.exe notes its arguments in `appels` and exits 0.
 mkdir "$tmp/fx" "$tmp/hc"
 printf '#!/bin/sh\necho MINGW64_NT-10.0\n' >"$tmp/fx/uname"
 printf '#!/usr/bin/env bash\ncat >/dev/null\necho "$*" >>"%s/appels"\n' "$tmp/fx" >"$tmp/fx/wsl.exe"
-# Faux gitleaks : la recherche de secrets passe, ces cas testent le choix des systèmes.
+# Fake gitleaks: the secret search passes, these cases test the choice of systems.
 printf '#!/bin/sh\nexit 0\n' >"$tmp/fx/gitleaks"
 chmod +x "$tmp/fx/uname" "$tmp/fx/wsl.exe" "$tmp/fx/gitleaks"
-# Un dépôt git avec un composant zig dont la section écrit `lance` quand elle
-# tourne. Les cas changent ensuite la seule ligne `targets=`.
+# A git repository with a zig component whose section writes `lance` when it
+# runs. The cases then change only the `targets=` line.
 git -C "$tmp/hc" init -q
 printf '%s\n' 'component=outil|.|zig|' systems=linux "${base[@]}" >"$tmp/hcv"
 "$install" "$tmp/hc" "$tmp/hcv" >/dev/null
 sed -i "s|^.*# TO WRITE.*\$|    echo x >>\"$tmp/hc/lance\"|" "$tmp/hc/scripts/check.sh"
-# lancer_fx <systemes> [option] : lance check.sh sous le faux Windows.
+# lancer_fx <systems> [option]: runs check.sh under the fake Windows.
 lancer_fx() {
   sed -i "s/^targets=.*/targets=\"$1\"/" "$tmp/hc/scripts/check.sh"
   rm -f "$tmp/fx/appels" "$tmp/hc/lance"
   (cd "$tmp/hc" && PATH="$tmp/fx:$PATH" bash scripts/check.sh ${2:-} 2>&1)
 }
 for option in "" --host; do
-  sortie="$(lancer_fx linux "$option")" || echoue "linux seul $option : échec : $sortie"
-  [[ -e $tmp/hc/lance ]] && echoue "linux seul $option : Windows vérifié hors des cibles"
-  grep -q -- '--exec' "$tmp/fx/appels" 2>/dev/null || echoue "linux seul $option : copie WSL non vérifiée"
-  [[ -n $option ]] || grep -qxF 'windows: not a target, skipped' <<<"$sortie" || echoue "linux seul : message de saut : $sortie"
-  sortie="$(lancer_fx macos "$option")" || echoue "macos seul $option : échec : $sortie"
-  grep -qxF 'windows: not a target, skipped' <<<"$sortie" || echoue "macos seul $option : $sortie"
-  [[ -e $tmp/hc/lance || -e $tmp/fx/appels ]] && echoue "macos seul $option : quelque chose a tourné"
+  sortie="$(lancer_fx linux "$option")" || echoue "linux only $option: failure: $sortie"
+  [[ -e $tmp/hc/lance ]] && echoue "linux only $option: Windows checked outside the targets"
+  grep -q -- '--exec' "$tmp/fx/appels" 2>/dev/null || echoue "linux only $option: WSL copy not checked"
+  [[ -n $option ]] || grep -qxF 'windows: not a target, skipped' <<<"$sortie" || echoue "linux only: skip message: $sortie"
+  sortie="$(lancer_fx macos "$option")" || echoue "macos only $option: failure: $sortie"
+  grep -qxF 'windows: not a target, skipped' <<<"$sortie" || echoue "macos only $option: $sortie"
+  [[ -e $tmp/hc/lance || -e $tmp/fx/appels ]] && echoue "macos only $option: something ran"
 done
-lancer_fx windows,linux --host >/dev/null || echoue "windows,linux --host : échec"
-[[ -e $tmp/hc/lance ]] || echoue "windows,linux --host : Windows non vérifié"
-[[ -e $tmp/fx/appels ]] && echoue "windows,linux --host : WSL lancé"
-lancer_fx windows,linux >/dev/null || echoue "windows,linux : échec"
-[[ -e $tmp/hc/lance && -e $tmp/fx/appels ]] || echoue "windows,linux : Windows et WSL attendus"
+lancer_fx windows,linux --host >/dev/null || echoue "windows,linux --host: failure"
+[[ -e $tmp/hc/lance ]] || echoue "windows,linux --host: Windows not checked"
+[[ -e $tmp/fx/appels ]] && echoue "windows,linux --host: WSL started"
+lancer_fx windows,linux >/dev/null || echoue "windows,linux: failure"
+[[ -e $tmp/hc/lance && -e $tmp/fx/appels ]] || echoue "windows,linux: Windows and WSL expected"
 
-# --- arguments de check.sh : --host, --full, --clean ---
-# Faux cargo et npm : ils notent leurs arguments dans `journal` et réussissent.
-# `cargo metadata` affiche le contenu de `meta` : une bibliothèque, un test
-# d'intégration `integ` et un test functional `functional_cli`.
+# --- check.sh arguments: --host, --full, --clean ---
+# Fake cargo and npm: they note their arguments in `journal` and succeed.
+# `cargo metadata` prints the content of `meta`: a library, an integration test
+# `integ` and a functional test `functional_cli`.
 mkdir "$tmp/ar" "$tmp/ar/bin" "$tmp/ar/web"
 git -C "$tmp/ar" init -q
 for outil in cargo npm gitleaks; do
@@ -331,14 +331,14 @@ for outil in cargo npm gitleaks; do
   chmod +x "$tmp/ar/bin/$outil"
 done
 printf '[ "$1" = metadata ] && cat "%s/meta"\nexit 0\n' "$tmp/ar" >>"$tmp/ar/bin/cargo"
-# Le test `avec_cli` déclare sa propre feature : l'étape integration le saute.
+# The `avec_cli` test declares its own feature: the integration step skips it.
 meta_complet='{"packages":[{"name":"cli","targets":[{"kind":["lib"],"crate_types":["lib"],"name":"cli","doctest":true},{"kind":["test"],"crate_types":["bin"],"name":"avec_cli","src_path":"tests/avec_cli.rs","required-features":["cli"],"doctest":false},{"kind":["test"],"crate_types":["bin"],"name":"functional_cli","required-features":["functional"],"doctest":false},{"kind":["test"],"crate_types":["bin"],"name":"integ","doctest":false}]}]}'
 printf '%s\n' "$meta_complet" >"$tmp/ar/meta"
 printf '%s\n' 'component=cli|.|rust||unit,integration,functional' 'component=web|web|typescript|' \
   'functional_project=tests/functional|npm run test:projet' systems=windows,linux,macos "${base[@]}" >"$tmp/arv"
 "$install" "$tmp/ar" "$tmp/arv" >/dev/null
-bash -n "$tmp/ar/scripts/check.sh" || echoue "check.sh à deux composants invalide"
-# lancer_ar [arguments] : code de sortie dans `code_ar`, sortie dans `sortie_ar`.
+bash -n "$tmp/ar/scripts/check.sh" || echoue "check.sh with two components invalid"
+# lancer_ar [arguments]: exit code in `code_ar`, output in `sortie_ar`.
 lancer_ar() {
   rm -f "$tmp/ar/journal"
   set +e
@@ -349,76 +349,76 @@ lancer_ar() {
 for args in "--host" "--host --full" "--full --host"; do
   # shellcheck disable=SC2086
   lancer_ar $args
-  [[ $code_ar -eq 0 ]] || echoue "check.sh $args : code $code_ar : $sortie_ar"
+  [[ $code_ar -eq 0 ]] || echoue "check.sh $args: code $code_ar: $sortie_ar"
   attendu=$'cargo test --workspace --locked --lib --bins\ncargo test --workspace --locked --doc\ncargo test --workspace --locked --test integ\nnpm run test:unit'
   if [[ $args == *--full* ]]; then
     attendu+=$'\ncargo test --workspace --locked --features functional --test functional_*\nnpm run test:projet'
   fi
   [[ $(grep -vE '^(cargo (fmt|clippy|metadata)|npm (ci|run (format:check|lint))|gitleaks)' "$tmp/ar/journal") == "$attendu" ]] ||
-    echoue "check.sh $args : étapes de test : $(cat "$tmp/ar/journal")"
+    echoue "check.sh $args: test steps: $(cat "$tmp/ar/journal")"
   if [[ $args == *--full* ]]; then
-    grep -qE ': all passed \(full\)$' <<<"$sortie_ar" || echoue "check.sh $args : fin sans (complet) : $sortie_ar"
+    grep -qE ': all passed \(full\)$' <<<"$sortie_ar" || echoue "check.sh $args: end without (full): $sortie_ar"
   else
-    grep -qE ': all passed$' <<<"$sortie_ar" || echoue "check.sh $args : fin de sortie : $sortie_ar"
+    grep -qE ': all passed$' <<<"$sortie_ar" || echoue "check.sh $args: end of the output: $sortie_ar"
   fi
 done
-# Entrée du projet sans Playwright ni navigateur, avec un verrou à la racine : la
-# racine s'installe aussi.
+# Project entry without Playwright or browser, with a lock file at the root: the
+# root is installed too.
 touch "$tmp/ar/package-lock.json"
 lancer_ar --host --full
-[[ $code_ar -eq 0 ]] || echoue "entrée du projet avec verrou : code $code_ar : $sortie_ar"
+[[ $code_ar -eq 0 ]] || echoue "project entry with a lock file: code $code_ar: $sortie_ar"
 [[ $(grep -A1 -xF -- '-- project: install' <<<"$sortie_ar" | tail -1) == '-- project: functional' ]] ||
-  echoue "entrée du projet sans Playwright : pas d'installation : $sortie_ar"
+  echoue "project entry without Playwright: no install: $sortie_ar"
 rm "$tmp/ar/package-lock.json"
-# Sans bibliothèque : ni `--lib` ni `--doc`, qui échoueraient.
+# Without a library: neither `--lib` nor `--doc`, which would fail.
 cible_lib='{"kind":["lib"],"crate_types":["lib"],"name":"cli","doctest":true},'
 printf '%s\n' "${meta_complet/"$cible_lib"/}" >"$tmp/ar/meta"
 lancer_ar --host
-[[ $code_ar -eq 0 ]] || echoue "sans bibliothèque : code $code_ar : $sortie_ar"
-grep -qxF 'cargo test --workspace --locked --bins' "$tmp/ar/journal" || echoue "sans bibliothèque : --bins seul attendu : $(cat "$tmp/ar/journal")"
-grep -qE -- '--lib|--doc' "$tmp/ar/journal" && echoue "sans bibliothèque : --lib ou --doc lancé"
-# Bibliothèque cdylib : `--lib` lance ses tests, `--doc` ne tourne pas (pas de doctest).
+[[ $code_ar -eq 0 ]] || echoue "without a library: code $code_ar: $sortie_ar"
+grep -qxF 'cargo test --workspace --locked --bins' "$tmp/ar/journal" || echoue "without a library: --bins alone expected: $(cat "$tmp/ar/journal")"
+grep -qE -- '--lib|--doc' "$tmp/ar/journal" && echoue "without a library: --lib or --doc run"
+# cdylib library: `--lib` runs its tests, `--doc` does not run (no doctest).
 cible_cdylib='{"kind":["cdylib"],"crate_types":["cdylib"],"name":"cli","doctest":false},'
 printf '%s\n' "${meta_complet/"$cible_lib"/"$cible_cdylib"}" >"$tmp/ar/meta"
 lancer_ar --host
-[[ $code_ar -eq 0 ]] || echoue "cdylib : code $code_ar : $sortie_ar"
-grep -qxF 'cargo test --workspace --locked --lib --bins' "$tmp/ar/journal" || echoue "cdylib : --lib attendu : $(cat "$tmp/ar/journal")"
-grep -qF -- '--doc' "$tmp/ar/journal" && echoue "cdylib : --doc lancé"
-grep -qF -- '--test avec_cli' "$tmp/ar/journal" && echoue "test à feature propre nommé par --test"
-# Sans test d'intégration : l'étape échoue, une couche ne tolère pas un dossier vide.
+[[ $code_ar -eq 0 ]] || echoue "cdylib: code $code_ar: $sortie_ar"
+grep -qxF 'cargo test --workspace --locked --lib --bins' "$tmp/ar/journal" || echoue "cdylib: --lib expected: $(cat "$tmp/ar/journal")"
+grep -qF -- '--doc' "$tmp/ar/journal" && echoue "cdylib: --doc run"
+grep -qF -- '--test avec_cli' "$tmp/ar/journal" && echoue "test with its own feature named by --test"
+# Without an integration test: the step fails, a layer does not tolerate an empty folder.
 printf '%s\n' '{"packages":[{"name":"cli","targets":[{"kind":["bin"],"crate_types":["bin"],"name":"cli"},{"kind":["test"],"crate_types":["bin"],"name":"functional_cli"}]}]}' >"$tmp/ar/meta"
 lancer_ar --host
-[[ $code_ar -ne 0 ]] || echoue "sans test d'intégration : l'étape réussit"
-grep -qF "no integration test in tests/" <<<"$sortie_ar" || echoue "sans test d'intégration : message : $sortie_ar"
+[[ $code_ar -ne 0 ]] || echoue "without an integration test: the step succeeds"
+grep -qF "no integration test in tests/" <<<"$sortie_ar" || echoue "without an integration test: message: $sortie_ar"
 printf '%s\n' "$meta_complet" >"$tmp/ar/meta"
 for args in "--clean --full" "--full --clean" "--inconnu" "--host --inconnu" "--clean --host"; do
   # shellcheck disable=SC2086
   lancer_ar $args
-  [[ $code_ar -eq 2 ]] || echoue "check.sh $args : code $code_ar au lieu de 2"
-  [[ -e $tmp/ar/journal ]] && echoue "check.sh $args : un outil a tourné"
-  [[ $sortie_ar == 'usage: scripts/check.sh [--host] [--full] | --clean' ]] || echoue "check.sh $args : usage : $sortie_ar"
+  [[ $code_ar -eq 2 ]] || echoue "check.sh $args: code $code_ar instead of 2"
+  [[ -e $tmp/ar/journal ]] && echoue "check.sh $args: a tool ran"
+  [[ $sortie_ar == 'usage: scripts/check.sh [--host] [--full] | --clean' ]] || echoue "check.sh $args: usage: $sortie_ar"
 done
-# Sous le faux Windows, la copie WSL reçoit `--full` quand il est demandé.
-sortie="$(lancer_fx linux "--host --full")" || echoue "wsl --full : échec : $sortie"
-grep -qE -- 'essai-wsl --full$' "$tmp/fx/appels" || echoue "wsl --full : option non transmise : $(cat "$tmp/fx/appels")"
-sortie="$(lancer_fx linux --host)" || echoue "wsl sans --full : échec : $sortie"
-grep -qE -- 'essai-wsl --full$' "$tmp/fx/appels" && echoue "wsl sans --full : option transmise"
+# Under the fake Windows, the WSL copy receives `--full` when it is requested.
+sortie="$(lancer_fx linux "--host --full")" || echoue "wsl --full: failure: $sortie"
+grep -qE -- 'essai-wsl --full$' "$tmp/fx/appels" || echoue "wsl --full: option not passed: $(cat "$tmp/fx/appels")"
+sortie="$(lancer_fx linux --host)" || echoue "wsl without --full: failure: $sortie"
+grep -qE -- 'essai-wsl --full$' "$tmp/fx/appels" && echoue "wsl without --full: option passed"
 
 # --- couverture: IZANAGI_COVERAGE=1 ---
-# Faux npx : il note ses arguments comme cargo et npm.
+# Fake npx: it notes its arguments like cargo and npm.
 printf '#!/bin/sh\necho "npx $*" >>"%s/journal"\n' "$tmp/ar" >"$tmp/ar/bin/npx"
 chmod +x "$tmp/ar/bin/npx"
-# Sans la variable, aucune mesure, et le résumé n'est pas écrit.
+# Without the variable, no measurement, and the summary is not written.
 export GITHUB_STEP_SUMMARY="$tmp/ar/resume.md"
 lancer_ar --host --full
-[[ $code_ar -eq 0 ]] || echoue "sans couverture : code $code_ar : $sortie_ar"
-grep -qE 'llvm-cov|--coverage|merge-reports' "$tmp/ar/journal" && echoue "sans couverture : une mesure a tourné : $(cat "$tmp/ar/journal")"
-[[ -e $tmp/ar/resume.md ]] && echoue "sans couverture : résumé écrit"
-# Avec la variable : les commandes de mesure, puis un résumé par composant.
+[[ $code_ar -eq 0 ]] || echoue "without coverage: code $code_ar: $sortie_ar"
+grep -qE 'llvm-cov|--coverage|merge-reports' "$tmp/ar/journal" && echoue "without coverage: a measurement ran: $(cat "$tmp/ar/journal")"
+[[ -e $tmp/ar/resume.md ]] && echoue "without coverage: summary written"
+# With the variable: the measurement commands, then one summary per component.
 export IZANAGI_COVERAGE=1
 lancer_ar --host --full
 unset IZANAGI_COVERAGE
-[[ $code_ar -eq 0 ]] || echoue "couverture : code $code_ar : $sortie_ar"
+[[ $code_ar -eq 0 ]] || echoue "coverage: code $code_ar: $sortie_ar"
 attendu='cargo llvm-cov clean --workspace
 cargo llvm-cov --no-report --workspace --locked --lib --bins
 cargo test --workspace --locked --doc
@@ -429,21 +429,21 @@ npm run test:projet
 cargo llvm-cov report
 npx vitest run --merge-reports=node_modules/.izanagi-coverage/blob --coverage --coverage.reporter=text-summary --coverage.reportsDirectory=node_modules/.izanagi-coverage/report'
 [[ $(grep -vE '^(cargo (fmt|clippy|metadata)|npm (ci|run (format:check|lint))|gitleaks)' "$tmp/ar/journal") == "$attendu" ]] ||
-  echoue "couverture : commandes : $(cat "$tmp/ar/journal")"
-[[ -f $tmp/ar/resume.md ]] || echoue "couverture : résumé non écrit dans GITHUB_STEP_SUMMARY"
+  echoue "coverage: commands: $(cat "$tmp/ar/journal")"
+[[ -f $tmp/ar/resume.md ]] || echoue "coverage: summary not written in GITHUB_STEP_SUMMARY"
 for mot in '## Test coverage' '### cli (rust)' '### web (typescript)'; do
-  grep -qxF -- "$mot" "$tmp/ar/resume.md" || echoue "couverture : résumé sans « $mot » : $(cat "$tmp/ar/resume.md")"
+  grep -qxF -- "$mot" "$tmp/ar/resume.md" || echoue "coverage: summary without \"$mot\": $(cat "$tmp/ar/resume.md")"
 done
-grep -qxF '### project' "$tmp/ar/resume.md" && echoue "couverture : l'entrée du projet a un résumé"
+grep -qxF '### project' "$tmp/ar/resume.md" && echoue "coverage: the project entry has a summary"
 unset GITHUB_STEP_SUMMARY
-# Hors des cibles : le résumé le dit au lieu de rester vide.
+# Outside the targets: the summary says so instead of staying empty.
 sed -i 's/^targets=.*/targets="macos"/' "$tmp/ar/scripts/check.sh"
 GITHUB_STEP_SUMMARY="$tmp/ar/resume2.md" IZANAGI_COVERAGE=1 lancer_ar --host --full
-[[ $code_ar -eq 0 ]] || echoue "couverture hors cibles : code $code_ar : $sortie_ar"
-grep -qF 'not a target, nothing measured' "$tmp/ar/resume2.md" || echoue "couverture hors cibles : résumé : $(cat "$tmp/ar/resume2.md" 2>/dev/null)"
+[[ $code_ar -eq 0 ]] || echoue "coverage outside the targets: code $code_ar: $sortie_ar"
+grep -qF 'not a target, nothing measured' "$tmp/ar/resume2.md" || echoue "coverage outside the targets: summary: $(cat "$tmp/ar/resume2.md" 2>/dev/null)"
 sed -i 's/^targets=.*/targets="windows,linux,macos"/' "$tmp/ar/scripts/check.sh"
 
-# --- browser=yes : Playwright sur Ubuntu seulement ---
+# --- browser=yes: Playwright on Ubuntu only ---
 mkdir "$tmp/nv" "$tmp/nv/bin"
 git -C "$tmp/nv" init -q
 for outil in npm npx gitleaks; do
@@ -452,21 +452,21 @@ for outil in npm npx gitleaks; do
 done
 printf '%s\n' 'component=web|web|typescript||unit,functional' 'component=api|api|typescript||unit' \
   'functional_project=tests/functional|npx playwright test' browser=yes systems=linux,windows "${base[@]}" >"$tmp/nvv"
-"$install" "$tmp/nv" "$tmp/nvv" >/dev/null || echoue "browser=yes : install.sh échoue"
-[[ $(kv_get "$tmp/nv/.izanagi/config.env" browser) == yes ]] || echoue "config.env : browser=yes no rendu"
+"$install" "$tmp/nv" "$tmp/nvv" >/dev/null || echoue "browser=yes: install.sh fails"
+[[ $(kv_get "$tmp/nv/.izanagi/config.env" browser) == yes ]] || echoue "config.env: browser=yes not rendered"
 mkdir "$tmp/nv/web" "$tmp/nv/api"
 ci_nv="$tmp/nv/.github/workflows/ci.yml"
 job_check="$(sed -n '/^  check:/,/^  coverage:/p' "$ci_nv")"
 job_couverture="$(sed -n '/^  coverage:/,/^  audit:/p' "$ci_nv")"
 for mot in 'npx playwright install --with-deps chromium' "if: matrix.os == 'ubuntu-latest'" 'working-directory: web' 'working-directory: .' \
   "IZANAGI_BROWSER: \${{ matrix.os == 'ubuntu-latest' && 'yes' || 'no' }}" 'run: bash scripts/check.sh --host --full'; do
-  grep -qF -- "$mot" <<<"$job_check" || echoue "browser=yes : job check sans « $mot »"
+  grep -qF -- "$mot" <<<"$job_check" || echoue "browser=yes: check job without \"$mot\""
 done
-grep -qF 'working-directory: api' <<<"$job_check" && echoue "browser=yes : Playwright pour un composant sans couche functional"
-[[ $(grep -c '^ *npx playwright install' <<<"$job_check") -eq 2 ]] || echoue "browser=yes : deux installations attendues dans le job check"
-grep -qF 'npx playwright install --with-deps chromium' <<<"$job_couverture" || echoue "browser=yes : job couverture sans navigateurs"
-grep -qF 'matrix.os' <<<"$job_couverture" && echoue "browser=yes : job couverture conditionné à la matrice"
-bash -n "$tmp/nv/scripts/check.sh" || echoue "browser=yes : check.sh invalide"
+grep -qF 'working-directory: api' <<<"$job_check" && echoue "browser=yes: Playwright for a component without a functional layer"
+[[ $(grep -c '^ *npx playwright install' <<<"$job_check") -eq 2 ]] || echoue "browser=yes: two installs expected in the check job"
+grep -qF 'npx playwright install --with-deps chromium' <<<"$job_couverture" || echoue "browser=yes: coverage job without browsers"
+grep -qF 'matrix.os' <<<"$job_couverture" && echoue "browser=yes: coverage job conditioned on the matrix"
+bash -n "$tmp/nv/scripts/check.sh" || echoue "browser=yes: check.sh invalid"
 lancer_nv() {
   rm -f "$tmp/nv/journal"
   set +e
@@ -474,198 +474,198 @@ lancer_nv() {
   code_nv=$?
   set -e
 }
-# Sans IZANAGI_BROWSER : les étapes Playwright tournent.
+# Without IZANAGI_BROWSER: the Playwright steps run.
 sed -i 's/^targets=.*/targets="windows,linux,macos"/' "$tmp/nv/scripts/check.sh"
 lancer_nv
-[[ $code_nv -eq 0 ]] || echoue "navigateur : code $code_nv : $sortie_nv"
-grep -qxF 'npm run test:functional' "$tmp/nv/journal" || echoue "navigateur : étape web non lancée : $(cat "$tmp/nv/journal")"
-grep -qxF 'npx playwright test' "$tmp/nv/journal" || echoue "navigateur : entrée du projet non lancée"
-grep -qxF -- '-- project: install' <<<"$sortie_nv" && echoue "entrée du projet : installation sans package-lock.json : $sortie_nv"
-# Avec un verrou à la racine, l'entrée du projet installe ses dépendances avant la commande.
+[[ $code_nv -eq 0 ]] || echoue "browser: code $code_nv: $sortie_nv"
+grep -qxF 'npm run test:functional' "$tmp/nv/journal" || echoue "browser: web step not run: $(cat "$tmp/nv/journal")"
+grep -qxF 'npx playwright test' "$tmp/nv/journal" || echoue "browser: project entry not run"
+grep -qxF -- '-- project: install' <<<"$sortie_nv" && echoue "project entry: install without package-lock.json: $sortie_nv"
+# With a lock file at the root, the project entry installs its dependencies before the command.
 touch "$tmp/nv/package-lock.json"
 lancer_nv
-[[ $code_nv -eq 0 ]] || echoue "entrée du projet avec verrou : code $code_nv : $sortie_nv"
+[[ $code_nv -eq 0 ]] || echoue "project entry with a lock file: code $code_nv: $sortie_nv"
 [[ $(grep -A1 -xF -- '-- project: install' <<<"$sortie_nv" | tail -1) == '-- project: functional' ]] ||
-  echoue "entrée du projet : pas d'installation avant la commande : $sortie_nv"
-[[ $(grep -cxF 'npm ci' "$tmp/nv/journal") -eq 3 ]] || echoue "entrée du projet : npm ci de la racine absent : $(cat "$tmp/nv/journal")"
-# IZANAGI_BROWSER=no : les deux étapes sont sautées et rendent 0.
+  echoue "project entry: no install before the command: $sortie_nv"
+[[ $(grep -cxF 'npm ci' "$tmp/nv/journal") -eq 3 ]] || echoue "project entry: npm ci of the root missing: $(cat "$tmp/nv/journal")"
+# IZANAGI_BROWSER=no: both steps are skipped and return 0.
 export IZANAGI_BROWSER=no
 lancer_nv
 unset IZANAGI_BROWSER
-[[ $code_nv -eq 0 ]] || echoue "browser=no : code $code_nv : $sortie_nv"
-grep -qxF -- '-- web: functional: no browser on this system, skipped' <<<"$sortie_nv" || echoue "browser=no : saut web : $sortie_nv"
-grep -qxF -- '-- project: functional: no browser on this system, skipped' <<<"$sortie_nv" || echoue "browser=no : saut projet : $sortie_nv"
-grep -qxF -- '-- project: install' <<<"$sortie_nv" && echoue "browser=no : la racine s'installe alors que l'étape est sautée : $sortie_nv"
-grep -qE 'test:functional|playwright test' "$tmp/nv/journal" && echoue "browser=no : une étape Playwright a tourné"
-grep -qxF 'npm run test:unit' "$tmp/nv/journal" || echoue "browser=no : l'étape unit doit tourner"
-# Valeur fausse : refus avant écriture.
+[[ $code_nv -eq 0 ]] || echoue "browser=no: code $code_nv: $sortie_nv"
+grep -qxF -- '-- web: functional: no browser on this system, skipped' <<<"$sortie_nv" || echoue "browser=no: web skip: $sortie_nv"
+grep -qxF -- '-- project: functional: no browser on this system, skipped' <<<"$sortie_nv" || echoue "browser=no: project skip: $sortie_nv"
+grep -qxF -- '-- project: install' <<<"$sortie_nv" && echoue "browser=no: the root installs although the step is skipped: $sortie_nv"
+grep -qE 'test:functional|playwright test' "$tmp/nv/journal" && echoue "browser=no: a Playwright step ran"
+grep -qxF 'npm run test:unit' "$tmp/nv/journal" || echoue "browser=no: the unit step must run"
+# Wrong value: refusal before any write.
 mkdir "$tmp/nvx"
 printf '%s\n' 'component=web|web|typescript|' browser=peut-etre "${base[@]}" >"$tmp/nvxv"
 set +e; "$install" "$tmp/nvx" "$tmp/nvxv" >/dev/null 2>"$tmp/err"; code=$?; set -e
-[[ $code -eq 2 ]] || echoue "browser=peut-etre : code $code au lieu de 2"
-grep -qF 'browser "peut-etre" refused: yes or no' "$tmp/err" || echoue "navigateur faux : message : $(cat "$tmp/err")"
-[[ -z $(ls -A "$tmp/nvx") ]] || echoue "navigateur faux : écriture avant le refus"
+[[ $code -eq 2 ]] || echoue "browser=peut-etre: code $code instead of 2"
+grep -qF 'browser "peut-etre" refused: yes or no' "$tmp/err" || echoue "wrong browser: message: $(cat "$tmp/err")"
+[[ -z $(ls -A "$tmp/nvx") ]] || echoue "wrong browser: write before the refusal"
 
-# --- piles TypeScript et Python, dev.sh ---
+# --- TypeScript and Python stacks, dev.sh ---
 mkdir "$tmp/t1"
 printf '%s
 ' 'component=api|api|typescript|npm run dev' 'component=web|web|typescript|npm run dev' project=essai spec=s.md test_location=ici >"$tmp/t1v"
 sortie="$("$install" "$tmp/t1" "$tmp/t1v")"
-[[ $(sed -n '/^  check:/,/^  coverage:/p' "$tmp/t1/.github/workflows/ci.yml" | grep -c 'actions/setup-node') -eq 1 ]] || echoue "setup-node : un seul attendu dans le job check"
-grep -qF 'node-version: lts/*' "$tmp/t1/.github/workflows/ci.yml" || echoue "ci.yml : node-version"
-grep -qF 'cache: npm' "$tmp/t1/.github/workflows/ci.yml" && echoue "ci.yml : cache npm sans cache-dependency-path"
-[[ $(grep -c '^# --- component' "$tmp/t1/scripts/check.sh") -eq 2 ]] || echoue "check.sh : deux sections"
-grep -qF 'npm ci' "$tmp/t1/scripts/check.sh" || echoue "check.sh : npm ci"
-grep -qF 'npm run format:check' "$tmp/t1/scripts/check.sh" || echoue "check.sh : format:check"
+[[ $(sed -n '/^  check:/,/^  coverage:/p' "$tmp/t1/.github/workflows/ci.yml" | grep -c 'actions/setup-node') -eq 1 ]] || echoue "setup-node: a single one expected in the check job"
+grep -qF 'node-version: lts/*' "$tmp/t1/.github/workflows/ci.yml" || echoue "ci.yml: node-version"
+grep -qF 'cache: npm' "$tmp/t1/.github/workflows/ci.yml" && echoue "ci.yml: npm cache without cache-dependency-path"
+[[ $(grep -c '^# --- component' "$tmp/t1/scripts/check.sh") -eq 2 ]] || echoue "check.sh: two sections"
+grep -qF 'npm ci' "$tmp/t1/scripts/check.sh" || echoue "check.sh: npm ci"
+grep -qF 'npm run format:check' "$tmp/t1/scripts/check.sh" || echoue "check.sh: format:check"
 bash -n "$tmp/t1/scripts/check.sh" || echoue "check.sh typescript invalide"
-[[ -x $tmp/t1/scripts/dev.sh ]] || echoue "dev.sh absent ou non exécutable"
-grep -qxF '(cd "api" && npm run dev) &' "$tmp/t1/scripts/dev.sh" || echoue "dev.sh : lancement api"
-grep -qxF '(cd "web" && npm run dev) &' "$tmp/t1/scripts/dev.sh" || echoue "dev.sh : lancement web"
-grep -qF 'trap stop_all EXIT' "$tmp/t1/scripts/dev.sh" || echoue "dev.sh : trap"
+[[ -x $tmp/t1/scripts/dev.sh ]] || echoue "dev.sh missing or not executable"
+grep -qxF '(cd "api" && npm run dev) &' "$tmp/t1/scripts/dev.sh" || echoue "dev.sh: api launch"
+grep -qxF '(cd "web" && npm run dev) &' "$tmp/t1/scripts/dev.sh" || echoue "dev.sh: web launch"
+grep -qF 'trap stop_all EXIT' "$tmp/t1/scripts/dev.sh" || echoue "dev.sh: trap"
 bash -n "$tmp/t1/scripts/dev.sh" || echoue "dev.sh invalide"
-grep -qF 'kill 0' "$tmp/t1/scripts/dev.sh" && echoue "dev.sh : kill 0 subsiste"
-grep -qxF 'pids+=("$!")' "$tmp/t1/scripts/dev.sh" || echoue "dev.sh : PID non noté"
-grep -qF 'taskkill' "$tmp/t1/scripts/dev.sh" || echoue "dev.sh : taskkill absent"
-# Aucun lancement : dev.sh refuse de tourner à vide.
+grep -qF 'kill 0' "$tmp/t1/scripts/dev.sh" && echoue "dev.sh: kill 0 left"
+grep -qxF 'pids+=("$!")' "$tmp/t1/scripts/dev.sh" || echoue "dev.sh: PID not noted"
+grep -qF 'taskkill' "$tmp/t1/scripts/dev.sh" || echoue "dev.sh: taskkill missing"
+# No launch: dev.sh refuses to run empty.
 mkdir "$tmp/t4"
 printf '%s
 ' 'component=a|a|typescript|' 'component=b|b|typescript|' project=essai spec=s.md test_location=ici >"$tmp/t4v"
 "$install" "$tmp/t4" "$tmp/t4v" >/dev/null
 set +e; "$tmp/t4/scripts/dev.sh" 2>"$tmp/err"; code=$?; set -e
-[[ $code -eq 1 ]] || echoue "dev.sh sans lancement : code $code"
-grep -qF 'no component to start' "$tmp/err" || echoue "dev.sh sans lancement : message"
-# review_excluded : union des piles, sans doublon.
+[[ $code -eq 1 ]] || echoue "dev.sh without a launch: code $code"
+grep -qF 'no component to start' "$tmp/err" || echoue "dev.sh without a launch: message"
+# review_excluded: union of the stacks, without duplicates.
 mkdir "$tmp/t5"
 printf '%s
 ' 'component=cli|cli|rust|' 'component=web|web|typescript|' project=essai spec=s.md test_location=ici >"$tmp/t5v"
 "$install" "$tmp/t5" "$tmp/t5v" >/dev/null
-grep -qF '`Cargo.lock`' "$tmp/t5/docs/CODING_STANDARDS.md" || echoue "review_excluded : Cargo.lock"
-[[ $(kv_get "$tmp/t5/.izanagi/config.env" mutation) == yes ]] || echoue "config.env : mutation pour rust et typescript"
-grep -qF '`package-lock.json`' "$tmp/t5/docs/CODING_STANDARDS.md" || echoue "review_excluded : package-lock.json"
-[[ $(grep -o 'docs/plans/' "$tmp/t5/docs/CODING_STANDARDS.md" | wc -l) -eq $(grep -o 'docs/plans/' "$tmp/t1/docs/CODING_STANDARDS.md" | wc -l) ]] || echoue "review_excluded : doublon"
-[[ $(kv_get "$tmp/t1/.izanagi/config.env" manual_test) == scripts/dev.sh ]] || echoue "config.env : test manuel dev.sh"
-grep -qF '`package-lock.json`' "$tmp/t1/docs/CODING_STANDARDS.md" || echoue "CODING_STANDARDS.md : package-lock.json"
+grep -qF '`Cargo.lock`' "$tmp/t5/docs/CODING_STANDARDS.md" || echoue "review_excluded: Cargo.lock"
+[[ $(kv_get "$tmp/t5/.izanagi/config.env" mutation) == yes ]] || echoue "config.env: mutation for rust and typescript"
+grep -qF '`package-lock.json`' "$tmp/t5/docs/CODING_STANDARDS.md" || echoue "review_excluded: package-lock.json"
+[[ $(grep -o 'docs/plans/' "$tmp/t5/docs/CODING_STANDARDS.md" | wc -l) -eq $(grep -o 'docs/plans/' "$tmp/t1/docs/CODING_STANDARDS.md" | wc -l) ]] || echoue "review_excluded: duplicate"
+[[ $(kv_get "$tmp/t1/.izanagi/config.env" manual_test) == scripts/dev.sh ]] || echoue "config.env: dev.sh manual test"
+grep -qF '`package-lock.json`' "$tmp/t1/docs/CODING_STANDARDS.md" || echoue "CODING_STANDARDS.md: package-lock.json"
 
-# Le fichier de valeurs l'emporte sur le test manuel par défaut de dev.sh.
+# The values file wins over dev.sh's default manual test.
 mkdir "$tmp/t2"
 printf '%s
 ' 'component=api|api|typescript|npm run dev' 'component=web|web|typescript|' project=essai spec=s.md test_location=ici 'manual_test=npm start' >"$tmp/t2v"
 "$install" "$tmp/t2" "$tmp/t2v" >/dev/null
-[[ $(kv_get "$tmp/t2/.izanagi/config.env" manual_test) == 'npm start' ]] || echoue "manual_test du fichier de valeurs ignoré"
-grep -qF '"web"' "$tmp/t2/scripts/dev.sh" && echoue "dev.sh lance un composant sans lancement"
+[[ $(kv_get "$tmp/t2/.izanagi/config.env" manual_test) == 'npm start' ]] || echoue "manual_test of the values file ignored"
+grep -qF '"web"' "$tmp/t2/scripts/dev.sh" && echoue "dev.sh starts a component without a launch"
 
 mkdir "$tmp/t3"
 printf '%s
 ' 'component=outil|.|python|' project=essai spec=s.md test_location=ici manual_test=x >"$tmp/t3v"
 "$install" "$tmp/t3" "$tmp/t3v" >/dev/null
-grep -qF 'uv sync --locked' "$tmp/t3/scripts/check.sh" || echoue "check.sh : uv sync"
-grep -qF 'uv run ruff check' "$tmp/t3/scripts/check.sh" || echoue "check.sh : ruff check"
-grep -qF 'astral-sh/setup-uv' "$tmp/t3/.github/workflows/ci.yml" || echoue "ci.yml : setup-uv"
+grep -qF 'uv sync --locked' "$tmp/t3/scripts/check.sh" || echoue "check.sh: uv sync"
+grep -qF 'uv run ruff check' "$tmp/t3/scripts/check.sh" || echoue "check.sh: ruff check"
+grep -qF 'astral-sh/setup-uv' "$tmp/t3/.github/workflows/ci.yml" || echoue "ci.yml: setup-uv"
 bash -n "$tmp/t3/scripts/check.sh" || echoue "check.sh python invalide"
-[[ -e $tmp/t3/scripts/dev.sh ]] && echoue "dev.sh posé avec un seul composant"
+[[ -e $tmp/t3/scripts/dev.sh ]] && echoue "dev.sh set up with a single component"
 
-# Pile sans gabarit : section à écrire, et le script reste exécutable.
+# Stack without a template: section to write, and the script stays executable.
 mkdir "$tmp/m3"
 printf '%s\n' 'component=outil|.|zig|' "${base[@]}" >"$tmp/m3v"
 sortie="$("$install" "$tmp/m3" "$tmp/m3v")"
-grep -qxF 'to write   outil (zig)' <<<"$sortie" || echoue "à écrire : $sortie"
-grep -qxF '    # TO WRITE: outil (zig), format, lint' "$tmp/m3/scripts/check.sh" || echoue "section à écrire"
-grep -qxF '    # TO WRITE: outil (zig), unit layer' "$tmp/m3/scripts/check.sh" || echoue "couche unit à écrire"
-[[ $(kv_get "$tmp/m3/.izanagi/config.env" mutation) == no ]] || echoue "config.env : mutation pour une pile sans gabarit"
+grep -qxF 'to write   outil (zig)' <<<"$sortie" || echoue "to write: $sortie"
+grep -qxF '    # TO WRITE: outil (zig), format, lint' "$tmp/m3/scripts/check.sh" || echoue "section to write"
+grep -qxF '    # TO WRITE: outil (zig), unit layer' "$tmp/m3/scripts/check.sh" || echoue "unit layer to write"
+[[ $(kv_get "$tmp/m3/.izanagi/config.env" mutation) == no ]] || echoue "config.env: mutation for a stack without a template"
 mkdir "$tmp/mx"
 printf '%s\n' 'component=cli|cli|rust|' 'component=outil|outil|zig|' "${base[@]}" >"$tmp/mxv"
 "$install" "$tmp/mx" "$tmp/mxv" >/dev/null
-[[ $(kv_get "$tmp/mx/.izanagi/config.env" mutation) == no ]] || echoue "config.env : mutation avec une pile sans gabarit parmi d'autres"
+[[ $(kv_get "$tmp/mx/.izanagi/config.env" mutation) == no ]] || echoue "config.env: mutation with a stack without a template among others"
 sed -i 's/^.*# TO WRITE.*$/    true/' "$tmp/m3/scripts/check.sh"
-(cd "$tmp/m3" && scripts/check.sh --host >/dev/null) || echoue "check.sh --host avec true"
+(cd "$tmp/m3" && scripts/check.sh --host >/dev/null) || echoue "check.sh --host with true"
 sed -i 's/^    true$/    false/' "$tmp/m3/scripts/check.sh"
-if (cd "$tmp/m3" && scripts/check.sh --host >/dev/null 2>&1); then echoue "check.sh --host avec false réussit"; fi
+if (cd "$tmp/m3" && scripts/check.sh --host >/dev/null 2>&1); then echoue "check.sh --host with false succeeds"; fi
 set +e; (cd "$tmp/m3" && scripts/check.sh --inconnu >/dev/null 2>&1); code=$?; set -e
-[[ $code -eq 2 ]] || echoue "option inconnue : code $code"
+[[ $code -eq 2 ]] || echoue "unknown option: code $code"
 
-# Chemin avec espace.
+# Path with a space.
 mkdir -p "$tmp/m4/apps/mon front"
 printf '%s\n' 'component=web|apps/mon front|zig|' "${base[@]}" >"$tmp/m4v"
 "$install" "$tmp/m4" "$tmp/m4v" >/dev/null
 sed -i "s|^.*# TO WRITE.*\$|    pwd > \"$tmp/m4/vu\"|" "$tmp/m4/scripts/check.sh"
-(cd "$tmp/m4" && scripts/check.sh --host >/dev/null) || echoue "chemin avec espace : échec"
-[[ $(cat "$tmp/m4/vu") == */apps/mon\ front ]] || echoue "chemin avec espace : $(cat "$tmp/m4/vu")"
+(cd "$tmp/m4" && scripts/check.sh --host >/dev/null) || echoue "path with a space: failure"
+[[ $(cat "$tmp/m4/vu") == */apps/mon\ front ]] || echoue "path with a space: $(cat "$tmp/m4/vu")"
 
-# Refus avant écriture : nom de composant invalide, système inconnu.
+# Refusal before writing: invalid component name, unknown system.
 for ligne in 'component=Web|.|rust|' 'systems=linux,bsd' 'component=a|a"b|rust|' 'component=a|a$b|rust|' 'component=a|a`b|rust|' 'component=a|a\b|rust|'; do
   mkdir "$tmp/m5"
   printf '%s\n' "$ligne" "${base[@]}" >"$tmp/m5v"
   [[ $ligne == systems=* ]] && printf '%s\n' 'component=cli|.|rust|' "$ligne" "${base[@]}" >"$tmp/m5v"
-  if "$install" "$tmp/m5" "$tmp/m5v" 2>"$tmp/err"; then echoue "$ligne accepté"; fi
-  grep -q 'refused' "$tmp/err" || echoue "$ligne : message sans refus"
-  [[ -z $(ls -A "$tmp/m5") ]] || echoue "$ligne : écriture malgré le refus"
+  if "$install" "$tmp/m5" "$tmp/m5v" 2>"$tmp/err"; then echoue "$ligne accepted"; fi
+  grep -q 'refused' "$tmp/err" || echoue "$ligne: message without a refusal"
+  [[ -z $(ls -A "$tmp/m5") ]] || echoue "$ligne: write despite the refusal"
   rm -rf "$tmp/m5"
 done
 
-# Ni composant ni pile : pas de check.sh ni de CI.
+# Neither component nor stack: no check.sh and no CI.
 mkdir "$tmp/m6"
 printf '%s\n' "${base[@]}" >"$tmp/m6v"
 sortie="$("$install" "$tmp/m6" "$tmp/m6v")"
-grep -qxF 'components: none' <<<"$sortie" || echoue "sans composant : $sortie"
-[[ -e $tmp/m6/scripts/check.sh || -e $tmp/m6/.github/workflows/ci.yml ]] && echoue "check.sh ou ci.yml posé sans composant"
+grep -qxF 'components: none' <<<"$sortie" || echoue "without a component: $sortie"
+[[ -e $tmp/m6/scripts/check.sh || -e $tmp/m6/.github/workflows/ci.yml ]] && echoue "check.sh or ci.yml set up without a component"
 
-# Branche avec `,` et `#`, permis par git : la CI la garde en une seule entrée.
+# Branch with `,` and `#`, allowed by git: the CI keeps it as a single entry.
 mkdir "$tmp/b"
 printf 'pile=rust\nproject=essai\nbranch=feat/x,y#z\nspec=s.md\ntest_location=ici\n' >"$tmp/y"
 "$install" "$tmp/b" "$tmp/y" >/dev/null
-grep -qxF '    branches: ["feat/x,y#z"]' "$tmp/b/.github/workflows/ci.yml" || echoue "ci.yml : branche non citée"
+grep -qxF '    branches: ["feat/x,y#z"]' "$tmp/b/.github/workflows/ci.yml" || echoue "ci.yml: branch not quoted"
 
-# Branche avec `"` ou `\` : refusée avant toute écriture.
+# Branch with `"` or `\`: refused before any write.
 for branche in 'a"b' 'a\b'; do
   mkdir "$tmp/c"
   printf 'pile=rust\nproject=essai\nbranch=%s\nspec=s.md\ntest_location=ici\n' "$branche" >"$tmp/z"
-  if "$install" "$tmp/c" "$tmp/z" 2>"$tmp/err"; then echoue "branche $branche acceptée"; fi
-  grep -q 'refused' "$tmp/err" || echoue "branche $branche : message sans refus"
-  [[ -z $(ls -A "$tmp/c") ]] || echoue "branche $branche : écriture malgré le refus"
+  if "$install" "$tmp/c" "$tmp/z" 2>"$tmp/err"; then echoue "branch $branche accepted"; fi
+  grep -q 'refused' "$tmp/err" || echoue "branch $branche: message without a refusal"
+  [[ -z $(ls -A "$tmp/c") ]] || echoue "branch $branche: write despite the refusal"
   rm -rf "$tmp/c"
 done
 
 mkdir "$tmp/q"
 printf 'pile=rust\nproject=essai\n' >"$tmp/w"
-if "$install" "$tmp/q" "$tmp/w" 2>"$tmp/err"; then echoue "valeur manquante acceptée"; fi
-grep -q 'spec' "$tmp/err" || echoue "message sans la clé manquante"
-[[ -z $(ls -A "$tmp/q") ]] || echoue "écriture malgré une valeur manquante"
+if "$install" "$tmp/q" "$tmp/w" 2>"$tmp/err"; then echoue "missing value accepted"; fi
+grep -q 'spec' "$tmp/err" || echoue "message without the missing key"
+[[ -z $(ls -A "$tmp/q") ]] || echoue "write despite a missing value"
 
 # --- harness.md ---
-grep -qxF -- '- component: cli | . | rust | cargo run' "$tmp/m1/docs/agents/harness.md" || echoue "harness.md : ligne composant"
-grep -qxF -- '- **Target systems**: linux,windows.' "$tmp/m1/docs/agents/harness.md" || echoue "harness.md : systèmes"
-grep -qF '| cli | `.` | rust | `cargo run` |' "$tmp/m1/docs/agents/harness.md" || echoue "harness.md : tableau"
-grep -q '{{' "$tmp/m1/docs/agents/harness.md" && echoue "harness.md garde un {{"
-[[ -f $tmp/m6/docs/agents/harness.md ]] || echoue "harness.md absent sans composant"
-grep -q '^- component:' "$tmp/m6/docs/agents/harness.md" && echoue "harness.md : ligne composant sans composant"
-grep -qF 'No component yet' "$tmp/m6/docs/agents/harness.md" || echoue "harness.md : note de tableau vide"
-grep -qxF -- '- component: a | a | typescript |' "$tmp/t4/docs/agents/harness.md" || echoue "harness.md : espace final sans lancement"
+grep -qxF -- '- component: cli | . | rust | cargo run' "$tmp/m1/docs/agents/harness.md" || echoue "harness.md: component line"
+grep -qxF -- '- **Target systems**: linux,windows.' "$tmp/m1/docs/agents/harness.md" || echoue "harness.md: systems"
+grep -qF '| cli | `.` | rust | `cargo run` |' "$tmp/m1/docs/agents/harness.md" || echoue "harness.md: table"
+grep -q '{{' "$tmp/m1/docs/agents/harness.md" && echoue "harness.md keeps a {{"
+[[ -f $tmp/m6/docs/agents/harness.md ]] || echoue "harness.md missing without a component"
+grep -q '^- component:' "$tmp/m6/docs/agents/harness.md" && echoue "harness.md: component line without a component"
+grep -qF 'No component yet' "$tmp/m6/docs/agents/harness.md" || echoue "harness.md: note of the empty table"
+grep -qxF -- '- component: a | a | typescript |' "$tmp/t4/docs/agents/harness.md" || echoue "harness.md: trailing space without a launch"
 
-# --- couches de test ---
-# Sans cinquième champ, un composant n'a que la couche unit.
-grep -qF 'Couches de test** :' "$tmp/m1/docs/agents/harness.md" && echoue "harness.md garde la ligne Couches de test"
+# --- test layers ---
+# Without a fifth field, a component only has the unit layer.
+grep -qF 'Couches de test** :' "$tmp/m1/docs/agents/harness.md" && echoue "harness.md keeps the Couches de test line"
 grep -qxF -- '- layer: cli | unit | src | cargo test --workspace --locked --lib --bins, then --doc' "$tmp/m1/docs/agents/harness.md" ||
-  echoue "harness.md : couche unit par défaut"
-grep -q -- '- layer: cli | integration' "$tmp/m1/docs/agents/harness.md" && echoue "harness.md : couche integration non déclarée"
-grep -qF 'echo "-- cli: unit"' "$tmp/m1/scripts/check.sh" || echoue "check.sh : étape unit par défaut"
-grep -qE -- '-- [a-z]+ : tests"' "$tmp/m1/scripts/check.sh" && echoue "check.sh garde l'étape tests"
-grep -qE -- '-- cli: (integration|functional)' "$tmp/m1/scripts/check.sh" && echoue "check.sh : couche non déclarée rendue"
-grep -qF 'verify_cli_functional' "$tmp/m1/scripts/check.sh" && echoue "check.sh : fonction functional sans la couche"
+  echoue "harness.md: default unit layer"
+grep -q -- '- layer: cli | integration' "$tmp/m1/docs/agents/harness.md" && echoue "harness.md: undeclared integration layer"
+grep -qF 'echo "-- cli: unit"' "$tmp/m1/scripts/check.sh" || echoue "check.sh: default unit step"
+grep -qE -- '-- [a-z]+ : tests"' "$tmp/m1/scripts/check.sh" && echoue "check.sh keeps the tests step"
+grep -qE -- '-- cli: (integration|functional)' "$tmp/m1/scripts/check.sh" && echoue "check.sh: undeclared layer rendered"
+grep -qF 'verify_cli_functional' "$tmp/m1/scripts/check.sh" && echoue "check.sh: functional function without the layer"
 [[ $(sed -n '/^verify_all_full() {/,/^}/p' "$tmp/m1/scripts/check.sh") == $'verify_all_full() {\n  :\n}' ]] ||
-  echoue "check.sh : verify_all_full non vide sans couche functional"
-grep -q '^couches=' "$racine/templates/core/defaults.env" && echoue "defaults.env garde la clé couches"
+  echoue "check.sh: verify_all_full not empty without a functional layer"
+grep -q '^couches=' "$racine/templates/core/defaults.env" && echoue "defaults.env keeps the couches key"
 
-# Un composant de chaque pile avec les trois couches, un composant unit
-# seul, et l'entrée functional du projet.
+# One component of each stack with the three layers, a unit-only component,
+# and the project's functional entry.
 mkdir "$tmp/co"
 trois=unit,integration,functional
 printf '%s\n' "component=cli|cli|rust||$trois" "component=web|web|typescript|npm run dev|$trois" \
   "component=ml|ml|python||$trois" "component=outil|outil|zig||$trois" 'component=noyau|noyau|rust||unit' \
   'functional_project=tests/functional|npx playwright test' "${base[@]}" >"$tmp/cov"
-"$install" "$tmp/co" "$tmp/cov" >/dev/null || echoue "trois couches : install.sh échoue"
+"$install" "$tmp/co" "$tmp/cov" >/dev/null || echoue "three layers: install.sh fails"
 check_co="$tmp/co/scripts/check.sh"
-bash -n "$check_co" || echoue "trois couches : check.sh invalide"
-# fonction <nom> : le corps rendu d'une fonction de check.sh.
+bash -n "$check_co" || echoue "three layers: check.sh invalid"
+# fonction <name>: the rendered body of a check.sh function.
 fonction() { sed -n "/^$1() {/,/^}/p" "$check_co"; }
 for ligne in \
   'verify_cli|echo "-- cli: unit"' \
@@ -690,15 +690,15 @@ for ligne in \
   'verify_noyau|echo "-- noyau: unit"' \
   'verify_project_functional|echo "-- project: functional"' \
   'verify_project_functional|npx playwright test'; do
-  fonction "${ligne%%|*}" | grep -qF -- "${ligne#*|}" || echoue "trois couches : ${ligne%%|*} sans « ${ligne#*|} »"
+  fonction "${ligne%%|*}" | grep -qF -- "${ligne#*|}" || echoue "three layers: ${ligne%%|*} without \"${ligne#*|}\""
 done
-fonction verify_cli | grep -qF -- '--features functional' && echoue "trois couches : verify_cli lance la couche functional"
-fonction verify_noyau | grep -qF 'integration' && echoue "unit seul : étape integration rendue"
-grep -qF 'verify_noyau_functional' "$check_co" && echoue "unit seul : fonction functional rendue"
+fonction verify_cli | grep -qF -- '--features functional' && echoue "three layers: verify_cli runs the functional layer"
+fonction verify_noyau | grep -qF 'integration' && echoue "unit only: integration step rendered"
+grep -qF 'verify_noyau_functional' "$check_co" && echoue "unit only: functional function rendered"
 [[ $(fonction verify_all_full) == $'verify_all_full() {\n  verify_cli_functional\n  verify_web_functional\n  verify_ml_functional\n  verify_outil_functional\n  verify_project_functional\n}' ]] ||
-  echoue "trois couches : verify_all_full : $(fonction verify_all_full)"
-[[ $(grep -c '# --- component ' "$check_co") -eq 5 ]] || echoue "trois couches : un marqueur de composant par composant"
-# Couverture des piles Python et sans gabarit, et pas de garde de navigateur sans browser=yes.
+  echoue "three layers: verify_all_full: $(fonction verify_all_full)"
+[[ $(grep -c '# --- component ' "$check_co") -eq 5 ]] || echoue "three layers: one component marker per component"
+# Coverage of the Python stack and of a stack without a template, and no browser guard without browser=yes.
 for ligne in \
   'verify_ml|uv run --with pytest-cov==7.1.0 pytest tests/unit --cov --cov-append --cov-report=' \
   'verify_ml|uv run --with pytest-cov==7.1.0 pytest tests/integration --cov --cov-append --cov-report=' \
@@ -710,15 +710,15 @@ for ligne in \
   'summarize_coverage|component_coverage cli rust "cli" cargo llvm-cov report' \
   'summarize_coverage|component_coverage ml python "ml" uv run --with pytest-cov==7.1.0 coverage report' \
   'summarize_coverage|component_coverage outil zig "outil" echo "no coverage measurement for zig"'; do
-  fonction "${ligne%%|*}" | grep -qF -- "${ligne#*|}" || echoue "couverture : ${ligne%%|*} sans « ${ligne#*|} »"
+  fonction "${ligne%%|*}" | grep -qF -- "${ligne#*|}" || echoue "coverage: ${ligne%%|*} without \"${ligne#*|}\""
 done
-fonction verify_web_functional | grep -qF -- '--coverage' && echoue "couverture : l'étape functional TypeScript mesure (Playwright possible)"
-grep -qF '${IZANAGI_BROWSER' "$check_co" && echoue "sans browser=yes : garde de navigateur rendue"
-grep -qE -- '-- [a-z]+ : tests"' "$check_co" && echoue "trois couches : étape tests restante"
+fonction verify_web_functional | grep -qF -- '--coverage' && echoue "coverage: the TypeScript functional step measures (Playwright possible)"
+grep -qF '${IZANAGI_BROWSER' "$check_co" && echoue "without browser=yes: browser guard rendered"
+grep -qE -- '-- [a-z]+ : tests"' "$check_co" && echoue "three layers: tests step left"
 harness_co="$tmp/co/docs/agents/harness.md"
-grep -qxF '## Test layers' "$harness_co" || echoue "harness.md : section Couches de test"
-grep -qxF '| Component | Layer | Folder | Command |' "$harness_co" || echoue "harness.md : tableau des couches"
-grep -qxF '| noyau | integration | not applicable | not applicable |' "$harness_co" || echoue "harness.md : couche not applicable"
+grep -qxF '## Test layers' "$harness_co" || echoue "harness.md: Test layers section"
+grep -qxF '| Component | Layer | Folder | Command |' "$harness_co" || echoue "harness.md: layers table"
+grep -qxF '| noyau | integration | not applicable | not applicable |' "$harness_co" || echoue "harness.md: layer not applicable"
 for ligne in \
   '- layer: cli | unit | cli/src | cargo test --workspace --locked --lib --bins, then --doc' \
   "- layer: cli | integration | cli/tests | cargo test --workspace --locked --test <name>, for each test outside functional_*" \
@@ -732,56 +732,56 @@ for ligne in \
   '- layer: outil | unit | to define | to define' \
   '- layer: noyau | unit | noyau/src | cargo test --workspace --locked --lib --bins, then --doc' \
   '- layer: project | functional | tests/functional | npx playwright test'; do
-  grep -qxF -- "$ligne" "$harness_co" || echoue "harness.md : ligne « $ligne » absente"
+  grep -qxF -- "$ligne" "$harness_co" || echoue "harness.md: line \"$ligne\" missing"
 done
-[[ $(grep -c '^- layer: ' "$harness_co") -eq 14 ]] || echoue "harness.md : 14 lignes de couche attendues"
-grep -q '^- layer: noyau | integration' "$harness_co" && echoue "harness.md : couche non déclarée listée"
-# Le contrat garde ses lignes de composant.
-grep -qxF -- '- component: web | web | typescript | npm run dev' "$harness_co" || echoue "harness.md : ligne composant avec couches"
+[[ $(grep -c '^- layer: ' "$harness_co") -eq 14 ]] || echoue "harness.md: 14 layer lines expected"
+grep -q '^- layer: noyau | integration' "$harness_co" && echoue "harness.md: undeclared layer listed"
+# The contract keeps its component lines.
+grep -qxF -- '- component: web | web | typescript | npm run dev' "$harness_co" || echoue "harness.md: component line with layers"
 
-# Couche inconnue : refus avant toute écriture, code 1.
+# Unknown layer: refusal before any write, code 1.
 mkdir "$tmp/ci"
 printf '%s\n' 'component=cli|.|rust||unit,e2e' "${base[@]}" >"$tmp/civ"
 set +e; "$install" "$tmp/ci" "$tmp/civ" >/dev/null 2>"$tmp/err"; code=$?; set -e
-[[ $code -eq 1 ]] || echoue "couche inconnue : code $code au lieu de 1"
-grep -qxF 'install.sh: layer "e2e" of component cli refused' "$tmp/err" || echoue "couche inconnue : message : $(cat "$tmp/err")"
-[[ -z $(ls -A "$tmp/ci") ]] || echoue "couche inconnue : écriture malgré le refus"
+[[ $code -eq 1 ]] || echoue "unknown layer: code $code instead of 1"
+grep -qxF 'install.sh: layer "e2e" of component cli refused' "$tmp/err" || echoue "unknown layer: message: $(cat "$tmp/err")"
+[[ -z $(ls -A "$tmp/ci") ]] || echoue "unknown layer: write despite the refusal"
 
-# Pile réservée, même avec une ligne `component=` : refus avant toute écriture.
+# Reserved stack, even with a `component=` line: refusal before any write.
 for p in core code vault multi ../rust; do
   rm -rf "$tmp/pr" && mkdir "$tmp/pr"
   printf '%s\n' "pile=$p" 'component=app|.|rust|' "${base[@]}" >"$tmp/prv"
   set +e; "$install" "$tmp/pr" "$tmp/prv" >/dev/null 2>"$tmp/err"; code=$?; set -e
-  [[ $code -eq 2 ]] || echoue "pile $p : code $code au lieu de 2"
-  grep -qxF "install.sh: stack \"$p\" refused" "$tmp/err" || echoue "pile $p : message : $(cat "$tmp/err")"
-  [[ -z $(ls -A "$tmp/pr") ]] || echoue "pile $p : écriture malgré le refus"
+  [[ $code -eq 2 ]] || echoue "stack $p: code $code instead of 2"
+  grep -qxF "install.sh: stack \"$p\" refused" "$tmp/err" || echoue "stack $p: message: $(cat "$tmp/err")"
+  [[ -z $(ls -A "$tmp/pr") ]] || echoue "stack $p: write despite the refusal"
 done
 
-# Une valeur vide garde sa ligne `clé=` : la ligne suivante ne s'y colle pas.
+# An empty value keeps its `key=` line: the next line does not stick to it.
 mkdir "$tmp/cle-vide"
 printf 'pile=rust\nproject=Essai\nspec=s.md\ntest_location=ici\n' >"$tmp/cle-vide-v"
 "$install" "$tmp/cle-vide" "$tmp/cle-vide-v" >/dev/null
-grep -qxF 'sensitive_paths=' "$tmp/cle-vide/.izanagi/config.env" || echoue "valeur vide : la ligne sensitive_paths= manque ou porte une valeur"
-[[ $(grep -A1 '^sensitive_paths=' "$tmp/cle-vide/.izanagi/config.env" | tail -1) == version_file=* ]] || echoue "valeur vide : la ligne suivante est collée ou perdue"
+grep -qxF 'sensitive_paths=' "$tmp/cle-vide/.izanagi/config.env" || echoue "empty value: the sensitive_paths= line is missing or carries a value"
+[[ $(grep -A1 '^sensitive_paths=' "$tmp/cle-vide/.izanagi/config.env" | tail -1) == version_file=* ]] || echoue "empty value: the next line is stuck or lost"
 printf 'sensitive_paths=db/*, src/auth/*\n' >>"$tmp/cle-vide-v"
 mkdir "$tmp/cle-pleine"
 "$install" "$tmp/cle-pleine" "$tmp/cle-vide-v" >/dev/null
-grep -qxF 'sensitive_paths=db/*, src/auth/*' "$tmp/cle-pleine/.izanagi/config.env" || echoue "sensitive_paths donné n'est pas rendu"
+grep -qxF 'sensitive_paths=db/*, src/auth/*' "$tmp/cle-pleine/.izanagi/config.env" || echoue "given sensitive_paths is not rendered"
 
-# Ancienne commande `to define` (la migration 0.7.0 l'écrit quand check.sh n'avait
-# pas d'étape `tests`) : ignorée, check.sh ne la lance pas comme une commande.
+# Old `to define` command (the 0.7.0 migration writes it when check.sh had no
+# `tests` step): ignored, check.sh does not run it as a command.
 mkdir "$tmp/ap"
 printf '%s\n' 'component=app|.|python||unit|to define' "${base[@]}" >"$tmp/apv"
 "$install" "$tmp/ap" "$tmp/apv" >/dev/null
-grep -qF 'to define' "$tmp/ap/scripts/check.sh" && echoue "ancienne « to define » rendue dans check.sh : $(grep -nF 'to define' "$tmp/ap/scripts/check.sh")"
-grep -qF 'uv run pytest tests/unit' "$tmp/ap/scripts/check.sh" || echoue "ancienne « to define » : commande du gabarit absente"
+grep -qF 'to define' "$tmp/ap/scripts/check.sh" && echoue "old \"to define\" rendered in check.sh: $(grep -nF 'to define' "$tmp/ap/scripts/check.sh")"
+grep -qF 'uv run pytest tests/unit' "$tmp/ap/scripts/check.sh" || echoue "old \"to define\": template command missing"
 
-# --- release-notes.sh : la section d'une version dans CHANGELOG.md ---
+# --- release-notes.sh: the section of a version in CHANGELOG.md ---
 mkdir "$tmp/nd"
 "$install" "$tmp/nd" "$tmp/v" >/dev/null
-[[ -x $tmp/nd/scripts/release-notes.sh ]] || echoue "release-notes.sh absent ou non exécutable"
+[[ -x $tmp/nd/scripts/release-notes.sh ]] || echoue "release-notes.sh missing or not executable"
 bash -n "$tmp/nd/scripts/release-notes.sh" || echoue "release-notes.sh invalide"
-grep -qF '{{' "$tmp/nd/scripts/release-notes.sh" && echoue "release-notes.sh garde un {{"
+grep -qF '{{' "$tmp/nd/scripts/release-notes.sh" && echoue "release-notes.sh keeps a {{"
 cat >"$tmp/nd/CHANGELOG.md" <<'FIN'
 # Journal des modifications
 
@@ -814,114 +814,114 @@ lancer_nd() {
   set -e
 }
 lancer_nd 0.2.0
-[[ $code_nd -eq 0 ]] || echoue "release-notes 0.2.0 : code $code_nd"
+[[ $code_nd -eq 0 ]] || echoue "release-notes 0.2.0: code $code_nd"
 attendu_nd=$'### Ajouté\n\n- Le deuxième ajout.\n\n### Corrigé\n\n- Une correction.'
-[[ $sortie_nd == "$attendu_nd" ]] || echoue "release-notes 0.2.0 : sortie : $sortie_nd"
+[[ $sortie_nd == "$attendu_nd" ]] || echoue "release-notes 0.2.0: output: $sortie_nd"
 lancer_nd 0.1.0
-[[ $code_nd -eq 0 ]] || echoue "release-notes 0.1.0 : code $code_nd"
-[[ $sortie_nd == $'### Ajouté\n\n- Le premier ajout.' ]] || echoue "release-notes 0.1.0 : sortie : $sortie_nd"
+[[ $code_nd -eq 0 ]] || echoue "release-notes 0.1.0: code $code_nd"
+[[ $sortie_nd == $'### Ajouté\n\n- Le premier ajout.' ]] || echoue "release-notes 0.1.0: output: $sortie_nd"
 for arg_nd in "Non publié" 1.2 v0.2.0 0.2.0.1 ""; do
   lancer_nd "$arg_nd"
-  [[ $code_nd -eq 2 ]] || echoue "release-notes « $arg_nd » : code $code_nd au lieu de 2"
-  [[ $(cat "$tmp/nd-err") == 'usage: scripts/release-notes.sh <X.Y.Z>' ]] || echoue "release-notes « $arg_nd » : usage : $(cat "$tmp/nd-err")"
+  [[ $code_nd -eq 2 ]] || echoue "release-notes \"$arg_nd\": code $code_nd instead of 2"
+  [[ $(cat "$tmp/nd-err") == 'usage: scripts/release-notes.sh <X.Y.Z>' ]] || echoue "release-notes \"$arg_nd\": usage: $(cat "$tmp/nd-err")"
 done
 lancer_nd
-[[ $code_nd -eq 2 ]] || echoue "release-notes sans argument : code $code_nd au lieu de 2"
+[[ $code_nd -eq 2 ]] || echoue "release-notes without an argument: code $code_nd instead of 2"
 lancer_nd 0.3.0
-[[ $code_nd -eq 1 ]] || echoue "release-notes 0.3.0 : code $code_nd au lieu de 1"
-[[ $(cat "$tmp/nd-err") == "release-notes.sh: CHANGELOG.md has no section [0.3.0]" ]] || echoue "release-notes 0.3.0 : message : $(cat "$tmp/nd-err")"
-# Une section vide compte comme absente.
+[[ $code_nd -eq 1 ]] || echoue "release-notes 0.3.0: code $code_nd instead of 1"
+[[ $(cat "$tmp/nd-err") == "release-notes.sh: CHANGELOG.md has no section [0.3.0]" ]] || echoue "release-notes 0.3.0: message: $(cat "$tmp/nd-err")"
+# An empty section counts as missing.
 printf '## [0.4.0] - 2026-12-01\n\n## [0.3.0] - 2026-11-25\n\n- x\n' >"$tmp/nd/CHANGELOG.md"
 lancer_nd 0.4.0
-[[ $code_nd -eq 1 ]] || echoue "release-notes section vide : code $code_nd au lieu de 1"
-# Fichier en CRLF : la sortie ne garde aucun retour chariot.
+[[ $code_nd -eq 1 ]] || echoue "release-notes empty section: code $code_nd instead of 1"
+# CRLF file: the output keeps no carriage return.
 printf '## [0.2.0] - 2026-11-20\r\n\r\n- Un ajout.\r\n\r\n## [0.1.0] - 2026-11-01\r\n\r\n- Un autre.\r\n' >"$tmp/nd/CHANGELOG.md"
 lancer_nd 0.2.0
-[[ $code_nd -eq 0 && $sortie_nd == '- Un ajout.' ]] || echoue "release-notes CRLF : code $code_nd, sortie : $sortie_nd"
+[[ $code_nd -eq 0 && $sortie_nd == '- Un ajout.' ]] || echoue "release-notes CRLF: code $code_nd, output: $sortie_nd"
 rm "$tmp/nd/CHANGELOG.md"
 lancer_nd 0.2.0
-[[ $code_nd -eq 1 ]] || echoue "release-notes sans CHANGELOG.md : code $code_nd au lieu de 1"
-[[ $(cat "$tmp/nd-err") == 'release-notes.sh: CHANGELOG.md missing' ]] || echoue "release-notes sans CHANGELOG.md : message : $(cat "$tmp/nd-err")"
+[[ $code_nd -eq 1 ]] || echoue "release-notes without CHANGELOG.md: code $code_nd instead of 1"
+[[ $(cat "$tmp/nd-err") == 'release-notes.sh: CHANGELOG.md missing' ]] || echoue "release-notes without CHANGELOG.md: message: $(cat "$tmp/nd-err")"
 
-# --- release.yml : le deliverable du type d'application ---
-# controle_release <fichier> : `permissions: {}` en tête, une ligne `permissions:` par
-# job, chaque action épinglée par SHA, aucun `${{` dans un `run:` (en ligne ou en bloc).
+# --- release.yml: the deliverable of the application type ---
+# controle_release <file>: `permissions: {}` at the top, one `permissions:` line per
+# job, each action pinned by SHA, no `${{` in a `run:` (inline or in a block).
 controle_release() {
   local f="$1" ecarts
-  [[ -f $f ]] || echoue "$f absent"
-  grep -qx 'permissions: {}' "$f" || echoue "$f : pas de « permissions: {} » en tête"
+  [[ -f $f ]] || echoue "$f missing"
+  grep -qx 'permissions: {}' "$f" || echoue "$f: no \"permissions: {}\" at the top"
   ecarts="$(awk '
     /^jobs:$/ { dans = 1; next }
     dans && /^  [a-z][a-z0-9_-]*:$/ { if (job != "" && !perm) print "job " job " sans permissions"; job = $1; perm = 0 }
     dans && /^    permissions:/ { perm = 1 }
     END { if (job != "" && !perm) print "job " job " sans permissions" }' "$f")"
-  [[ -z $ecarts ]] || echoue "$f : $ecarts"
+  [[ -z $ecarts ]] || echoue "$f: $ecarts"
   ecarts="$(grep -hE '^[[:space:]]*-?[[:space:]]*uses:' "$f" | grep -vE '@[0-9a-f]{40} # ' || true)"
-  [[ -z $ecarts ]] || echoue "$f : actions non épinglées : $ecarts"
+  [[ -z $ecarts ]] || echoue "$f: unpinned actions: $ecarts"
   ecarts="$(awk '
     bloc && match($0, /^ */) && RLENGTH <= retrait && $0 !~ /^ *$/ { bloc = 0 }
     bloc && /\$\{\{/ { print }
     /^ *(- )?run: *\|/ { bloc = 1; match($0, /^ */); retrait = RLENGTH; next }
     /^ *(- )?run: / && /\$\{\{/ { print }' "$f")"
-  [[ -z $ecarts ]] || echoue "$f : expression dans un run: : $ecarts"
+  [[ -z $ecarts ]] || echoue "$f: expression in a run:: $ecarts"
 }
-# job_release <fichier> <job> : les lignes du job, jusqu'au job suivant.
+# job_release <file> <job>: the job's lines, up to the next job.
 job_release() { sed -n "/^  $2:\$/,/^  [a-z][a-z0-9_-]*:\$/p" "$1"; }
-# jobs_release <fichier> : les noms des jobs, un par ligne.
+# jobs_release <file>: the names of the jobs, one per line.
 jobs_release() { sed -n '/^jobs:$/,$p' "$1" | sed -n 's/^  \([a-z][a-z0-9_-]*\):$/\1/p'; }
 
-# Projet posé au début, sans type : verifier et release seulement.
+# Project set up at the start, without a type: verify and release only.
 controle_release "$tmp/p/.github/workflows/release.yml"
 [[ $(jobs_release "$tmp/p/.github/workflows/release.yml") == $'verify\nrelease' ]] ||
-  echoue "release.yml sans type : jobs : $(jobs_release "$tmp/p/.github/workflows/release.yml")"
-grep -qE '\{\{[a-z_]+\}\}' "$tmp/p/.github/workflows/release.yml" && echoue "release.yml garde un {{clé}}"
+  echoue "release.yml without a type: jobs: $(jobs_release "$tmp/p/.github/workflows/release.yml")"
+grep -qE '\{\{[a-z_]+\}\}' "$tmp/p/.github/workflows/release.yml" && echoue "release.yml keeps a {{key}}"
 
-# cli Rust sur linux et windows : une archive par système, rien sur un registre.
+# Rust cli on linux and windows: one archive per system, nothing on a registry.
 mkdir "$tmp/rl1"
 printf '%s\n' 'component=cli|.|rust|' type=cli systems=linux,windows "${base[@]}" >"$tmp/rl1v"
 "$install" "$tmp/rl1" "$tmp/rl1v" >/dev/null
 rl="$tmp/rl1/.github/workflows/release.yml"
 controle_release "$rl"
-[[ $(jobs_release "$rl") == $'verify\nbinaries-cli\nrelease' ]] || echoue "cli rust : jobs : $(jobs_release "$rl")"
-grep -qxF '    tags: ["v*"]' "$rl" || echoue "cli rust : release.yml ne part pas au push d'un tag v*"
+[[ $(jobs_release "$rl") == $'verify\nbinaries-cli\nrelease' ]] || echoue "rust cli: jobs: $(jobs_release "$rl")"
+grep -qxF '    tags: ["v*"]' "$rl" || echoue "rust cli: release.yml does not start on the push of a v* tag"
 for mot in 'cargo pkgid' 'TAG: ${{ github.ref_name }}' 'bash scripts/release-notes.sh "$VERSION" >notes.md' \
   "::error::release.yml: the tag \$TAG does not equal the version \$VERSION of the version file"; do
-  job_release "$rl" verify | grep -qF -- "$mot" || echoue "cli rust : verify sans « $mot »"
+  job_release "$rl" verify | grep -qF -- "$mot" || echoue "rust cli: verify without \"$mot\""
 done
 job_binaires="$(job_release "$rl" binaries-cli)"
 for mot in 'cargo build --release --locked' '- { system: linux, os: ubuntu-latest }' '- { system: windows, os: windows-latest }' \
   'needs: verify' 'contents: read' 'cli-$TAG-$SYSTEM.tar.gz' 'target/release'; do
-  grep -qF -- "$mot" <<<"$job_binaires" || echoue "cli rust : binaires sans « $mot »"
+  grep -qF -- "$mot" <<<"$job_binaires" || echoue "rust cli: binaries without \"$mot\""
 done
-[[ $(grep -c '{ system: ' <<<"$job_binaires") -eq 2 ]] || echoue "cli rust : deux systèmes attendus"
-grep -qF 'id-token' "$rl" && echoue "cli rust : id-token sans publication"
+[[ $(grep -c '{ system: ' <<<"$job_binaires") -eq 2 ]] || echoue "rust cli: two systems expected"
+grep -qF 'id-token' "$rl" && echoue "rust cli: id-token without publishing"
 job_rel="$(job_release "$rl" release)"
 for mot in 'contents: write' 'needs: [verify, binaries-cli]' 'gh release create "$TAG" --verify-tag --notes-file delivery/notes.md' 'GH_TOKEN: ${{ github.token }}'; do
-  grep -qF -- "$mot" <<<"$job_rel" || echoue "cli rust : release sans « $mot »"
+  grep -qF -- "$mot" <<<"$job_rel" || echoue "rust cli: release without \"$mot\""
 done
 
-# library Python : publication sur PyPI, sans archive.
+# Python library: publishing on PyPI, without an archive.
 mkdir "$tmp/rl2"
 printf '%s\n' 'component=lib|.|python|' type=library "${base[@]}" >"$tmp/rl2v"
 "$install" "$tmp/rl2" "$tmp/rl2v" >/dev/null
 rl="$tmp/rl2/.github/workflows/release.yml"
 controle_release "$rl"
-[[ $(jobs_release "$rl") == $'verify\npublish-lib\nrelease' ]] || echoue "library python : jobs : $(jobs_release "$rl")"
+[[ $(jobs_release "$rl") == $'verify\npublish-lib\nrelease' ]] || echoue "python library: jobs: $(jobs_release "$rl")"
 job_pub="$(job_release "$rl" publish-lib)"
 for mot in 'id-token: write' 'contents: read' 'needs: verify' 'uv build' 'uv publish' 'astral-sh/setup-uv@'; do
-  grep -qF -- "$mot" <<<"$job_pub" || echoue "library python : publier sans « $mot »"
+  grep -qF -- "$mot" <<<"$job_pub" || echoue "python library: publish without \"$mot\""
 done
-job_release "$rl" verify | grep -qF 'uv version --short' || echoue "library python : version par uv"
-[[ $(grep -cxF '      id-token: write' "$rl") -eq 1 ]] || echoue "library python : id-token hors du job publier"
+job_release "$rl" verify | grep -qF 'uv version --short' || echoue "python library: version by uv"
+[[ $(grep -cxF '      id-token: write' "$rl") -eq 1 ]] || echoue "python library: id-token outside the publish job"
 
-# library à trois piles : un job de publication par composant, sur son registre.
+# Library with three stacks: one publishing job per component, on its registry.
 mkdir "$tmp/rl3"
 printf '%s\n' 'component=noyau|noyau|rust|' 'component=web|web|typescript|' 'component=py|py|python|' type=library \
   version_component=web "${base[@]}" >"$tmp/rl3v"
 "$install" "$tmp/rl3" "$tmp/rl3v" >/dev/null
 rl="$tmp/rl3/.github/workflows/release.yml"
 controle_release "$rl"
-[[ $(jobs_release "$rl") == $'verify\npublish-noyau\npublish-web\npublish-py\nrelease' ]] || echoue "library trois piles : jobs : $(jobs_release "$rl")"
+[[ $(jobs_release "$rl") == $'verify\npublish-noyau\npublish-web\npublish-py\nrelease' ]] || echoue "library with three stacks: jobs: $(jobs_release "$rl")"
 for ligne in \
   'publish-noyau|rust-lang/crates-io-auth-action@' 'publish-noyau|CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}' \
   'publish-noyau|cargo publish --locked' 'publish-noyau|working-directory: noyau' \
@@ -929,183 +929,183 @@ for ligne in \
   'publish-web|npm ci' 'publish-web|npm publish' 'publish-web|working-directory: web' \
   'publish-py|uv publish' 'publish-py|working-directory: py' \
   'verify|node -p "require('"'"'./package.json'"'"').version"' 'verify|working-directory: web'; do
-  job_release "$rl" "${ligne%%|*}" | grep -qF -- "${ligne#*|}" || echoue "library trois piles : ${ligne%%|*} sans « ${ligne#*|} »"
+  job_release "$rl" "${ligne%%|*}" | grep -qF -- "${ligne#*|}" || echoue "library with three stacks: ${ligne%%|*} without \"${ligne#*|}\""
 done
-[[ $(grep -cxF '      id-token: write' "$rl") -eq 3 ]] || echoue "library trois piles : id-token par job de publication"
-job_release "$rl" verify | grep -qE 'cargo pkgid|uv version' && echoue "library trois piles : version lue hors de version_component"
-job_release "$rl" release | grep -qF 'needs: [verify, publish-noyau, publish-web, publish-py]' || echoue "library trois piles : needs de release"
+[[ $(grep -cxF '      id-token: write' "$rl") -eq 3 ]] || echoue "library with three stacks: id-token per publishing job"
+job_release "$rl" verify | grep -qE 'cargo pkgid|uv version' && echoue "library with three stacks: version read outside version_component"
+job_release "$rl" release | grep -qF 'needs: [verify, publish-noyau, publish-web, publish-py]' || echoue "library with three stacks: needs of release"
 
-# cli à deux composants, Rust et Python : une archive pour l'un, PyPI pour l'autre.
+# cli with two components, Rust and Python: an archive for one, PyPI for the other.
 mkdir "$tmp/rl4"
 printf '%s\n' 'component=moteur|moteur|rust|' 'component=outil|outil|python|' type=cli systems=linux,windows,macos \
   version_component=outil "${base[@]}" >"$tmp/rl4v"
 "$install" "$tmp/rl4" "$tmp/rl4v" >/dev/null
 rl="$tmp/rl4/.github/workflows/release.yml"
 controle_release "$rl"
-[[ $(jobs_release "$rl") == $'verify\nbinaries-moteur\npublish-outil\nrelease' ]] || echoue "cli deux piles : jobs : $(jobs_release "$rl")"
-[[ $(job_release "$rl" binaries-moteur | grep -c '{ system: ') -eq 3 ]] || echoue "cli deux piles : trois systèmes attendus"
-job_release "$rl" binaries-moteur | grep -qF 'working-directory: moteur' || echoue "cli deux piles : binaires hors du dossier du composant"
-job_release "$rl" verify | grep -qF 'uv version --short' || echoue "cli deux piles : version de outil"
-job_release "$rl" verify | grep -qF 'cargo pkgid' && echoue "cli deux piles : version lue dans moteur"
-# Une ligne vide sépare deux jobs de deliverable (le commentaire du job suit la ligne vide).
-[[ $(sed -n '/^  binaries-moteur:$/,/^  publish-outil:$/p' "$rl" | grep -c '^$') -eq 1 ]] || echoue "cli deux piles : jobs collés"
-# Une publication sur un registre est irréversible : elle attend les binaires.
+[[ $(jobs_release "$rl") == $'verify\nbinaries-moteur\npublish-outil\nrelease' ]] || echoue "cli with two stacks: jobs: $(jobs_release "$rl")"
+[[ $(job_release "$rl" binaries-moteur | grep -c '{ system: ') -eq 3 ]] || echoue "cli with two stacks: three systems expected"
+job_release "$rl" binaries-moteur | grep -qF 'working-directory: moteur' || echoue "cli with two stacks: binaries outside the component's folder"
+job_release "$rl" verify | grep -qF 'uv version --short' || echoue "cli with two stacks: version of outil"
+job_release "$rl" verify | grep -qF 'cargo pkgid' && echoue "cli with two stacks: version read in moteur"
+# An empty line separates two deliverable jobs (the job's comment follows the empty line).
+[[ $(sed -n '/^  binaries-moteur:$/,/^  publish-outil:$/p' "$rl" | grep -c '^$') -eq 1 ]] || echoue "cli with two stacks: jobs stuck together"
+# A publication on a registry cannot be undone: it waits for the binaries.
 job_release "$rl" publish-outil | grep -qxF '    needs: [verify, binaries-moteur]' ||
-  echoue "cli deux piles : publier n'attend pas les binaires : $(job_release "$rl" publish-outil | grep needs)"
-job_release "$rl" binaries-moteur | grep -qxF '    needs: verify' || echoue "cli deux piles : needs des binaires"
+  echoue "cli with two stacks: publish does not wait for the binaries: $(job_release "$rl" publish-outil | grep needs)"
+job_release "$rl" binaries-moteur | grep -qxF '    needs: verify' || echoue "cli with two stacks: needs of the binaries"
 
-# library d'une pile sans gabarit de publication : un job à écrire, qui échoue.
+# Library of a stack without a publishing template: a job to write, which fails.
 mkdir "$tmp/rl9"
 printf '%s\n' 'component=lib|.|go|' type=library "${base[@]}" >"$tmp/rl9v"
 "$install" "$tmp/rl9" "$tmp/rl9v" >/dev/null
 rl="$tmp/rl9/.github/workflows/release.yml"
 controle_release "$rl"
-[[ $(jobs_release "$rl") == $'verify\npublish-lib\nrelease' ]] || echoue "library go : jobs : $(jobs_release "$rl")"
+[[ $(jobs_release "$rl") == $'verify\npublish-lib\nrelease' ]] || echoue "go library: jobs: $(jobs_release "$rl")"
 for mot in '# TO WRITE: publishing of lib (go)' 'echo "::error::release.yml: publishing of lib to write for go"' 'exit 1' 'needs: verify' 'contents: read'; do
-  job_release "$rl" publish-lib | grep -qF -- "$mot" || echoue "library go : publier sans « $mot »"
+  job_release "$rl" publish-lib | grep -qF -- "$mot" || echoue "go library: publish without \"$mot\""
 done
-job_release "$rl" release | grep -qF 'needs: [verify, publish-lib]' || echoue "library go : needs de release"
+job_release "$rl" release | grep -qF 'needs: [verify, publish-lib]' || echoue "go library: needs of release"
 
-# api TypeScript : verifier et release seulement.
+# TypeScript api: verify and release only.
 mkdir "$tmp/rl5"
 printf '%s\n' 'component=api|.|typescript|' type=api "${base[@]}" >"$tmp/rl5v"
 "$install" "$tmp/rl5" "$tmp/rl5v" >/dev/null
 rl="$tmp/rl5/.github/workflows/release.yml"
 controle_release "$rl"
-[[ $(jobs_release "$rl") == $'verify\nrelease' ]] || echoue "api : jobs : $(jobs_release "$rl")"
-job_release "$rl" release | grep -qF 'needs: [verify]' || echoue "api : needs de release"
-grep -qF 'id-token' "$rl" && echoue "api : id-token"
+[[ $(jobs_release "$rl") == $'verify\nrelease' ]] || echoue "api: jobs: $(jobs_release "$rl")"
+job_release "$rl" release | grep -qF 'needs: [verify]' || echoue "api: needs of release"
+grep -qF 'id-token' "$rl" && echoue "api: id-token"
 
-# game : un deliverable à écrire, qui échoue.
+# game: a deliverable to write, which fails.
 mkdir "$tmp/rl6"
 printf '%s\n' 'component=jeu|.|rust|' type=game "${base[@]}" >"$tmp/rl6v"
 "$install" "$tmp/rl6" "$tmp/rl6v" >/dev/null
 rl="$tmp/rl6/.github/workflows/release.yml"
 controle_release "$rl"
-[[ $(jobs_release "$rl") == $'verify\ndeliverable\nrelease' ]] || echoue "game : jobs : $(jobs_release "$rl")"
+[[ $(jobs_release "$rl") == $'verify\ndeliverable\nrelease' ]] || echoue "game: jobs: $(jobs_release "$rl")"
 for mot in '# TO WRITE: deliverable of game' 'echo "::error::release.yml: the deliverable of game is to write"' 'exit 1' 'contents: read'; do
-  job_release "$rl" deliverable | grep -qF -- "$mot" || echoue "game : deliverable sans « $mot »"
+  job_release "$rl" deliverable | grep -qF -- "$mot" || echoue "game: deliverable without \"$mot\""
 done
 
-# Pile sans gabarit : la lecture de la version est à écrire.
+# Stack without a template: reading the version is to write.
 mkdir "$tmp/rl7"
 printf '%s\n' 'component=srv|.|go|' type=api "${base[@]}" >"$tmp/rl7v"
 "$install" "$tmp/rl7" "$tmp/rl7v" >/dev/null
 rl="$tmp/rl7/.github/workflows/release.yml"
 controle_release "$rl"
-job_release "$rl" verify | grep -qF 'echo "::error::release.yml: reading of the version to write for go"' || echoue "go : lecture de version à écrire"
+job_release "$rl" verify | grep -qF 'echo "::error::release.yml: reading of the version to write for go"' || echoue "go: version reading to write"
 
-# version_component inconnu : refus avant toute écriture, code 1.
+# Unknown version_component: refusal before any write, code 1.
 mkdir "$tmp/rl8"
 printf '%s\n' 'component=cli|.|rust|' version_component=absent "${base[@]}" >"$tmp/rl8v"
 set +e; "$install" "$tmp/rl8" "$tmp/rl8v" >/dev/null 2>"$tmp/err"; code=$?; set -e
-[[ $code -eq 1 ]] || echoue "version_component inconnu : code $code au lieu de 1"
-[[ $(cat "$tmp/err") == 'install.sh: version_component "absent" is not a component' ]] || echoue "version_component inconnu : message : $(cat "$tmp/err")"
-[[ -z $(ls -A "$tmp/rl8") ]] || echoue "version_component inconnu : écriture malgré le refus"
+[[ $code -eq 1 ]] || echoue "unknown version_component: code $code instead of 1"
+[[ $(cat "$tmp/err") == 'install.sh: version_component "absent" is not a component' ]] || echoue "unknown version_component: message: $(cat "$tmp/err")"
+[[ -z $(ls -A "$tmp/rl8") ]] || echoue "unknown version_component: write despite the refusal"
 
-# --- deploy.yml : la commande de déploiement d'un tag ---
-# Commande avec guillemets, `$` et `{{x}}` : posée telle quelle, sous `run: |`.
+# --- deploy.yml: the deployment command of a tag ---
+# Command with quotes, `$` and `{{x}}`: set up as it is, under `run: |`.
 mkdir "$tmp/dp1"
 printf '%s\n' 'component=srv|.|typescript|' type=api "${base[@]}" 'deployment=./deploy.sh "prod" $HOME {{x}}' >"$tmp/dp1v"
 "$install" "$tmp/dp1" "$tmp/dp1v" >"$tmp/dp1out"
-grep -qxF 'created    .github/workflows/deploy.yml' "$tmp/dp1out" || echoue "deploiement : fichier non posé"
+grep -qxF 'created    .github/workflows/deploy.yml' "$tmp/dp1out" || echoue "deployment: file not set up"
 dy="$tmp/dp1/.github/workflows/deploy.yml"
 controle_release "$dy"
-grep -qxF '          ./deploy.sh "prod" $HOME {{x}}' "$dy" || echoue "deploiement : commande non recopiée telle quelle"
-grep -qxF 'on:' "$dy" && grep -qxF '  workflow_dispatch:' "$dy" || echoue "deploiement : pas de workflow_dispatch"
-grep -qxF '        type: string' "$dy" && grep -qxF '        required: true' "$dy" || echoue "deploiement : entrée tag mal déclarée"
-[[ $(jobs_release "$dy") == deploy ]] || echoue "deploiement : jobs : $(jobs_release "$dy")"
-job_release "$dy" deploy | grep -qxF '      contents: read' || echoue "deploiement : contents: read absent"
-grep -qxF '          TAG: ${{ inputs.tag }}' "$dy" || echoue "deploiement : TAG ne passe pas par env:"
-grep -qF '[[ ! $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]' "$dy" || echoue "deploiement : contrôle de forme absent"
-grep -qF 'echo "::error::deploy.yml: tag \"$TAG\" refused: vX.Y.Z expected"' "$dy" || echoue "deploiement : message de refus absent"
-[[ $(grep -n 'TAG =~' "$dy" | cut -d: -f1) -lt $(grep -n 'actions/checkout@' "$dy" | cut -d: -f1) ]] || echoue "deploiement : contrôle du tag après le checkout"
-grep -qx 'permissions: {}' "$dy" || echoue "deploiement : pas de permissions: {} en tête"
-# Les lignes `run:` et le corps des blocs `run: |`.
+grep -qxF '          ./deploy.sh "prod" $HOME {{x}}' "$dy" || echoue "deployment: command not copied as it is"
+grep -qxF 'on:' "$dy" && grep -qxF '  workflow_dispatch:' "$dy" || echoue "deployment: no workflow_dispatch"
+grep -qxF '        type: string' "$dy" && grep -qxF '        required: true' "$dy" || echoue "deployment: tag input badly declared"
+[[ $(jobs_release "$dy") == deploy ]] || echoue "deployment: jobs: $(jobs_release "$dy")"
+job_release "$dy" deploy | grep -qxF '      contents: read' || echoue "deployment: contents: read missing"
+grep -qxF '          TAG: ${{ inputs.tag }}' "$dy" || echoue "deployment: TAG does not go through env:"
+grep -qF '[[ ! $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]' "$dy" || echoue "deployment: form check missing"
+grep -qF 'echo "::error::deploy.yml: tag \"$TAG\" refused: vX.Y.Z expected"' "$dy" || echoue "deployment: refusal message missing"
+[[ $(grep -n 'TAG =~' "$dy" | cut -d: -f1) -lt $(grep -n 'actions/checkout@' "$dy" | cut -d: -f1) ]] || echoue "deployment: tag check after the checkout"
+grep -qx 'permissions: {}' "$dy" || echoue "deployment: no permissions: {} at the top"
+# The `run:` lines and the body of the `run: |` blocks.
 lignes_run() {
   awk '
     bloc && match($0, /^ */) && RLENGTH <= retrait && $0 !~ /^ *$/ { bloc = 0 }
     bloc { print }
     /^ *(- )?run:/ { print; if ($0 ~ /run: *\|/) { bloc = 1; match($0, /^ */); retrait = RLENGTH } }' "$1"
 }
-lignes_run "$dy" | grep -qF './deploy.sh "prod"' || echoue "deploiement : lignes_run ne lit pas le corps du bloc"
-grep -qF 'inputs.tag' <(lignes_run "$dy") && echoue "deploiement : inputs.tag dans un run:"
-grep -qxF -- '- **Deployment**: `./deploy.sh "prod" $HOME {{x}}`.' "$tmp/dp1/docs/agents/harness.md" || echoue "deploiement : ligne de harness.md : $(grep Déploiement "$tmp/dp1/docs/agents/harness.md")"
-# Le contrôle du tag, lancé tel quel : vX.Y.Z passe, le reste sort avec 1.
+lignes_run "$dy" | grep -qF './deploy.sh "prod"' || echoue "deployment: lignes_run does not read the block's body"
+grep -qF 'inputs.tag' <(lignes_run "$dy") && echoue "deployment: inputs.tag in a run:"
+grep -qxF -- '- **Deployment**: `./deploy.sh "prod" $HOME {{x}}`.' "$tmp/dp1/docs/agents/harness.md" || echoue "deployment: harness.md line: $(grep Deployment "$tmp/dp1/docs/agents/harness.md")"
+# The tag check, run as it is: vX.Y.Z passes, the rest exits with 1.
 sed -n '/^        run: |$/,/^          fi$/{p;/^          fi$/q}' "$dy" | sed '1d; s/^          //' >"$tmp/dp1ctl"
-TAG=v1.2.3 bash "$tmp/dp1ctl" || echoue "deploiement : v1.2.3 refusé"
+TAG=v1.2.3 bash "$tmp/dp1ctl" || echoue "deployment: v1.2.3 refused"
 set +e; sortie_tag="$(TAG='main; rm -rf /' bash "$tmp/dp1ctl")"; code_tag=$?; set -e
-[[ $code_tag -eq 1 ]] || echoue "deploiement : tag faux : code $code_tag au lieu de 1"
-[[ $sortie_tag == '::error::deploy.yml: tag "main; rm -rf /" refused: vX.Y.Z expected' ]] || echoue "deploiement : tag faux : message : $sortie_tag"
-# Une relance ne change rien.
+[[ $code_tag -eq 1 ]] || echoue "deployment: wrong tag: code $code_tag instead of 1"
+[[ $sortie_tag == '::error::deploy.yml: tag "main; rm -rf /" refused: vX.Y.Z expected' ]] || echoue "deployment: wrong tag: message: $sortie_tag"
+# A rerun changes nothing.
 "$install" "$tmp/dp1" "$tmp/dp1v" >"$tmp/dp1bis"
-grep -qxF 'identical  .github/workflows/deploy.yml' "$tmp/dp1bis" || echoue "deploiement : relance non identique"
+grep -qxF 'identical  .github/workflows/deploy.yml' "$tmp/dp1bis" || echoue "deployment: rerun not identical"
 
-# Commande simple : indentée sous le bloc `run: |`.
+# Simple command: indented under the `run: |` block.
 mkdir "$tmp/dp3"
 printf '%s\n' 'component=srv|.|typescript|' type=api "${base[@]}" 'deployment=echo a' >"$tmp/dp3v"
 "$install" "$tmp/dp3" "$tmp/dp3v" >/dev/null
-grep -qxF '          echo a' "$tmp/dp3/.github/workflows/deploy.yml" || echoue "deploiement : commande simple mal indentée"
+grep -qxF '          echo a' "$tmp/dp3/.github/workflows/deploy.yml" || echoue "deployment: simple command badly indented"
 
-# Sans valeur : pas de fichier, ligne « to define ».
+# Without a value: no file, "to define" line.
 mkdir "$tmp/dp2"
 printf '%s\n' 'component=srv|.|typescript|' type=api "${base[@]}" >"$tmp/dp2v"
 "$install" "$tmp/dp2" "$tmp/dp2v" >/dev/null
-[[ ! -e $tmp/dp2/.github/workflows/deploy.yml ]] || echoue "deploiement : fichier posé sans commande"
-grep -qxF -- '- **Deployment**: to define.' "$tmp/dp2/docs/agents/harness.md" || echoue "deploiement : ligne « to define » absente"
+[[ ! -e $tmp/dp2/.github/workflows/deploy.yml ]] || echoue "deployment: file set up without a command"
+grep -qxF -- '- **Deployment**: to define.' "$tmp/dp2/docs/agents/harness.md" || echoue "deployment: \"to define\" line missing"
 
-# Valeur vide : traitée comme « to define ».
+# Empty value: handled as "to define".
 mkdir "$tmp/dp4"
 printf '%s\n' 'component=srv|.|typescript|' type=api "${base[@]}" 'deployment=' >"$tmp/dp4v"
 "$install" "$tmp/dp4" "$tmp/dp4v" >/dev/null
-[[ ! -e $tmp/dp4/.github/workflows/deploy.yml ]] || echoue "deploiement vide : fichier posé"
+[[ ! -e $tmp/dp4/.github/workflows/deploy.yml ]] || echoue "empty deployment: file set up"
 grep -qxF -- '- **Deployment**: to define.' "$tmp/dp4/docs/agents/harness.md" ||
-  echoue "deploiement vide : ligne de harness.md : $(grep Déploiement "$tmp/dp4/docs/agents/harness.md")"
+  echoue "empty deployment: harness.md line: $(grep Deployment "$tmp/dp4/docs/agents/harness.md")"
 
-# Un secret lu par une expression `${{ secrets.X }}` passe tel quel.
+# A secret read through a `${{ secrets.X }}` expression goes through as it is.
 mkdir "$tmp/dp5"
 printf '%s\n' 'component=srv|.|typescript|' type=api "${base[@]}" 'deployment=FLY_API_TOKEN=${{ secrets.FLY_API_TOKEN }} flyctl deploy' >"$tmp/dp5v"
 "$install" "$tmp/dp5" "$tmp/dp5v" >/dev/null
 grep -qxF '          FLY_API_TOKEN=${{ secrets.FLY_API_TOKEN }} flyctl deploy' "$tmp/dp5/.github/workflows/deploy.yml" ||
-  echoue "deploiement : expression de secret modifiée"
+  echoue "deployment: secret expression changed"
 
-# --- dependabot.yml : un écosystème par composant ---
-# Rust à la racine et Python dans api/ : trois entrées, github-actions comprise.
+# --- dependabot.yml: one ecosystem per component ---
+# Rust at the root and Python in api/: three entries, github-actions included.
 mkdir "$tmp/db1"
 printf '%s\n' 'component=noyau|.|rust|' 'component=api|api|python|' type=cli "${base[@]}" >"$tmp/db1v"
 "$install" "$tmp/db1" "$tmp/db1v" >/dev/null
 db="$tmp/db1/.github/dependabot.yml"
-grep -q '{{' "$db" && echoue "dependabot : {{ restant"
-grep -qxF '  - package-ecosystem: github-actions' "$db" || echoue "dependabot : github-actions absent"
-[[ $(grep -c 'package-ecosystem:' "$db") -eq 3 ]] || echoue "dependabot : nombre d'entrées : $(grep -c 'package-ecosystem:' "$db")"
-grep -qxF '  - package-ecosystem: "cargo"' "$db" || echoue "dependabot : cargo absent"
-grep -qxF '  - package-ecosystem: "uv"' "$db" || echoue "dependabot : uv absent"
-grep -qxF '    directory: "/"' "$db" || echoue "dependabot : directory de la racine"
-grep -qxF '    directory: "/api"' "$db" || echoue "dependabot : directory /api"
-grep -qF 'directory: "/."' "$db" && echoue "dependabot : directory /."
-grep -qxF '      noyau-minor:' "$db" && grep -qxF '      api-minor:' "$db" || echoue "dependabot : groupes"
-[[ $(grep -cxF '        update-types: ["minor", "patch"]' "$db") -eq 2 ]] || echoue "dependabot : update-types"
-[[ $(grep -cxF '      interval: "weekly"' "$db") -eq 2 ]] || echoue "dependabot : intervalle des composants"
-# Le YAML est valide : chaque entrée reste sous « updates: ».
-[[ $(grep -c '^  - package-ecosystem' "$db") -eq 3 && $(grep -c '^[^ #]' "$db") -eq 2 ]] || echoue "dependabot : indentation"
+grep -q '{{' "$db" && echoue "dependabot: {{ left"
+grep -qxF '  - package-ecosystem: github-actions' "$db" || echoue "dependabot: github-actions missing"
+[[ $(grep -c 'package-ecosystem:' "$db") -eq 3 ]] || echoue "dependabot: number of entries: $(grep -c 'package-ecosystem:' "$db")"
+grep -qxF '  - package-ecosystem: "cargo"' "$db" || echoue "dependabot: cargo missing"
+grep -qxF '  - package-ecosystem: "uv"' "$db" || echoue "dependabot: uv missing"
+grep -qxF '    directory: "/"' "$db" || echoue "dependabot: directory of the root"
+grep -qxF '    directory: "/api"' "$db" || echoue "dependabot: directory /api"
+grep -qF 'directory: "/."' "$db" && echoue "dependabot: directory /."
+grep -qxF '      noyau-minor:' "$db" && grep -qxF '      api-minor:' "$db" || echoue "dependabot: groups"
+[[ $(grep -cxF '        update-types: ["minor", "patch"]' "$db") -eq 2 ]] || echoue "dependabot: update-types"
+[[ $(grep -cxF '      interval: "weekly"' "$db") -eq 2 ]] || echoue "dependabot: interval of the components"
+# The YAML is valid: each entry stays under "updates:".
+[[ $(grep -c '^  - package-ecosystem' "$db") -eq 3 && $(grep -c '^[^ #]' "$db") -eq 2 ]] || echoue "dependabot: indentation"
 
-# TypeScript dans web/ : npm.
+# TypeScript in web/: npm.
 mkdir "$tmp/db2"
 printf '%s\n' 'component=web|web|typescript|' type=web-frontend "${base[@]}" >"$tmp/db2v"
 "$install" "$tmp/db2" "$tmp/db2v" >/dev/null
-grep -qxF '  - package-ecosystem: "npm"' "$tmp/db2/.github/dependabot.yml" || echoue "dependabot : npm absent"
-grep -qxF '    directory: "/web"' "$tmp/db2/.github/dependabot.yml" || echoue "dependabot : directory /web"
+grep -qxF '  - package-ecosystem: "npm"' "$tmp/db2/.github/dependabot.yml" || echoue "dependabot: npm missing"
+grep -qxF '    directory: "/web"' "$tmp/db2/.github/dependabot.yml" || echoue "dependabot: directory /web"
 
-# Pile sans gabarit : pas d'entrée, un commentaire le dit.
+# Stack without a template: no entry, a comment says so.
 mkdir "$tmp/db3"
 printf '%s\n' 'component=srv|.|go|' type=api "${base[@]}" >"$tmp/db3v"
 "$install" "$tmp/db3" "$tmp/db3v" >/dev/null
 db="$tmp/db3/.github/dependabot.yml"
-[[ $(grep -c 'package-ecosystem:' "$db") -eq 1 ]] || echoue "dependabot : pile go : entrées"
-grep -qxF '  # srv (go): no Dependabot template, to add by hand.' "$db" || echoue "dependabot : commentaire de la pile sans gabarit"
-grep -qxF '  - package-ecosystem: github-actions' "$db" || echoue "dependabot : github-actions absent (go)"
+[[ $(grep -c 'package-ecosystem:' "$db") -eq 1 ]] || echoue "dependabot: go stack: entries"
+grep -qxF '  # srv (go): no Dependabot template, to add by hand.' "$db" || echoue "dependabot: comment of the stack without a template"
+grep -qxF '  - package-ecosystem: github-actions' "$db" || echoue "dependabot: github-actions missing (go)"
 
-# La mise à jour d'un projet posé avant la 0.4 est testée dans tests/tools.sh,
-# avec la migration.
+# The upgrade of a project set up before 0.4 is tested in tests/tools.sh,
+# with the migration.
 
-echo "install.sh : tous les cas passent"
+echo "install.sh: all cases pass"

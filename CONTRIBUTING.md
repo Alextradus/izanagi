@@ -1,33 +1,33 @@
-# Contribuer à Izanagi
+# Contributing to Izanagi
 
-Izanagi accepte les retours, les corrections et les propositions. Le plugin et sa documentation sont écrits en français. Une issue ou une PR en anglais est acceptée.
+Izanagi welcomes feedback, fixes and proposals. The plugin and its documentation are written in English.
 
-## Où écrire
+## Where to write
 
-- **Une question, une idée encore floue** : les [Discussions](https://github.com/Alextradus/izanagi/discussions).
-- **Un bug** : une issue avec le modèle « Bug ». Donne la version du plugin, la commande lancée, ce que tu attendais et ce que tu as vu.
-- **Un retour tiré d'un flux** : une issue avec le modèle « Retour de flux ». C'est ce que `/izanagi:retro` rédige quand une leçon concerne le plugin : un constat, une preuve tirée du journal, une piste. La preuve ne cite ni le nom du projet, ni ses chemins, ni son code.
-- **Une règle de langage** que la rétrospective a jugée générale : `/izanagi:contribute <langage>` ouvre la PR pour toi.
+- **A question, an idea still vague**: the [Discussions](https://github.com/Alextradus/izanagi/discussions).
+- **A bug**: an issue with the "Bug" template. Give the plugin version, the command you ran, what you expected and what you saw.
+- **Feedback from a flow**: an issue with the "Flow feedback" template. It is what `/izanagi:retro` drafts when a lesson concerns the plugin: a finding, evidence taken from the journal, a lead. The evidence names neither the project, nor its paths, nor its code.
+- **A language rule** that the retrospective judged general: `/izanagi:contribute <language>` opens the pull request for you.
 
-## Préparer un clone
+## Preparing a clone
 
-Il te faut `gh` connecté, bash 4 ou plus (Git Bash sous Windows, `brew install bash` sous macOS) et Claude Code. Depuis un clone, charge le plugin en place :
+You need `gh` logged in, bash 4 or later (Git Bash on Windows, `brew install bash` on macOS) and Claude Code. From a clone, load the plugin in place:
 
 ```bash
 claude --plugin-dir <clone>
 ```
 
-`/reload-plugins` prend une modification en compte sans relancer la session.
+`/reload-plugins` picks up a change without restarting the session.
 
-## Faire un changement
+## Making a change
 
-Izanagi n'a pas de jalons. Chaque changement passe par une branche et une PR vers `main`. La PR est relue par `/izanagi:milestone convergent`.
+Izanagi has no milestones. Each change goes through a branch and a pull request to `main`. `/izanagi:milestone convergent` reviews the pull request.
 
-- **Commits.** Le titre suit la forme `type: phrase en français`. Les types en usage sont `feat`, `fix`, `docs`, `test`, `refactor` et `chore`.
-- **PR.** Le corps suit les quatre titres du modèle : Quoi, Pourquoi, Vérification, Risque. La section Pourquoi lie l'issue traitée (`Closes #N`).
-- **Version et changelog.** Ne monte pas la version dans ta PR, et n'écris pas de ligne dans `CHANGELOG.md`. Les deux se font à la sortie de la version, dans une PR `chore: X.Y.Z`. La version suit semver dans `.claude-plugin/plugin.json` et `.claude-plugin/marketplace.json`, avec un tag `vX.Y.Z` par version.
+- **Commits.** The title follows the form `type: sentence`. The types in use are `feat`, `fix`, `docs`, `test`, `refactor` and `chore`.
+- **Pull request.** The body follows the four headings of the template: What, Why, Verification, Risk. The Why section links the issue it handles (`Closes #N`).
+- **Version and changelog.** Do not bump the version in your pull request, and do not write a line in `CHANGELOG.md`. Both happen when the version ships, in a `chore: X.Y.Z` pull request. The version follows semver in `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`, with one `vX.Y.Z` tag per version.
 
-## Vérifier avant de pousser
+## Checking before pushing
 
 ```bash
 claude plugin validate .
@@ -37,14 +37,15 @@ claude plugin validate .
 bash tests/install.sh && bash tests/check-contract.sh && bash tests/skills.sh && bash tests/state.sh && bash tests/hooks.sh && bash tests/risk.sh && bash tests/tools.sh
 ```
 
-- `tests/skills.sh` contrôle la structure du plugin : les dix-huit skills, les cinq sous-agents, les outils des relecteurs et l'absence de renvoi à un skill externe obligatoire.
-- `tests/state.sh` teste `scripts/state.sh`.
-- `tests/hooks.sh` teste les quatre hooks.
-- `tests/risk.sh` teste le calcul du niveau de risque.
-- `tests/tools.sh` teste les migrations, `status.sh`, `doctor.sh`, `refusals.sh`, `mutation.sh`, `history.sh`, `wait-ci.sh` et la recherche de secrets de `check.sh`. Sous Windows, il prend plus de dix minutes.
+- `tests/skills.sh` checks the plugin's structure: the skills, the five subagents, the reviewers' tools and the absence of a reference to a required external skill.
+- `tests/state.sh` tests `scripts/state.sh`.
+- `tests/hooks.sh` tests the four hooks.
+- `tests/risk.sh` tests the computation of the risk level.
+- `tests/install.sh` and `tests/check-contract.sh` test the setup of the templates and the verification contract.
+- `tests/tools.sh` tests the migrations, `status.sh`, `doctor.sh`, `refusals.sh`, `mutation.sh`, `history.sh`, `wait-ci.sh` and the secret search of `check.sh`. On Windows, it takes more than ten minutes.
 
-Colle dans la section Vérification de la PR ce que ces commandes ont rendu. Si un test est sauté, par exemple parce que `gitleaks` manque sur ton poste, dis-le.
+Paste what these commands returned into the Verification section of the pull request. If a test is skipped, for example because `gitleaks` is missing on your machine, say so.
 
-## Licence
+## License
 
-En proposant une contribution, tu acceptes qu'elle soit distribuée sous la licence d'Izanagi, la GNU GPL version 3 ou ultérieure ([LICENSE](LICENSE)).
+By proposing a contribution, you agree that it is distributed under Izanagi's license, the GNU GPL version 3 or later ([LICENSE](LICENSE)).
