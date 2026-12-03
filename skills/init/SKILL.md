@@ -138,6 +138,7 @@ End: the contract gaps are fixed or reported, and you know the result of `check.
 
 - **Hook.** If `scripts/check.sh` exists, run `git config core.hooksPath .githooks`.
 - **Executable bit.** For each `scripts/*.sh` (including `scripts/dev.sh`) and `.githooks/*` created in section 5, run `git add --chmod=+x <file>`. On Windows, git does not see the bit set on disk, and a Linux clone would have a hook that does not run.
+- **Slice label.** Only when `team=group`, and once the GitHub remote exists (`git remote get-url origin` succeeds): run `gh label create slice --color 0E8A16 --description "Slice of a milestone" --force`, which creates the label used by the slice issues or updates it. Without a remote, skip it: `slices.sh setup` creates the label at the first milestone plan. `solo` creates no label.
 
 ## 10. Report
 

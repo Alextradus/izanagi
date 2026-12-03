@@ -1128,6 +1128,86 @@ sortie="$(bash "$status")"
 [[ $(grep -c 'task/x' <<<"$sortie") -eq 1 ]] || echoue "status: remote branch missing or twice: $sortie"
 [[ $(grep -c 'milestone/essai  ' <<<"$sortie") -eq 1 ]] || echoue "status: local and remote branch twice: $sortie"
 
+# Decision 173: in group, status lists the slice issues under each milestone. A fake gh
+# logs its calls in $FS_ST/calls; `issue list` and `pr list` answer from files holding
+# the lines their --jq would print. $FAUX_FAIL makes every call fail.
+mkdir -p "$tmp/stg/bin" "$tmp/stg/r"
+cat >"$tmp/stg/bin/gh" <<'FAUX'
+#!/usr/bin/env bash
+echo "$*" >>"$FS_ST/calls"
+[[ -z ${FAUX_FAIL:-} ]] || { echo "fake gh: HTTP 500" >&2; exit 1; }
+case "$1 $2" in
+  'issue list') cat "$FS_ST/issues" ;;
+  'pr list') cat "$FS_ST/prs" ;;
+  *) echo "fake gh: $*" >&2; exit 1 ;;
+esac
+FAUX
+chmod +x "$tmp/stg/bin/gh"
+export FS_ST="$tmp/stg/r"
+: >"$FS_ST/calls"
+printf '41\topen\talice\tessai: slice 1, first\n42\topen\t-\tessai: slice 2, second\n43\tclosed\tBob\tautre: slice 1, other\n' >"$FS_ST/issues"
+printf 'milestone/essai-t1\t50\n' >"$FS_ST/prs"
+path_st="$PATH"
+cp .izanagi/config.env "$tmp/stg/config.solo"
+git switch -q milestone/essai
+mkdir -p docs
+printf '### Slice 1\n**Issue:** #41\n' >docs/plan.md
+git add docs/plan.md && git commit -q -m plan
+bash "$racine/scripts/state.sh" set owner=alice plan=docs/plan.md --commit
+git switch -q milestone/essai-t1
+
+# solo: no gh call at all, and the output has no slice line.
+export PATH="$tmp/stg/bin:$PATH"
+sortie="$(bash "$status")"
+[[ ! -s $FS_ST/calls ]] || echoue "status: gh called in solo: $(cat "$FS_ST/calls")"
+grep -q '#41' <<<"$sortie" && echoue "status: slice issues listed in solo: $sortie"
+
+# group: one line per slice issue under its milestone, with the open PR.
+printf 'team=group\n' >>.izanagi/config.env
+sortie="$(bash "$status")"
+grep -qF -- '--milestone essai' "$FS_ST/calls" || echoue "status: issues of the milestone not read: $(cat "$FS_ST/calls")"
+grep -qF -- '--base milestone/essai' "$FS_ST/calls" || echoue "status: open PRs not read: $(cat "$FS_ST/calls")"
+attendu="  milestone/essai  milestone \"essai\", phase slices  ($jour)
+    #41 open alice, PR #50  essai: slice 1, first
+    #42 open -  essai: slice 2, second
+    fix/bouton  fix \"bouton\"  ($jour)
+*   milestone/essai-t1  milestone \"essai\", phase slices, slice 1, round 2, risk high  ($jour)"
+[[ $sortie == *"$attendu"* ]] || echoue "status: group output:
+$sortie"
+grep -q 'all slices merged' <<<"$sortie" && echoue "status: all merged line with open slices: $sortie"
+
+# All slices closed: the milestone review is the owner's.
+printf '41\tclosed\talice\tessai: slice 1, first\n42\tclosed\tBob\tessai: slice 2, second\n' >"$FS_ST/issues"
+: >"$FS_ST/prs"
+sortie="$(bash "$status")"
+grep -qF '    #41 closed alice  essai: slice 1, first' <<<"$sortie" || echoue "status: closed slice line: $sortie"
+grep -qF '    all slices merged: milestone review by alice' <<<"$sortie" || echoue "status: all slices merged line: $sortie"
+
+# A milestone whose plan has no `**Issue:**` line (opened before the switch to group) gets
+# no issue line and no gh call.
+git switch -q milestone/essai
+printf '### Slice 1\n' >docs/plan.md
+git commit -q -m noissue docs/plan.md
+git switch -q milestone/essai-t1
+: >"$FS_ST/calls"
+sortie="$(bash "$status")"
+[[ ! -s $FS_ST/calls ]] || echoue "status: gh called for a milestone without issues: $(cat "$FS_ST/calls")"
+grep -q '#41\|all slices merged\|unavailable' <<<"$sortie" && echoue "status: issue lines for a milestone without issues: $sortie"
+git switch -q milestone/essai
+printf '### Slice 1\n**Issue:** #41\n' >docs/plan.md
+git commit -q -m issues docs/plan.md
+git switch -q milestone/essai-t1
+
+# gh failing: one line, code 0.
+export FAUX_FAIL=1
+code=0
+sortie="$(bash "$status" 2>/dev/null)" || code=$?
+[[ $code -eq 0 ]] || echoue "status: code $code with gh failing"
+grep -qF '    slice issues unavailable (gh)' <<<"$sortie" || echoue "status: gh failing: $sortie"
+unset FAUX_FAIL
+export PATH="$path_st"
+cp "$tmp/stg/config.solo" .izanagi/config.env
+
 mkdir "$tmp/hors" && git -C "$tmp/hors" init -q -b main
 if (cd "$tmp/hors" && bash "$status" >/dev/null 2>&1); then echoue "status outside an Izanagi project accepted"; fi
 
@@ -1636,5 +1716,183 @@ ci 7 --delai x
 [[ $code -eq 2 ]] || echoue "wait-ci: invalid timeout: code $code"
 export PATH="$path_initial"
 unset FAUX_GH IZANAGI_CI_PAUSE IZANAGI_CI_APPARITION
+
+# ============ slices.sh ============
+# A fake gh logs each call in $FS/calls and answers from files of $FS: milestones (one
+# title per line), labels, issues (the lines `gh issue list --jq` would print:
+# number, state, login or `-`, title, tab separated), assignees (those of the issue).
+# $FAUX_FAIL, a text, makes every call whose arguments contain it fail.
+sl="$tmp/sl"
+mkdir -p "$sl/bin"
+cat >"$sl/bin/gh" <<'FAUX'
+#!/usr/bin/env bash
+echo "$*" >>"$FS/calls"
+if [[ -n ${FAUX_FAIL:-} && $* == *"$FAUX_FAIL"* ]]; then
+  echo "fake gh: HTTP 500" >&2
+  exit 1
+fi
+case "$1 $2" in
+  'api user') echo alice ;;
+  'api repos/{owner}/{repo}/collaborators') printf 'alice\nBob\n' ;;
+  'api repos/{owner}/{repo}/milestones?state=all') cat "$FS/milestones" 2>/dev/null || true ;;
+  'api repos/{owner}/{repo}/milestones') todo="$*"; echo "${todo#*title=}" >>"$FS/milestones" ;;
+  'label list') cat "$FS/labels" 2>/dev/null || true ;;
+  'label create') echo "$3" >>"$FS/labels" ;;
+  'issue create')
+    n=$(($(cat "$FS/n" 2>/dev/null || echo 40) + 1))
+    echo "$n" >"$FS/n"
+    echo "https://github.com/acme/essai/issues/$n"
+    ;;
+  'issue list') cat "$FS/issues" 2>/dev/null || true ;;
+  'issue view') cat "$FS/assignees" 2>/dev/null || true ;;
+  'issue close' | 'issue edit') : ;;
+  *) echo "fake gh: $*" >&2; exit 1 ;;
+esac
+FAUX
+chmod +x "$sl/bin/gh"
+path_sl="$PATH"
+export PATH="$sl/bin:$PATH" FS="$sl/r"
+
+# slices <args>…: runs slices.sh with a clean log; fills $sortie, $code and $appels.
+slices() {
+  code=0
+  : >"$FS/calls"
+  sortie="$(bash "$racine/scripts/slices.sh" "$@" 2>&1)" || code=$?
+  appels="$(cat "$FS/calls")"
+}
+nouveau_sl() { rm -rf "$FS"; mkdir -p "$FS"; unset FAUX_FAIL; }
+nouveau_sl
+
+slices whoami
+[[ $code -eq 0 && $sortie == alice ]] || echoue "slices: whoami: code $code: $sortie"
+slices collaborators
+[[ $code -eq 0 && $sortie == $'alice\nBob' ]] || echoue "slices: collaborators: code $code: $sortie"
+grep -qF -- '--paginate' <<<"$appels" || echoue "slices: collaborators without --paginate: $appels"
+
+# setup: creates the label and the milestone, then nothing the second time.
+slices setup v2.0
+[[ $code -eq 0 && $sortie == $'created label slice\ncreated milestone v2.0' ]] || echoue "slices: setup: code $code: $sortie"
+grep -qF 'milestones -f title=v2.0' <<<"$appels" || echoue "slices: setup: milestone call: $appels"
+slices setup v2.0
+[[ $code -eq 0 && -z $sortie ]] || echoue "slices: second setup: code $code: $sortie"
+grep -qE 'create' <<<"$appels" && echoue "slices: second setup creates: $appels"
+# A closed milestone of the same name is found: the lookup reads every state.
+grep -qF 'state=all' <<<"$appels" || echoue "slices: setup does not read the closed milestones: $appels"
+# Another milestone: only the milestone is created.
+slices setup a+b
+[[ $code -eq 0 && $sortie == 'created milestone a+b' ]] || echoue "slices: setup a+b: code $code: $sortie"
+# A milestone whose name only contains the existing one is not the existing one.
+slices setup v2.0.1
+[[ $sortie == 'created milestone v2.0.1' ]] || echoue "slices: setup v2.0.1: $sortie"
+
+# create: the issue number comes from the URL gh prints; the call carries every part.
+printf 'corps\n' >"$sl/body.md"
+slices create v2.0 3 Bob 'v2.0: slice 3, login' "$sl/body.md"
+[[ $code -eq 0 && $sortie == 41 ]] || echoue "slices: create: code $code: $sortie"
+for part in 'issue create' '--milestone v2.0' '--label slice' '--assignee Bob' '--title v2.0: slice 3, login' "--body-file $sl/body.md"; do
+  grep -qF -- "$part" <<<"$appels" || echoue "slices: create lacks $part: $appels"
+done
+slices create v2.0 3 'bad login' 'v2.0: slice 3, x' "$sl/body.md"
+[[ $code -eq 2 ]] || echoue "slices: create, bad login: code $code: $sortie"
+grep -q 'issue create' <<<"$appels" && echoue "slices: create ran with a bad login"
+slices create v2.0 x Bob 'v2.0: slice 3, x' "$sl/body.md"
+[[ $code -eq 2 ]] || echoue "slices: create, bad number: code $code"
+slices create v2.0 3 Bob 'v2.0: slice 3, x' "$sl/absent.md"
+[[ $code -eq 2 ]] || echoue "slices: create, missing body: code $code"
+slices create v2.0 3 Bob
+[[ $code -eq 2 ]] || echoue "slices: create, missing arguments: code $code"
+
+# list: sorted by N, `-` without assignee, closed in lower case, titles of another
+# milestone or without the pattern left out.
+nouveau_sl
+printf '%s\n' \
+  $'12\topen\tBob\tv2.0: slice 10, last' \
+  $'11\tclosed\t-\tv2.0: slice 2, second' \
+  $'10\topen\talice\tv2.0: slice 1, first' \
+  $'13\topen\talice\tv2x0: slice 4, other milestone' \
+  $'14\topen\talice\tv2.0: no number here' >"$FS/issues"
+slices list v2.0
+attendu=$'1\t#10\topen\talice\tv2.0: slice 1, first\n2\t#11\tclosed\t-\tv2.0: slice 2, second\n10\t#12\topen\tBob\tv2.0: slice 10, last'
+[[ $code -eq 0 && $sortie == "$attendu" ]] || echoue "slices: list v2.0: code $code: $sortie"
+grep -qF -- '--label slice' <<<"$appels" && grep -qF -- '--state all' <<<"$appels" && grep -qF -- '--milestone v2.0' <<<"$appels" || echoue "slices: list call: $appels"
+# The name is escaped: `a+b` is a plain text, and does not match `aab`.
+printf '%s\n' $'20\topen\t-\ta+b: tâche 1, ok' $'21\topen\t-\taab: tâche 2, no' >"$FS/issues"
+slices list a+b
+[[ $code -eq 0 && $sortie == $'1\t#20\topen\t-\ta+b: tâche 1, ok' ]] || echoue "slices: list a+b: code $code: $sortie"
+: >"$FS/issues"
+slices list v2.0
+[[ $code -eq 0 && -z $sortie ]] || echoue "slices: list empty: code $code: $sortie"
+
+# close, assign, edit.
+slices close 41 17
+[[ $code -eq 0 ]] || echoue "slices: close: code $code: $sortie"
+grep -qF 'issue close 41 --comment Merged in #17.' <<<"$appels" || echoue "slices: close call: $appels"
+slices drop 41
+[[ $code -eq 0 ]] || echoue "slices: drop: code $code: $sortie"
+grep -qF 'issue close 41 --comment Removed from the plan.' <<<"$appels" || echoue "slices: drop call: $appels"
+slices drop x1
+[[ $code -eq 2 && -z $appels ]] || echoue "slices: drop, bad issue: code $code: $appels"
+slices drop
+[[ $code -eq 2 ]] || echoue "slices: drop without argument: code $code"
+slices close 41 pr
+[[ $code -eq 2 ]] || echoue "slices: close, bad pr: code $code"
+slices close '4 1' 17
+[[ $code -eq 2 ]] || echoue "slices: close, bad issue: code $code"
+printf 'alice\nBob\n' >"$FS/assignees"
+slices assign 41 carol
+[[ $code -eq 0 ]] || echoue "slices: assign: code $code: $sortie"
+grep -qF -- '--add-assignee carol' <<<"$appels" && grep -qF -- '--remove-assignee alice,Bob' <<<"$appels" || echoue "slices: assign replaces: $appels"
+: >"$FS/assignees"
+slices assign 41 carol
+grep -qF -- '--remove-assignee' <<<"$appels" && echoue "slices: assign removes nobody: $appels"
+# The login to assign stays out of the removal list, whatever its case.
+printf 'alice\nBob\n' >"$FS/assignees"
+slices assign 41 bob
+[[ $code -eq 0 ]] || echoue "slices: assign, already assigned: code $code: $sortie"
+grep -qF -- '--remove-assignee alice' <<<"$appels" || echoue "slices: assign, already assigned: alice not removed: $appels"
+grep -qiE -- '--remove-assignee [^ ]*bob' <<<"$appels" && echoue "slices: assign removes the login it assigns: $appels"
+printf 'Bob\n' >"$FS/assignees"
+slices assign 41 bob
+[[ $code -eq 0 ]] || echoue "slices: assign, only assignee: code $code: $sortie"
+grep -q 'issue edit' <<<"$appels" && echoue "slices: assign edits although already the only assignee: $appels"
+slices assign 41 'a b'
+[[ $code -eq 2 ]] || echoue "slices: assign, bad login: code $code"
+slices edit 41 "$sl/body.md"
+[[ $code -eq 0 ]] || echoue "slices: edit: code $code: $sortie"
+grep -qF -- "issue edit 41 --body-file $sl/body.md" <<<"$appels" || echoue "slices: edit call: $appels"
+slices edit 41 "$sl/absent.md"
+[[ $code -eq 2 ]] || echoue "slices: edit, missing file: code $code"
+
+# Refusals: no subcommand, unknown one, empty name, name with a newline.
+slices
+[[ $code -eq 2 ]] || echoue "slices: no subcommand: code $code"
+slices frobnicate
+[[ $code -eq 2 ]] || echoue "slices: unknown subcommand: code $code"
+slices setup ''
+[[ $code -eq 2 ]] || echoue "slices: empty milestone: code $code"
+slices list $'a\nb'
+[[ $code -eq 2 ]] || echoue "slices: newline in milestone: code $code"
+[[ -z $appels ]] || echoue "slices: a refused call reached gh: $appels"
+
+# A failing gh: code 1 and the message, for each subcommand.
+for cas in 'whoami|api user' 'collaborators|collaborators' 'setup v2.0|label list' 'list v2.0|issue list' 'close 41 17|issue close' 'drop 41|issue close' "edit 41 $sl/body.md|issue edit"; do
+  nouveau_sl
+  export FAUX_FAIL="${cas#*|}"
+  # shellcheck disable=SC2086
+  slices ${cas%%|*}
+  [[ $code -eq 1 ]] || echoue "slices: ${cas%%|*} with gh failing: code $code: $sortie"
+  grep -qF 'slices.sh: gh failed: ' <<<"$sortie" || echoue "slices: ${cas%%|*} with gh failing: $sortie"
+done
+nouveau_sl
+export FAUX_FAIL='milestones -f'
+slices setup v2.0
+[[ $code -eq 1 ]] || echoue "slices: milestone creation failing: code $code: $sortie"
+nouveau_sl
+export FAUX_FAIL='issue create'
+slices create v2.0 3 Bob 'v2.0: slice 3, x' "$sl/body.md"
+[[ $code -eq 1 ]] || echoue "slices: create with gh failing: code $code: $sortie"
+nouveau_sl
+export PATH="$path_sl"
+unset FS FAUX_FAIL
 
 echo "tools.sh: all cases pass"

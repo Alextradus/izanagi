@@ -351,4 +351,20 @@ grep -qF -- '-t<N>.md' skills/retro/SKILL.md || echoue "skills/retro does not re
 awk '/state.sh restore/ { r = NR } /merge the PR into the milestone branch/ { m = NR } END { exit !(r && m && r <= m) }' skills/milestone/SKILL.md ||
   echoue "the slice merge does not restore the state before merging"
 
+# 0.11, decisions 169 to 174: group mode in the flows.
+for mot in 'slices.sh create' 'slices.sh close' 'slices.sh collaborators' 'slices.sh setup' 'slices.sh list' 'slices.sh assign' 'slices.sh edit' '**Issue:** #' 'whoami' '`owner`' 'In `group`'; do
+  grep -qF -- "$mot" skills/milestone/SKILL.md || echoue "skills/milestone does not name \"$mot\""
+done
+awk '/slices.sh create/ { if (!c) c = NR } /\*\*Issue:\*\* #/ { if (!i) i = NR } /have its PR merged/ { if (!m) m = NR } END { exit !(c && i && m && c < i && i < m) }' skills/milestone/SKILL.md ||
+  echoue "the plan phase does not write the issue numbers before the plan's PR is merged"
+grep -qF 'slice issues' skills/status/SKILL.md || echoue "skills/status does not name the slice issues"
+grep -qF 'group' skills/status/SKILL.md || echoue "skills/status does not say the slice issues are for group"
+grep -qF 'gh label create slice' skills/init/SKILL.md || echoue "skills/init does not create the slice label"
+grep -qF 'group' scripts/status.sh || echoue "scripts/status.sh does not read team"
+grep -qF 'slices.sh drop' skills/milestone/SKILL.md || echoue "skills/milestone does not close a removed slice with slices.sh drop"
+grep -qF 'gh issue close' skills/milestone/SKILL.md && echoue "skills/milestone closes an issue with gh directly"
+grep -qF 'Picking the slice' skills/milestone/SKILL.md || echoue "skills/milestone does not say how a slice is picked in group"
+grep -qF 'if and only if its plan has `**Issue:**` lines' skills/milestone/SKILL.md || echoue "skills/milestone does not say which milestones have slice issues"
+grep -qF '`**Issue:**` lines' skills/status/SKILL.md || echoue "skills/status does not say which milestones list slice issues"
+
 echo "skills.sh: all cases pass"
