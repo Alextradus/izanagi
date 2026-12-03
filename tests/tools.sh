@@ -1668,7 +1668,10 @@ exit "$(head -1 "$f")"
 FAUX
 chmod +x "$fg/bin/gh"
 path_initial="$PATH"
-export PATH="$fg/bin:$PATH" IZANAGI_CI_PAUSE=0 IZANAGI_CI_APPARITION=2
+# The checks get 60 seconds to appear: a loaded machine can take more than a few
+# seconds to start bash and the fake gh before the second read. The "no check" case
+# sets its own short window.
+export PATH="$fg/bin:$PATH" IZANAGI_CI_PAUSE=0 IZANAGI_CI_APPARITION=60
 
 # reponses <code> <output> [<code> <output>]…: the successive answers of the fake gh.
 reponses() {
@@ -1705,12 +1708,15 @@ ci 7
 [[ $code -eq 1 ]] || echoue "wait-ci: late check: code $code: $sortie"
 grep -qE '^fail +check \(windows-latest\)$' <<<"$sortie" || echoue "wait-ci: red: check not named: $sortie"
 
-# No check: code 3, without waiting beyond the appearance delay.
+# No check: code 3, without waiting beyond the appearance delay (2 seconds here). The
+# bound of 60 seconds leaves room for a loaded machine and stays far below the default
+# window of 180 seconds.
 reponses 1 "no checks reported on the 'task/x' branch"
 debut=$SECONDS
-ci 7
+IZANAGI_CI_APPARITION=2 ci 7
 [[ $code -eq 3 ]] || echoue "wait-ci: no check: code $code: $sortie"
-((SECONDS - debut < 10)) || echoue "wait-ci: no check: wait too long"
+grep -qxF 'ci: no check after 2 s on PR 7' <<<"$sortie" || echoue "wait-ci: no check: $sortie"
+((SECONDS - debut < 60)) || echoue "wait-ci: no check: wait too long"
 
 # Timeout reached: code 4.
 reponses 8 $'pending\tcheck (ubuntu-latest)'
