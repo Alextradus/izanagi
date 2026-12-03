@@ -20,13 +20,16 @@ Write a short trial program that imports the library, from a folder next to the 
 
 ## Security
 
-Vulnerability classes the security reviewer looks for in the diff, at the high risk level.
+Vulnerability classes that `reviewer-security` looks for in a diff at the high risk level, and that `/izanagi:audit` looks for in the whole project. Each class starts with its slug, which a finding copies into its `Class` line. The domain files of the `Domains:` line (`references/security/domains/`) add their classes, with the domains the project's `harness.md` declares.
 
-- **Unsafe default.** A public function disables a check by default (TLS certificate, escaping, size limit).
-- **Unbounded input.** A public function accepts input without a size or depth limit, and a caller can exhaust memory or CPU.
-- **Unsafe deserialization.** The library loads data through a format that runs code.
-- **Dependency added without need.** The diff adds a dependency that every client will inherit, for a marginal use.
-- **Install script.** The package gains a script run at install time (`postinstall`, a `build.rs` that downloads).
+- `unsafe-default` **Unsafe default.** A public function disables a check by default (TLS certificate, escaping, size limit).
+- `unbounded-input` **Unbounded input.** A public function accepts input without a size or depth limit, and a caller can exhaust memory or CPU.
+- `unsafe-deserialization` **Unsafe deserialization.** Data from an untrusted source is loaded through a format that runs code (`pickle`, `yaml.load` without a safe loader, Java serialization).
+- `needless-dependency` **Dependency added without need.** The diff adds a dependency that every client will inherit, for a marginal use.
+- `prototype-pollution` **Prototype pollution.** A merge, a clone or a path setter writes `__proto__`, `constructor` or `prototype` keys from its input into shared objects.
+- `weak-crypto-api` **Weak cryptographic primitive.** A public function uses a predictable random source, a broken hash or a fixed nonce for a value that must be secret or unique.
+
+Domains: supply-chain
 
 ## Deliverable
 

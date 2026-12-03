@@ -20,13 +20,17 @@ Run the application on an emulator or a plugged-in device (`npx expo start`, `fl
 
 ## Security
 
-Vulnerability classes the security reviewer looks for in the diff, at the high risk level.
+Vulnerability classes that `reviewer-security` looks for in a diff at the high risk level, and that `/izanagi:audit` looks for in the whole project. Each class starts with its slug, which a finding copies into its `Class` line. The domain files of the `Domains:` line (`references/security/domains/`) add their classes, with the domains the project's `harness.md` declares.
 
-- **Excessive permission.** The application asks for a permission (location, contacts, storage) that no feature in the diff uses.
-- **Plain local storage.** A token or personal data is stored outside the system keychain (Keychain, Keystore).
-- **Unvalidated deep link.** An incoming link triggers an action or opens a protected screen without a check.
-- **Unencrypted transport.** A request goes over HTTP, or certificate verification is disabled.
-- **Secret in the binary.** A private key or an API secret is compiled into the application.
+- `excessive-permission` **Excessive permission.** The manifest gains a permission or a host that no feature in the diff uses.
+- `plain-local-storage` **Plain local storage.** A token or personal data is stored in a settings file or plain storage rather than in the system keychain.
+- `deep-link-action` **Unvalidated deep link.** A custom scheme or a file association triggers an action or opens a protected view without a check.
+- `unencrypted-transport` **Unencrypted transport.** A request goes over HTTP, or certificate verification is disabled.
+- `secret-in-build` **Secret in the shipped build.** A private key or an API secret enters the files shipped to users (bundle, binary, game files).
+- `exported-component` **Exported component.** An activity, a service, a receiver or a content provider is exported to other applications without a permission that restricts who calls it.
+- `webview-bridge` **WebView bridge open to any page.** A JavaScript interface or a message handler of a WebView answers pages from any origin, or file access is enabled.
+
+Domains: supply-chain, auth-sessions
 
 ## Deliverable
 

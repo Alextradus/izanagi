@@ -7,6 +7,14 @@ The files of `references/security/` and the security parts of the type sheets ad
 | Izanagi file | Source files |
 |---|---|
 | `references/security/evidence.md` | `skills/security-audit/SKILL.md` (core principles, severity), `skills/security-audit/HUNTING.md` (candidate gate) |
+| `references/security/domains/supply-chain.md` | `skills/security-audit/SUPPLY-CHAIN-AND-RELEASE.md` |
+| `references/security/domains/llm-agents.md` | `skills/security-audit/AI-AND-LLM.md` |
+| `references/security/domains/auth-sessions.md` | `skills/security-audit/WEB-PROTOCOL-AND-AUTH.md` |
+| `references/security/domains/data-isolation.md` | `skills/security-audit/DATA-ISOLATION-AND-LIFECYCLE.md` |
+| `references/security/domains/resource-exhaustion.md` | `skills/security-audit/RESOURCE-EXHAUSTION-AND-AVAILABILITY.md` |
+| `references/security/domains/cloud-deployment.md` | `skills/security-audit/CLOUD-AND-DEPLOYMENT.md` |
+| `references/security/domains/native-memory.md` | `skills/security-audit/MEMORY-SAFETY-AND-BINARY.md` |
+| "Security" sections of `references/types/*.md` | `skills/security-audit/ATTACK-CLASSES.md`, `skills/security-audit/CLIENT-SIDE.md`, `skills/security-audit/DESKTOP-MOBILE-AND-LOCAL-IPC.md` |
 
 ## Licence of the source
 
