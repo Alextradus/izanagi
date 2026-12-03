@@ -1637,4 +1637,165 @@ ci 7 --delai x
 export PATH="$path_initial"
 unset FAUX_GH IZANAGI_CI_PAUSE IZANAGI_CI_APPARITION
 
+# ============ slices.sh ============
+# A fake gh logs each call in $FS/calls and answers from files of $FS: milestones (one
+# title per line), labels, issues (the lines `gh issue list --jq` would print:
+# number, state, login or `-`, title, tab separated), assignees (those of the issue).
+# $FAUX_FAIL, a text, makes every call whose arguments contain it fail.
+sl="$tmp/sl"
+mkdir -p "$sl/bin"
+cat >"$sl/bin/gh" <<'FAUX'
+#!/usr/bin/env bash
+echo "$*" >>"$FS/calls"
+if [[ -n ${FAUX_FAIL:-} && $* == *"$FAUX_FAIL"* ]]; then
+  echo "fake gh: HTTP 500" >&2
+  exit 1
+fi
+case "$1 $2" in
+  'api user') echo alice ;;
+  'api repos/{owner}/{repo}/collaborators') printf 'alice\nBob\n' ;;
+  'api repos/{owner}/{repo}/milestones?state=all') cat "$FS/milestones" 2>/dev/null || true ;;
+  'api repos/{owner}/{repo}/milestones') todo="$*"; echo "${todo#*title=}" >>"$FS/milestones" ;;
+  'label list') cat "$FS/labels" 2>/dev/null || true ;;
+  'label create') echo "$3" >>"$FS/labels" ;;
+  'issue create')
+    n=$(($(cat "$FS/n" 2>/dev/null || echo 40) + 1))
+    echo "$n" >"$FS/n"
+    echo "https://github.com/acme/essai/issues/$n"
+    ;;
+  'issue list') cat "$FS/issues" 2>/dev/null || true ;;
+  'issue view') cat "$FS/assignees" 2>/dev/null || true ;;
+  'issue close' | 'issue edit') : ;;
+  *) echo "fake gh: $*" >&2; exit 1 ;;
+esac
+FAUX
+chmod +x "$sl/bin/gh"
+path_sl="$PATH"
+export PATH="$sl/bin:$PATH" FS="$sl/r"
+
+# slices <args>…: runs slices.sh with a clean log; fills $sortie, $code and $appels.
+slices() {
+  code=0
+  : >"$FS/calls"
+  sortie="$(bash "$racine/scripts/slices.sh" "$@" 2>&1)" || code=$?
+  appels="$(cat "$FS/calls")"
+}
+nouveau_sl() { rm -rf "$FS"; mkdir -p "$FS"; unset FAUX_FAIL; }
+nouveau_sl
+
+slices whoami
+[[ $code -eq 0 && $sortie == alice ]] || echoue "slices: whoami: code $code: $sortie"
+slices collaborators
+[[ $code -eq 0 && $sortie == $'alice\nBob' ]] || echoue "slices: collaborators: code $code: $sortie"
+grep -qF -- '--paginate' <<<"$appels" || echoue "slices: collaborators without --paginate: $appels"
+
+# setup: creates the label and the milestone, then nothing the second time.
+slices setup v2.0
+[[ $code -eq 0 && $sortie == $'created label slice\ncreated milestone v2.0' ]] || echoue "slices: setup: code $code: $sortie"
+grep -qF 'milestones -f title=v2.0' <<<"$appels" || echoue "slices: setup: milestone call: $appels"
+slices setup v2.0
+[[ $code -eq 0 && -z $sortie ]] || echoue "slices: second setup: code $code: $sortie"
+grep -qE 'create' <<<"$appels" && echoue "slices: second setup creates: $appels"
+# A closed milestone of the same name is found: the lookup reads every state.
+grep -qF 'state=all' <<<"$appels" || echoue "slices: setup does not read the closed milestones: $appels"
+# Another milestone: only the milestone is created.
+slices setup a+b
+[[ $code -eq 0 && $sortie == 'created milestone a+b' ]] || echoue "slices: setup a+b: code $code: $sortie"
+# A milestone whose name only contains the existing one is not the existing one.
+slices setup v2.0.1
+[[ $sortie == 'created milestone v2.0.1' ]] || echoue "slices: setup v2.0.1: $sortie"
+
+# create: the issue number comes from the URL gh prints; the call carries every part.
+printf 'corps\n' >"$sl/body.md"
+slices create v2.0 3 Bob 'v2.0: slice 3, login' "$sl/body.md"
+[[ $code -eq 0 && $sortie == 41 ]] || echoue "slices: create: code $code: $sortie"
+for part in 'issue create' '--milestone v2.0' '--label slice' '--assignee Bob' '--title v2.0: slice 3, login' "--body-file $sl/body.md"; do
+  grep -qF -- "$part" <<<"$appels" || echoue "slices: create lacks $part: $appels"
+done
+slices create v2.0 3 'bad login' 'v2.0: slice 3, x' "$sl/body.md"
+[[ $code -eq 2 ]] || echoue "slices: create, bad login: code $code: $sortie"
+grep -q 'issue create' <<<"$appels" && echoue "slices: create ran with a bad login"
+slices create v2.0 x Bob 'v2.0: slice 3, x' "$sl/body.md"
+[[ $code -eq 2 ]] || echoue "slices: create, bad number: code $code"
+slices create v2.0 3 Bob 'v2.0: slice 3, x' "$sl/absent.md"
+[[ $code -eq 2 ]] || echoue "slices: create, missing body: code $code"
+slices create v2.0 3 Bob
+[[ $code -eq 2 ]] || echoue "slices: create, missing arguments: code $code"
+
+# list: sorted by N, `-` without assignee, closed in lower case, titles of another
+# milestone or without the pattern left out.
+nouveau_sl
+printf '%s\n' \
+  $'12\topen\tBob\tv2.0: slice 10, last' \
+  $'11\tclosed\t-\tv2.0: slice 2, second' \
+  $'10\topen\talice\tv2.0: slice 1, first' \
+  $'13\topen\talice\tv2x0: slice 4, other milestone' \
+  $'14\topen\talice\tv2.0: no number here' >"$FS/issues"
+slices list v2.0
+attendu=$'1\t#10\topen\talice\tv2.0: slice 1, first\n2\t#11\tclosed\t-\tv2.0: slice 2, second\n10\t#12\topen\tBob\tv2.0: slice 10, last'
+[[ $code -eq 0 && $sortie == "$attendu" ]] || echoue "slices: list v2.0: code $code: $sortie"
+grep -qF -- '--label slice' <<<"$appels" && grep -qF -- '--state all' <<<"$appels" && grep -qF -- '--milestone v2.0' <<<"$appels" || echoue "slices: list call: $appels"
+# The name is escaped: `a+b` is a plain text, and does not match `aab`.
+printf '%s\n' $'20\topen\t-\ta+b: tâche 1, ok' $'21\topen\t-\taab: tâche 2, no' >"$FS/issues"
+slices list a+b
+[[ $code -eq 0 && $sortie == $'1\t#20\topen\t-\ta+b: tâche 1, ok' ]] || echoue "slices: list a+b: code $code: $sortie"
+: >"$FS/issues"
+slices list v2.0
+[[ $code -eq 0 && -z $sortie ]] || echoue "slices: list empty: code $code: $sortie"
+
+# close, assign, edit.
+slices close 41 17
+[[ $code -eq 0 ]] || echoue "slices: close: code $code: $sortie"
+grep -qF 'issue close 41 --comment Merged in #17.' <<<"$appels" || echoue "slices: close call: $appels"
+slices close 41 pr
+[[ $code -eq 2 ]] || echoue "slices: close, bad pr: code $code"
+slices close '4 1' 17
+[[ $code -eq 2 ]] || echoue "slices: close, bad issue: code $code"
+printf 'alice\nBob\n' >"$FS/assignees"
+slices assign 41 carol
+[[ $code -eq 0 ]] || echoue "slices: assign: code $code: $sortie"
+grep -qF -- '--add-assignee carol' <<<"$appels" && grep -qF -- '--remove-assignee alice,Bob' <<<"$appels" || echoue "slices: assign replaces: $appels"
+: >"$FS/assignees"
+slices assign 41 carol
+grep -qF -- '--remove-assignee' <<<"$appels" && echoue "slices: assign removes nobody: $appels"
+slices assign 41 'a b'
+[[ $code -eq 2 ]] || echoue "slices: assign, bad login: code $code"
+slices edit 41 "$sl/body.md"
+[[ $code -eq 0 ]] || echoue "slices: edit: code $code: $sortie"
+grep -qF -- "issue edit 41 --body-file $sl/body.md" <<<"$appels" || echoue "slices: edit call: $appels"
+slices edit 41 "$sl/absent.md"
+[[ $code -eq 2 ]] || echoue "slices: edit, missing file: code $code"
+
+# Refusals: no subcommand, unknown one, empty name, name with a newline.
+slices
+[[ $code -eq 2 ]] || echoue "slices: no subcommand: code $code"
+slices frobnicate
+[[ $code -eq 2 ]] || echoue "slices: unknown subcommand: code $code"
+slices setup ''
+[[ $code -eq 2 ]] || echoue "slices: empty milestone: code $code"
+slices list $'a\nb'
+[[ $code -eq 2 ]] || echoue "slices: newline in milestone: code $code"
+[[ -z $appels ]] || echoue "slices: a refused call reached gh: $appels"
+
+# A failing gh: code 1 and the message, for each subcommand.
+for cas in 'whoami|api user' 'collaborators|collaborators' 'setup v2.0|label list' 'list v2.0|issue list' 'close 41 17|issue close' "edit 41 $sl/body.md|issue edit"; do
+  nouveau_sl
+  export FAUX_FAIL="${cas#*|}"
+  # shellcheck disable=SC2086
+  slices ${cas%%|*}
+  [[ $code -eq 1 ]] || echoue "slices: ${cas%%|*} with gh failing: code $code: $sortie"
+  grep -qF 'slices.sh: gh failed: ' <<<"$sortie" || echoue "slices: ${cas%%|*} with gh failing: $sortie"
+done
+nouveau_sl
+export FAUX_FAIL='milestones -f'
+slices setup v2.0
+[[ $code -eq 1 ]] || echoue "slices: milestone creation failing: code $code: $sortie"
+nouveau_sl
+export FAUX_FAIL='issue create'
+slices create v2.0 3 Bob 'v2.0: slice 3, x' "$sl/body.md"
+[[ $code -eq 1 ]] || echoue "slices: create with gh failing: code $code: $sortie"
+nouveau_sl
+export PATH="$path_sl"
+unset FS FAUX_FAIL
+
 echo "tools.sh: all cases pass"
