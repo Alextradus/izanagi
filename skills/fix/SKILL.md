@@ -26,8 +26,8 @@ A fix is born outside a milestone or inside a milestone. The whole skill depends
 |---|---|---|
 | Base | the main branch | the current branch, the milestone's or a slice's |
 | State | its own: `flow=fix` | the milestone's, plus the `fix` key |
-| Journal | `.izanagi/journal/fix-<short name>.md` | the milestone journal |
-| Risk level | written in the state | noted in the milestone journal |
+| Journal | `.izanagi/journal/fix-<short name>.md` | the milestone journal, or the slice journal `.izanagi/journal/<plan name>-t<N>.md` when the base is a slice branch (a milestone opened before 0.11 keeps its single journal) |
+| Risk level | written in the state | noted in that journal |
 | Version | the patch goes up | the version does not move |
 | PR | to the main branch | to the base |
 
@@ -77,7 +77,7 @@ End: the cause is proven by a committed red test.
 
 ## 4. Fix
 
-1. Propose the risk level from `references/risk.md`, normal by default, and have the user confirm it. If you come back here after a test that still shows the bug, keep the level already confirmed, without asking again. Outside a milestone, run `state.sh set phase=work risk=<level> --commit`, on resume too, so the state says the current phase. In a milestone, write nothing in the state, which is the milestone's: add the line `Fix <short name>: level <level>` to the milestone journal and commit it, once per fix.
+1. Propose the risk level from `references/risk.md`, normal by default, and have the user confirm it. If you come back here after a test that still shows the bug, keep the level already confirmed, without asking again. Outside a milestone, run `state.sh set phase=work risk=<level> --commit`, on resume too, so the state says the current phase. In a milestone, write nothing in the state, which is the milestone's: add the line `Fix <short name>: level <level>` to the journal of the table above and commit it, once per fix.
 2. Start an `izanagi:implementer` subagent. Its brief: the diagnosis report, the regression test to make pass, the instruction to fix only this cause, and the absolute path of `${CLAUDE_PLUGIN_ROOT}/references/languages/index.md`. A plugin hook runs the verification again when it stops.
 3. Read its report. With the status "question" or "blocked", answer or ask the user, then start an implementer again with the answer.
 
@@ -125,7 +125,7 @@ End: the PR is open and the user confirms the bug is gone.
 
 **In a milestone.**
 
-1. Add the line `Fix <short name>: <cause in one sentence>` to the milestone journal, and commit it. Do not ask the lesson question: the milestone retrospective will read this journal.
+1. Add the line `Fix <short name>: <cause in one sentence>` to the journal of the table above, and commit it. Do not ask the lesson question: the milestone retrospective will read this journal.
 2. Run `state.sh set fix= --commit`, which removes the key. Check with `git diff <base> -- .izanagi/state.env` that the state no longer differs from the base's except by its date, then push.
 3. Merge the PR into the base, with the user's agreement, once its CI is finished and green ("Waiting for the CI", outside steps).
 4. Go back to the up-to-date base, then delete the `fix/<short name>` branch, locally and on the remote.
@@ -138,5 +138,5 @@ End: the PR is merged, the fix branch deleted, and the base carries neither a fi
 - **Conflict.** A rebase or a merge in conflict goes through `izanagi:merge-conflicts`.
 - **Waiting for the CI.** Before proposing to merge a PR, wait for its CI to finish: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/wait-ci.sh" <PR number>`. The script waits for the checks of the last commit to appear, then to finish. Code 0: propose the merge. Code 1: do not propose it, show the red checks, fix on the PR's branch, push, then wait again. Code 3 (no check) or 4 (timeout): show the output to the user and only merge if they ask. "no checks reported" right after a push does not mean the CI is green.
 - **Push refused.** A plugin hook refuses a `git push` aimed at the main branch. Do not work around it.
-- **Abandon.** If the user gives up the fix, leave neither state nor branch. Outside a milestone: `state.sh clear --commit`. In a milestone: `state.sh set fix= --commit`. Then close the PR if it exists (`gh pr close`), go back to the base and delete the `fix/<short name>` branch, locally with `git branch -D`, since it is not merged, and on the remote. In a milestone, note the abandon in the milestone journal.
-- **Second bug found along the way.** Do not fix it in this branch. Open an issue with the user's agreement, or note it in the milestone journal.
+- **Abandon.** If the user gives up the fix, leave neither state nor branch. Outside a milestone: `state.sh clear --commit`. In a milestone: `state.sh set fix= --commit`. Then close the PR if it exists (`gh pr close`), go back to the base and delete the `fix/<short name>` branch, locally with `git branch -D`, since it is not merged, and on the remote. In a milestone, note the abandon in that journal.
+- **Second bug found along the way.** Do not fix it in this branch. Open an issue with the user's agreement, or note it in that journal.

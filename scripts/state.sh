@@ -5,7 +5,8 @@
 #   state.sh start <flow> <name> [--commit]   flow: milestone, task or fix
 #   state.sh set <key>=<value>… [--commit]    keys: phase, slice, round, plan,
 #                                             risk, issue, fix, owner
-#   state.sh restore <branch>                 writes the state of <branch>, commits it alone
+#   state.sh restore <branch>                 writes the state of <branch> (or of origin/<branch> if only
+#                                             the remote has it), commits it alone
 #   state.sh get [key]
 #   state.sh clear [--commit]
 #
@@ -80,7 +81,8 @@ case "$commande" in
     if [[ $flux == milestone ]]; then
       if login="$(gh api user --jq .login 2>/dev/null)" && [[ $login =~ ^[A-Za-z0-9-]+$ ]]; then
         etat[owner]="$login"
-      else
+      elif [[ $(kv_get "$racine/.izanagi/config.env" team 2>/dev/null || true) == group ]]; then
+        # Only group needs the owner: solo stays quiet.
         echo "state.sh: gh did not give the login, owner not written" >&2
       fi
     fi
@@ -131,10 +133,20 @@ case "$commande" in
     [[ ${#args[@]} -eq 2 ]] || refuse "usage: state.sh restore <branch>"
     branche="${args[1]}"
     [[ -n $branche && $branche != -* ]] || refuse "branch refused: $branche"
-    if ! contenu="$(git -C "$racine" show "$branche:.izanagi/state.env" 2>/dev/null)"; then
+    # A branch that exists only on the remote is read as origin/<branch>.
+    ref="$branche"
+    if ! git -C "$racine" rev-parse --verify --quiet "refs/heads/$branche" >/dev/null &&
+      git -C "$racine" rev-parse --verify --quiet "refs/remotes/origin/$branche" >/dev/null; then
+      ref="origin/$branche"
+    fi
+    # The `<reference>:<path>` name goes through standard input: as an argument, Git Bash
+    # on Windows takes `origin/x:…` for a list of paths and rewrites it.
+    contenu="$(printf '%s:.izanagi/state.env\n' "$ref" | git -C "$racine" cat-file --batch 2>/dev/null || true)"
+    if [[ ${contenu%%$'\n'*} != *" blob "* ]]; then
       echo "state.sh: no state on $branche" >&2
       exit 1
     fi
+    contenu="${contenu#*$'\n'}"
     # $(…) drops the trailing newlines: compare and write with one added back.
     if [[ -f $fichier && $(<"$fichier") == "$contenu" ]]; then
       echo "state.sh: state already matches $branche"

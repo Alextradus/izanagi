@@ -234,7 +234,7 @@ case "$(plugin_declared "$cible/.claude/settings.json")" in
   *) ecart "plugin declared" ".claude/settings.json does not declare izanagi@izanagi" ;;
 esac
 
-# In group, the user must be able to push to the repository (decision 176).
+# In group, the user must be able to push to the repository (decision 175).
 if [[ $equipe == group ]]; then
   if ! command -v gh >/dev/null 2>&1; then
     ecart "gh write access" "gh is missing from the PATH"

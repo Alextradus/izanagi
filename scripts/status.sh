@@ -10,7 +10,10 @@
 # In `group` (the `team` key of .izanagi/config.env), the line of a milestone is followed
 # by one line per slice issue of its GitHub milestone (slices.sh list), with the open PR
 # of the slice, then `all slices merged: milestone review by <owner>` when they are all
-# closed. `solo` calls no `gh`, nor does a milestone whose plan has no `**Issue:**` line. A `gh` failure prints `slice issues unavailable (gh)`.
+# closed. `solo` calls no `gh`, nor does a milestone whose plan has no `**Issue:**` line.
+# A `gh` failure prints `slice issues unavailable (gh)`. A slice branch (name ending in
+# `-t<N>`) gets none of these lines, even when its state was restored from the milestone's
+# and has no `slice` field.
 # Without a flow branch, prints `no open flow`.
 set -euo pipefail
 
@@ -121,7 +124,7 @@ while IFS= read -r nom; do
     ligne="no state"
   fi
   printf '%s\t%s\n' "$tri" "$marque$retrait$nom  $ligne"
-  if [[ $equipe == group && $nom == milestone/* && $nom != fix/* ]] &&
+  if [[ $equipe == group && $nom == milestone/* && ! $nom =~ $re_tranche ]] &&
     [[ $(kv_get "$tmp" flow || true) == milestone ]] && ! kv_get "$tmp" slice >/dev/null &&
     ! kv_get "$tmp" fix >/dev/null &&
     plan_a_des_issues "${refs[$nom]}" "$(kv_get "$tmp" plan || true)"; then
