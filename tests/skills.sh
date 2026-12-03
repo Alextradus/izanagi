@@ -50,14 +50,14 @@ for d in skills/*/; do
   [[ " ${skills[*]} " == *" $s "* ]] || echoue "skills/$s missing from this test's list"
 done
 
-for a in implementer reviewer-standards reviewer-spec reviewer-security diagnostician; do
+for a in implementer reviewer-standards reviewer-spec reviewer-security security-verifier diagnostician; do
   f="agents/$a.md"
   [[ -f $f ]] || echoue "$f missing"
   [[ $(champ "$f" name) == "$a" ]] || echoue "$f: name differs from \"$a\""
   [[ -n $(champ "$f" description) ]] || echoue "$f: empty description"
 done
 
-for a in reviewer-standards reviewer-spec reviewer-security; do
+for a in reviewer-standards reviewer-spec reviewer-security security-verifier; do
   f="agents/$a.md"
   outils="$(champ "$f" tools)"
   [[ -n $outils ]] || echoue "$f: tools field missing or not in the one-line form"
@@ -469,6 +469,17 @@ conflits="$(awk -F'|' 'NF == 3 {
 # 0.12, decision 183: init proposes the security domains.
 for mot in '`security_domains`' '.claude-plugin/' '**Security domains**'; do
   grep -qF -- "$mot" skills/init/SKILL.md || echoue "skills/init does not name $mot"
+done
+
+# 0.12, decisions 184 to 186: a fresh verifier per Important security finding.
+for mot in 'izanagi:security-verifier' '`to validate`' 'security verifiers started' 'evidence.md'; do
+  grep -qF -- "$mot" skills/review/SKILL.md || echoue "skills/review does not name $mot"
+done
+for mot in 'evidence.md' 'Security domains' '`Principal`' '`Boundary`' '`Result`' '`Trace`'; do
+  grep -qF -- "$mot" agents/reviewer-security.md || echoue "agents/reviewer-security.md does not name $mot"
+done
+for mot in 'evidence.md' '`confirmed`' '`to validate`' '`rejected`' 'refute'; do
+  grep -qF -- "$mot" agents/security-verifier.md || echoue "agents/security-verifier.md does not name $mot"
 done
 
 echo "skills.sh: all cases pass"

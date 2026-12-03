@@ -78,9 +78,25 @@ Start the `izanagi:reviewer-standards` and `izanagi:reviewer-spec` subagents in 
 - the dismissed findings noted in the journal for this milestone, so it does not bring them back;
 - the minor findings the task reviews left in the journal, to confirm with a label or to dismiss.
 
-The Spec reviewer also receives the Spec axis. The Standards reviewer reads `docs/CODING_STANDARDS.md`, `CLAUDE.md` and `docs/standards/` itself, and also receives the absolute path of `${CLAUDE_PLUGIN_ROOT}/references/languages/index.md`, which leads it to each language's general rules. The Security reviewer also receives the absolute path of `${CLAUDE_PLUGIN_ROOT}/references/types/<type>.md`, where `<type>` is the application type given by `docs/agents/harness.md`. For a project with several types, pass it each sheet.
+The Spec reviewer also receives the Spec axis. The Standards reviewer reads `docs/CODING_STANDARDS.md`, `CLAUDE.md` and `docs/standards/` itself, and also receives the absolute path of `${CLAUDE_PLUGIN_ROOT}/references/languages/index.md`, which leads it to each language's general rules. The Security reviewer also receives the absolute paths of `${CLAUDE_PLUGIN_ROOT}/references/security/evidence.md`, of `${CLAUDE_PLUGIN_ROOT}/references/types/<type>.md`, where `<type>` is the application type given by `docs/agents/harness.md`, and of `${CLAUDE_PLUGIN_ROOT}/references/security/domains/<name>.md` for each name of the `**Security domains**` line of `harness.md`. For a project with several types, pass it each sheet. A `harness.md` without that line gives `supply-chain` only.
 
 Do not merge the reports and do not re-rank one against the other.
+
+## 3b. Verify the security findings
+
+At the `high` level, once `izanagi:reviewer-security` has answered, start one `izanagi:security-verifier` subagent per Important finding of its report, all in parallel, and announce it in one line (`<n> security verifiers started`). Pass each one:
+
+- the finding alone, with its file and line and its `Class`, `Trace`, `Principal`, `Boundary` and `Result` lines, copied word for word, without the rest of the report;
+- the same paths as the Security reviewer: `evidence.md`, the type sheets and the domain files;
+- the path of the diff file.
+
+Each verifier returns a verdict. Section 4 handles the finding according to it:
+
+- `confirmed`: the finding stays Important, with the verifier's record, whose wording replaces the reviewer's;
+- `to validate`: the finding becomes a Judgment that names the missing fact and the check of the verifier's record;
+- `rejected`: the finding is dismissed. Note it in the journal with the verifier's reason.
+
+The Security reviewer's Judgments and Nits go to section 4 without a verifier. Without an Important security finding, skip this section.
 
 ## 4. Handle each finding
 
@@ -105,7 +121,7 @@ Run the verification. The `izanagi:implementer` subagents have already committed
 
 **`low` level.** If the single round returns no Important, the review stops there. If it returns one, the retained level goes up to `normal` (`${CLAUDE_PLUGIN_ROOT}/references/risk.md`): announce it in one line, with the finding that raised it. Round 1 counts, the cap stays three rounds, and the state gets `risk=normal` when the round is committed (section 5). In round 2, start Standards and Spec. Standards reads the fixes, as below. Spec has read nothing yet: it receives the whole diff from the original base, written to a new file. The phase that called you then applies the `normal` level, manual test included.
 
-At the `normal` and `high` levels, start the first round's reviewers again with the same pieces, plus the list of the previous round's Important findings, word for word. The same list goes to each reviewer, and each answers on the findings of its axis. Check again yourself what the Spec reviewer says is not checkable from the diff. The base becomes the last commit read in the previous round, so they only read the fixes. Write this new diff to a new file. Do not run the mutation again and no longer pass `mutation.txt`.
+At the `normal` and `high` levels, start the first round's reviewers again with the same pieces, plus the list of the previous round's Important findings, word for word. The same list goes to each reviewer, and each answers on the findings of its axis. Check again yourself what the Spec reviewer says is not checkable from the diff. At the `high` level, the new Important findings of `izanagi:reviewer-security` go through section 3b before section 4; its answers on the previous round's findings do not. The base becomes the last commit read in the previous round, so they only read the fixes. Write this new diff to a new file. Do not run the mutation again and no longer pass `mutation.txt`.
 
 The review has converged when a round returns no Important.
 
