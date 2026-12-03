@@ -39,6 +39,9 @@ Return the script's output in a code block, then the list of gaps. For each, giv
 | `framework version`, `jalon.md` | `/izanagi:upgrade` |
 | `hook_push`, `hook_verification` | set `block` again in `.izanagi/config.env`. It is the user's choice: remind them without insisting |
 | `hook_destructive` | set `ask` again in `.izanagi/config.env`. Same remark |
+| `team` | set `team` to `solo` or `group` in `.izanagi/config.env`, then run `/izanagi:upgrade` |
+| `plugin declared` | add the template's `extraKnownMarketplaces` and `enabledPlugins` keys to `.claude/settings.json`, with the Edit tool, without touching the other keys. When the line says the file sets `izanagi@izanagi` to false, it is the user's choice: remind them without insisting |
+| `gh write access` | in `group`, the user must be able to push to the repository: ask a repository admin for write access, or run `gh auth login` when the line says `gh` is not logged in |
 | `permissions` | add the cited rules to the `permissions.deny` list of `.claude/settings.json`, with the Edit tool, without touching the other keys |
 | `pinned actions` | replace the tag of each cited action with its commit's SHA, the tag as a comment (`uses: <action>@<SHA> # v1.2.3`). The SHA is read with `gh api repos/<owner>/<action>/commits/<tag> --jq .sha` |
 | `tool gitleaks` | `winget install Gitleaks.Gitleaks` on Windows, `brew install gitleaks` on macOS, the binary from https://github.com/gitleaks/gitleaks/releases on Linux |

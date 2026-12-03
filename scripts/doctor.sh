@@ -218,6 +218,43 @@ else
   ecart permissions "rules missing from .claude/settings.json: $manquantes"
 fi
 
+# `team` is solo or group; a missing key reads as solo.
+equipe="$(kv_get "$config" team 2>/dev/null || true)"
+equipe="${equipe:-solo}"
+if [[ $equipe == solo || $equipe == group ]]; then
+  ok team
+else
+  ecart team "must be solo or group"
+fi
+
+# The project declares the plugin in .claude/settings.json (decision 163).
+case "$(plugin_declared "$cible/.claude/settings.json")" in
+  yes) ok "plugin declared" ;;
+  disabled) ecart "plugin declared" ".claude/settings.json sets izanagi@izanagi to false" ;;
+  *) ecart "plugin declared" ".claude/settings.json does not declare izanagi@izanagi" ;;
+esac
+
+# In group, the user must be able to push to the repository (decision 176).
+if [[ $equipe == group ]]; then
+  if ! command -v gh >/dev/null 2>&1; then
+    ecart "gh write access" "gh is missing from the PATH"
+  elif ! gh auth status >/dev/null 2>&1; then
+    ecart "gh write access" "gh is not logged in: run gh auth login"
+  else
+    connecte="$(gh api user --jq .login 2>/dev/null || true)"
+    depot_gh="$(cd "$cible" && gh repo view --json nameWithOwner --jq .nameWithOwner 2>/dev/null || true)"
+    ecriture=""
+    [[ -n $depot_gh ]] && ecriture="$(cd "$cible" && gh api "repos/$depot_gh" --jq .permissions.push 2>/dev/null || true)"
+    if [[ $ecriture == true ]]; then
+      ok "gh write access"
+    elif [[ $ecriture == false ]]; then
+      ecart "gh write access" "${connecte:-the logged-in user} cannot push to $depot_gh"
+    else
+      ecart "gh write access" "cannot read the permissions of ${depot_gh:-the repository}"
+    fi
+  fi
+fi
+
 # CI actions pinned by a commit's SHA. A local action (`./…`) or an image
 # (`docker://…`) has nothing to pin.
 non_epinglees=""

@@ -12,6 +12,8 @@ You never install a tool on your own. When a tool is missing (rustup, node, uv, 
 
 **Language.** The first thing you ask, before anything else, is the language Izanagi speaks and writes in for this project: the `language` key, an ISO 639-1 code. Propose the language of the user's first message, or the value given as an argument (`language=fr`). From that answer on, speak to the user in that language, and write every file of the project, every commit and every PR in it.
 
+**Team.** The second question, in an existing project as in an empty folder: "Will other people take slices of milestones in this project, each from their own machine?" Yes gives `team=group`, no gives `team=solo`. `solo` adds nothing to the flows.
+
 ## 1. Locate the project
 
 Recognise the case, the first that applies:
@@ -32,7 +34,7 @@ End: you announce the case in one line.
 
 A value given as an argument of `/izanagi:init` (`type=cli`, `vault=no`) counts as an answer: do not ask its question.
 
-- **Empty folder.** Run the interview of `references/interview.md`: the language question, then two AskUserQuestion calls at most, without asking again a question the user's message already settled.
+- **Empty folder.** Run the interview of `references/interview.md`: the language question, the team question, then two AskUserQuestion calls at most, without asking again a question the user's message already settled.
 - **Existing project.** Detect the components (see below). Ask in a single AskUserQuestion call the application type, the spec, the manual test with its location, and the vault. For the `api` or `web-frontend` type, add the deployment command ("to define" if the user does not know it). With several components, add the one that carries the project's version. Each question has its proposed value first: the sheet of the most likely type for the type, the manual test and the location; `docs/specs/<date>-<project>-design.md` for the spec, the path where `izanagi:brainstorming` will write it; `no` for the vault, the first component for the version. The target systems come from `.github/workflows/ci.yml` if it exists, otherwise they are `linux,windows`.
 
 **Component detection.** A `Cargo.toml` gives `rust`, a `package.json` gives `typescript`, a `pyproject.toml` gives `python`. Look for them at the root and one level below, outside `node_modules`, `target` and `.venv`. A manifest under a root workspace of the same stack (Cargo workspace, npm `workspaces`) is not a separate component. Code without these manifests (`go.mod`, `pom.xml`, `build.gradle`, `*.csproj`, `Package.swift`…) also gives a component. Propose it with its stack's name (`go`, `java`, `csharp`, `swift`), and `install.sh` will write it a `# TO WRITE` section. The root component has its stack as name and `.` as path. A component in a subfolder has the folder's name. Names and stacks follow `[a-z0-9-]`, and a stack is never `none`, `core`, `code`, `vault` or `multi`. The launch comes from the manifest: `npm run dev` if `package.json` has a `dev` script, `cargo run` for a Rust binary, the `[project.scripts]` entry for Python, nothing otherwise. If a TypeScript project has no `package-lock.json` (pnpm, yarn), tell the user the template runs `npm ci`.
@@ -62,6 +64,7 @@ Write the values in a scratchpad file with the Write tool, one per line (`key=va
 | Key | Meaning | Where it comes from |
 |---|---|---|
 | `language` | language of the flows and of what they write in the project, ISO 639-1 code (`en`, `fr`…) | first answer or argument, otherwise `en` |
+| `team` | `solo` or `group`: whether other people take slices of milestones in this project, each from their own machine | right after `language`, ask "Will other people take slices of milestones in this project, each from their own machine?"; yes gives `group`, no gives `solo`; a `team=` argument settles it |
 | `component` | `<name>\|<path>\|<stack>\|<launch>\|<layers>`, one line per component; `<layers>` among `unit,integration,functional` | sections 2 and 3; the layers come from the "Test layers" section of the type sheet, without the non-applicable layers |
 | `browser` | `yes` when a functional layer uses Playwright | type sheet (a front end), otherwise leave it out |
 | `functional_project` | `<folder>\|<command>` of the scenarios that cross several components | `references/interview.md`, only with several components of which one has a functional layer |
@@ -112,6 +115,8 @@ For each `different` file, read `<report>/diff/<path>.diff`. The `project/` side
 - **Divergence** (both): the project and the template say the same thing differently. Quote both versions.
 
 An already present `.claude/settings.json` comes out `different` when it carries other project settings. Add to its `permissions.deny` list the template's rules it lacks, with the Edit tool, without touching the other keys. These rules prevent Claude Code's tools from reading or writing secret files (`.env*` except `.env.example`, `*.pem`, `*.key`, `id_rsa*`, `id_ed25519*`, `id_ecdsa*`, `credentials*`). Keep the template's order: a `!` rule only excludes paths of the rules that come before it.
+
+The same file must declare the plugin, so that a teammate who opens the project gets Izanagi. Add the template's `extraKnownMarketplaces` and `enabledPlugins` keys when they are missing, with the Edit tool, without touching the other keys. A `"izanagi@izanagi": false` that is already there stays: it is the user's choice, and `/izanagi:doctor` reports it. `.claude/.gitignore` keeps `settings.local.json` out of git.
 
 A stack without a template always makes `check.sh` and `ci.yml` `different`, because the template keeps `# TO WRITE` where the project has its commands. The check of section 8 covers them, so do not classify these blocks.
 
