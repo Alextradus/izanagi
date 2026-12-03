@@ -76,6 +76,10 @@ poser_actuel() {
   sed -i -e '/^component=/{s/\bunitaire\b/unit/g;s/\bfonctionnelle\b/functional/g;s/|à préciser$/|to define/;s#tests/unitaires#tests/unit#g}' \
     -e 's/^fonctionnel_projet=/functional_project=/;s/^projet_dossier=/project_folder=/' \
     -e '/^functional_project=/s#tests/fonctionnels#tests/functional#g' "$2"
+  # 0.12 (decision 203): upgrade adds the Security domains line after Deployment.
+  if [[ -f $1/docs/agents/harness.md ]] && ! grep -q '^- \*\*Security domains\*\*' "$1/docs/agents/harness.md"; then
+    sed -i '/^- \*\*Deployment\*\*: /a - **Security domains**: supply-chain.' "$1/docs/agents/harness.md"
+  fi
   "$install" "$1" "$2" || code=$?
   rm -f "$1/.izanagi/refusals.log"
   cp -a "$garde/." "$1/.izanagi/"
@@ -307,14 +311,16 @@ migration07="$racine/scripts/migrations/0.7.0.sh"
 [[ -f $migration07 ]] || echoue "scripts/migrations/0.7.0.sh missing"
 
 # controle_harness_08 <case>: after 0.8, the harness.md of a project set up before it
-# differs from the template by the "Deployment" line only; install.sh does not touch it.
+# differs from the template by the "Deployment" line, and since 0.12 by the "Security
+# domains" line that the 0.12.0 migration adds; install.sh does not touch it.
 # Reads $sortie, the output of install.sh.
 controle_harness_08() {
   local rap diff_h
   grep -qxF 'different  docs/agents/harness.md' <<<"$sortie" || echoue "$1: harness.md: $sortie"
   rap="$(sed -n 's/^report: //p' <<<"$sortie")"
   diff_h="$(grep -E '^[+-]' "$rap/diff/docs/agents/harness.md.diff" | grep -vE '^(\+\+\+|---) ' | tr -d '\r')"
-  [[ $diff_h == '+- **Deployment**: to define.' ]] || echoue "$1: harness.md differs other than by the Deployment line: $diff_h"
+  [[ $diff_h == '+- **Deployment**: to define.'$'\n''+- **Security domains**: supply-chain.' ]] ||
+    echoue "$1: harness.md differs other than by the Deployment and Security domains lines: $diff_h"
 }
 
 # valeurs_upgrade <project>: the values file that section 3 of upgrade writes,

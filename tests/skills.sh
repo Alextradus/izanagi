@@ -392,7 +392,7 @@ grep -qF 'Copyright (c) 2025-2026 Cloudflare, Inc.' "$f" || echoue "$f does not 
 domaines_connus=" supply-chain llm-agents auth-sessions data-isolation resource-exhaustion cloud-deployment native-memory "
 motif_classe='^- `[a-z0-9]+(-[a-z0-9]+)*` \*\*[^*]+\.\*\* [^ ].*$'
 # section <file> <heading>: the lines of a `##` section.
-section() { awk -v s="## $2" '/^## / { dedans = ($0 == s) ; next } dedans' "$1" | tr -d ''; }
+section() { awk -v s="## $2" '/^## / { dedans = ($0 == s) ; next } dedans' "$1" | tr -d '\r'; }
 # classes <file> <heading>: checks the "- " lines of the section and prints `<slug>|<name>|<file>` for each.
 classes() {
   local ligne slug nom
@@ -415,15 +415,13 @@ for f in references/security/domains/*.md; do
   grep -qx '## When it applies' "$f" || echoue "$f: no ## When it applies section"
   lignes="$(classes "$f" Classes)" || exit 1
   [[ -n $lignes ]] || echoue "$f: no class"
-  toutes+="$lignes"$'
-'
+  toutes+="$lignes"$'\n'
 done
 for t in references/types/*.md; do
   lignes="$(classes "$t" Security)" || exit 1
   n="$(grep -c . <<<"$lignes" || true)"
   ((n >= 4 && n <= 12)) || echoue "$t: $n classes, 4 to 12 expected"
-  toutes+="$lignes"$'
-'
+  toutes+="$lignes"$'\n'
   ligne="$(section "$t" Security | grep '^Domains: ' || true)"
   [[ -n $ligne ]] || echoue "$t: no Domains: line in the Security section"
   for d in $(sed 's/^Domains: //; s/[.,]/ /g' <<<"$ligne"); do
@@ -438,5 +436,10 @@ conflits="$(awk -F'|' 'NF == 3 {
     else typ[$1] = 1
   } END { for (s in dom) if (s in typ) print s ": in a domain file and a type sheet" }' <<<"$toutes")"
 [[ -z $conflits ]] || echoue "class slugs: $conflits"
+
+# 0.12, decision 183: init proposes the security domains.
+for mot in '`security_domains`' '.claude-plugin/' '**Security domains**'; do
+  grep -qF -- "$mot" skills/init/SKILL.md || echoue "skills/init does not name $mot"
+done
 
 echo "skills.sh: all cases pass"

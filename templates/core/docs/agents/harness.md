@@ -6,6 +6,7 @@ The verification contract of this project. The `check-contract.sh` script of the
 - **Target systems**: {{systems}}.
 - **Manual test**: `{{manual_test}}`.
 - **Deployment**: {{deployment_line}}
+- **Security domains**: {{security_domains}}.
 
 ## Components
 

@@ -20,7 +20,7 @@ Run the application in development mode (`npm run tauri dev`, `npm start`, `carg
 
 ## Security
 
-Vulnerability classes that `reviewer-security` looks for in a diff at the high risk level, and that `/izanagi:audit` looks for in the whole project. Each class starts with its slug, which a finding copies into its `Class` line. The domain files of the `Domains:` line (`references/security/domains/`) add their classes, with the domains the project's `harness.md` declares.
+Vulnerability classes that `reviewer-security` looks for in a diff at the high risk level, and that the security audit looks for in the whole project. Each class starts with its slug, which a finding copies into its `Class` line. The domain files of the `Domains:` line (`references/security/domains/`) add their classes, with the domains the project's `harness.md` declares.
 
 - `bridge-too-wide` **Bridge too wide.** The web layer of a Tauri or Electron application gains access to the file system or to commands that no feature uses, or `nodeIntegration` is enabled.
 - `remote-content-privileged` **Remote content in the window.** A page loaded from the network, or a link the application follows, gets the application's rights.

@@ -601,6 +601,14 @@ if [[ ! ${valeurs[team]} =~ ^(solo|group)$ ]]; then
   echo "install.sh: team must be solo or group, not ${valeurs[team]}" >&2
   exit 2
 fi
+# Security domains (decision 183): names separated by commas, each a known domain.
+domaines=""
+for d in ${valeurs[security_domains]//,/ }; do
+  security_domain_known "$d" || { echo "install.sh: unknown security domain: $d" >&2; exit 2; }
+  domaines+="${domaines:+, }$d"
+done
+[[ -n $domaines ]] || { echo "install.sh: security_domains is empty" >&2; exit 2; }
+valeurs[security_domains]="$domaines"
 
 valeurs[deployment_line]="@@deployment-line@@"
 declare -a fichiers=()

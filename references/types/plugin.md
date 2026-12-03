@@ -20,7 +20,7 @@ Load the plugin in development mode in the host (F5 in VS Code, "Load unpacked" 
 
 ## Security
 
-Vulnerability classes that `reviewer-security` looks for in a diff at the high risk level, and that `/izanagi:audit` looks for in the whole project. Each class starts with its slug, which a finding copies into its `Class` line. The domain files of the `Domains:` line (`references/security/domains/`) add their classes, with the domains the project's `harness.md` declares.
+Vulnerability classes that `reviewer-security` looks for in a diff at the high risk level, and that the security audit looks for in the whole project. Each class starts with its slug, which a finding copies into its `Class` line. The domain files of the `Domains:` line (`references/security/domains/`) add their classes, with the domains the project's `harness.md` declares.
 
 - `excessive-permission` **Excessive permission.** The manifest gains a permission or a host that no feature in the diff uses.
 - `host-content-executed` **Host content executed.** The plugin evaluates or injects as code a text read in the host (page, document, tool output).

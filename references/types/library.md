@@ -20,7 +20,7 @@ Write a short trial program that imports the library, from a folder next to the 
 
 ## Security
 
-Vulnerability classes that `reviewer-security` looks for in a diff at the high risk level, and that `/izanagi:audit` looks for in the whole project. Each class starts with its slug, which a finding copies into its `Class` line. The domain files of the `Domains:` line (`references/security/domains/`) add their classes, with the domains the project's `harness.md` declares.
+Vulnerability classes that `reviewer-security` looks for in a diff at the high risk level, and that the security audit looks for in the whole project. Each class starts with its slug, which a finding copies into its `Class` line. The domain files of the `Domains:` line (`references/security/domains/`) add their classes, with the domains the project's `harness.md` declares.
 
 - `unsafe-default` **Unsafe default.** A public function disables a check by default (TLS certificate, escaping, size limit).
 - `unbounded-input` **Unbounded input.** A public function accepts input without a size or depth limit, and a caller can exhaust memory or CPU.

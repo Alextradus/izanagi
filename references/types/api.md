@@ -21,7 +21,7 @@ Start the service (`npm run dev`, `uv run fastapi dev`, `cargo run`), then call 
 
 ## Security
 
-Vulnerability classes that `reviewer-security` looks for in a diff at the high risk level, and that `/izanagi:audit` looks for in the whole project. Each class starts with its slug, which a finding copies into its `Class` line. The domain files of the `Domains:` line (`references/security/domains/`) add their classes, with the domains the project's `harness.md` declares.
+Vulnerability classes that `reviewer-security` looks for in a diff at the high risk level, and that the security audit looks for in the whole project. Each class starts with its slug, which a finding copies into its `Class` line. The domain files of the `Domains:` line (`references/security/domains/`) add their classes, with the domains the project's `harness.md` declares.
 
 - `sql-injection` **Query built from input.** Request input enters an SQL, NoSQL or search query by concatenation, without a bound parameter.
 - `command-injection` **Command built from input.** An argument or the content of a file enters a shell command without escaping.

@@ -20,7 +20,7 @@ A web application running in the browser.
 
 ## Security
 
-Vulnerability classes that `reviewer-security` looks for in a diff at the high risk level, and that `/izanagi:audit` looks for in the whole project. Each class starts with its slug, which a finding copies into its `Class` line. The domain files of the `Domains:` line (`references/security/domains/`) add their classes, with the domains the project's `harness.md` declares.
+Vulnerability classes that `reviewer-security` looks for in a diff at the high risk level, and that the security audit looks for in the whole project. Each class starts with its slug, which a finding copies into its `Class` line. The domain files of the `Domains:` line (`references/security/domains/`) add their classes, with the domains the project's `harness.md` declares.
 
 - `xss` **XSS.** External data reaches the DOM through `innerHTML`, `dangerouslySetInnerHTML`, `v-html` or a `javascript:` URL, without escaping.
 - `token-in-web-storage` **Exposed token.** An authentication token is stored in `localStorage` or in a global variable a third-party script can read.

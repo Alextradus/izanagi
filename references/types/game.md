@@ -21,7 +21,7 @@ Start the game (`cargo run`, `npm run dev`) and play a full game, by hand. Rende
 
 ## Security
 
-Vulnerability classes that `reviewer-security` looks for in a diff at the high risk level, and that `/izanagi:audit` looks for in the whole project. Each class starts with its slug, which a finding copies into its `Class` line. The domain files of the `Domains:` line (`references/security/domains/`) add their classes, with the domains the project's `harness.md` declares.
+Vulnerability classes that `reviewer-security` looks for in a diff at the high risk level, and that the security audit looks for in the whole project. Each class starts with its slug, which a finding copies into its `Class` line. The domain files of the `Domains:` line (`references/security/domains/`) add their classes, with the domains the project's `harness.md` declares.
 
 - `trusting-the-client` **Trusting the client.** In multiplayer, the server accepts a position, a score or an inventory sent by the client without recomputing it.
 - `unsafe-player-file` **Player file loaded without checks.** A save or a mod provided by the player is deserialized through a format that runs code, or writes outside the game folder.

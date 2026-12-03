@@ -20,7 +20,7 @@ Run the application on an emulator or a plugged-in device (`npx expo start`, `fl
 
 ## Security
 
-Vulnerability classes that `reviewer-security` looks for in a diff at the high risk level, and that `/izanagi:audit` looks for in the whole project. Each class starts with its slug, which a finding copies into its `Class` line. The domain files of the `Domains:` line (`references/security/domains/`) add their classes, with the domains the project's `harness.md` declares.
+Vulnerability classes that `reviewer-security` looks for in a diff at the high risk level, and that the security audit looks for in the whole project. Each class starts with its slug, which a finding copies into its `Class` line. The domain files of the `Domains:` line (`references/security/domains/`) add their classes, with the domains the project's `harness.md` declares.
 
 - `excessive-permission` **Excessive permission.** The manifest gains a permission or a host that no feature in the diff uses.
 - `plain-local-storage` **Plain local storage.** A token or personal data is stored in a settings file or plain storage rather than in the system keychain.

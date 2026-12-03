@@ -218,6 +218,15 @@ plugin_declared() {
   fi
 }
 
+# The security domains of decision 182 of the 0.12 spec, one file each in
+# references/security/domains/.
+SECURITY_DOMAINS="supply-chain llm-agents auth-sessions data-isolation resource-exhaustion cloud-deployment native-memory"
+
+# security_domain_known <name>: returns 0 when the name is one of SECURITY_DOMAINS.
+security_domain_known() {
+  [[ " $SECURITY_DOMAINS " == *" $1 "* ]]
+}
+
 # json_echappe <text>: prints the text ready to go between quotes in JSON.
 json_echappe() {
   local t=$1 bo
