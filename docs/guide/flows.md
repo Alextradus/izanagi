@@ -228,14 +228,15 @@ The flows load eight skills of the plugin, absent from the command menu:
 | `diagnosing` | looks for the cause of a bug |
 | `merge-conflicts` | resolves a merge or rebase conflict |
 
-Five subagents do the delegated work:
+Six subagents do the delegated work:
 
 | Subagent | Role | Tools |
 |---|---|---|
 | `implementer` | writes the code and the tests of a task | read and write |
 | `reviewer-standards` | reads the diff against the rules of the project and of the language | read only |
 | `reviewer-spec` | reads the diff against the spec and the test layers | read only |
-| `reviewer-security` | looks for the vulnerabilities of the application type, at the high level | read only |
+| `reviewer-security` | looks for the vulnerabilities of the application type and of the project's security domains, at the high level | read only |
+| `security-verifier` | tries to refute each Important finding of `reviewer-security`, one verifier per finding | read only |
 | `diagnostician` | proves the cause of a bug with a red test | read and write |
 
 In an Izanagi project, the `izanagi:*` skills take precedence over the skills with the same role from another plugin, Superpowers included.
