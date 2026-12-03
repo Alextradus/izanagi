@@ -370,4 +370,19 @@ grep -qF '`**Issue:**` lines' skills/status/SKILL.md || echoue "skills/status do
 # Final review of 0.11: a fix on a slice branch writes the slice journal (decision 165).
 grep -qF -- '-t<N>.md' skills/fix/SKILL.md || echoue "skills/fix does not name the slice journal -t<N>.md"
 
+# 0.12, evidence bar (decisions 179, 180): four sections in order, the verdicts and
+# the severities. NOTICE (decision 178): the source's commit and its MIT copyright.
+f=references/security/evidence.md
+[[ -f $f ]] || echoue "$f missing"
+titres="$(grep -E '^## ' "$f" | tr -d '\r' | paste -sd '|' -)"
+[[ $titres == "## What a finding names|## What is not a finding|## Verdicts|## Severity" ]] ||
+  echoue "$f: sections differ from the four of the plan: $titres"
+for mot in '`confirmed`' '`to validate`' '`rejected`' '`critical`' '`high`' '`medium`' '`low`'; do
+  grep -qF -- "$mot" "$f" || echoue "$f does not name $mot"
+done
+f=references/security/NOTICE.md
+[[ -f $f ]] || echoue "$f missing"
+grep -qF 'c1c8a8c1471069fb0e188eeaff69b8e8db6564a8' "$f" || echoue "$f does not give the source's commit"
+grep -qF 'Copyright (c) 2025-2026 Cloudflare, Inc.' "$f" || echoue "$f does not carry the MIT copyright"
+
 echo "skills.sh: all cases pass"
