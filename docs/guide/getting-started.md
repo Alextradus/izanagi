@@ -76,7 +76,7 @@ To change the value later, edit the key in `.izanagi/config.env`, then run `/iza
 A second machine of yours, or a contributor of a `group` project, joins like this:
 
 1. Clone the repository and open it in Claude Code. The project's `.claude/settings.json` declares the plugin, so Claude Code proposes to install it: accept.
-2. Install the tools of the verification. `scripts/check.sh` prints each missing tool with its install command, `gitleaks` included (`winget install gitleaks.gitleaks` on Windows, `brew install gitleaks` on macOS).
+2. Install the tools of the verification. `/izanagi:doctor` lists the missing ones. When `gitleaks` is missing, `scripts/check.sh` prints its install command for your system (`winget install gitleaks.gitleaks` on Windows, `brew install gitleaks` on macOS).
 3. Run `/izanagi:doctor`. It checks the machine and the project, and proposes a fix for each gap. In `group`, it also checks that `gh` is logged in and that you can push to the repository.
 4. Run `/izanagi:milestone`. On a clone with no milestone branch checked out, it lists the open milestones and proposes your slices.
 
