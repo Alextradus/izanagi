@@ -34,6 +34,12 @@ Numbers carry on from one round to the next, so the user can answer "Q7: yes".
 
 Each answer changes the tree: a settled decision pushes the frontier and unlocks the questions that depended on it. Recompute the frontier, then ask the next round. A question whose answer depends on another question of the same round belongs to a later round.
 
+## Questions of the type
+
+In an Izanagi project, read the `## Framing questions` section of each type sheet named by the `Type` line of `docs/agents/harness.md` (`${CLAUDE_PLUGIN_ROOT}/references/types/<type>.md`). Each of its questions that the spec or the GDD does not answer yet goes on the frontier. A sheet without this section adds nothing.
+
+For a game (`type` is `game` in `harness.md`), read the pillars of the GDD (`gdd` key of `.izanagi/config.env`, `docs/gdd.md` by default). When a decision goes against a pillar, say so in the round and name the pillar: the user changes the decision or the pillar.
+
 ## Facts and decisions
 
 Facts are your job, never the user's. When a question of the frontier asks for a fact (a file, a tool's behaviour, a licence, a library's API), look it up yourself and do not ask the user. A search in progress is an unsettled prerequisite: only the questions that depend on it wait for its result. Ask the rest of the frontier without waiting.

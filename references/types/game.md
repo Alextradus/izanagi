@@ -2,6 +2,19 @@
 
 A video game (home-made engine, Bevy, Godot, Unity, Phaser).
 
+## Framing questions
+
+`izanagi:brainstorming` and `izanagi:grilling` cover each of these questions that the request, the spec or the GDD (`gdd` key of `.izanagi/config.env`) does not already answer. The answers go into the GDD, from `templates/game/gdd.md`.
+
+- **Feedback to the player.** For each action of the player: how they see or hear that the input was received, that it succeeded, and that it failed, and how long each feedback takes after the input. An action without feedback is a gap, even when the rules are right.
+- **Controls.** The devices (keyboard, mouse, gamepad, touch), the default binding of each action, and whether the player can remap them.
+- **Camera.** What the camera follows, who moves it, and what the player must always see.
+- **Difficulty.** How the player fails, what failing costs them, and how the game gets harder over time. Whether there are difficulty levels.
+- **Save.** What is saved, when (checkpoints, any time, never), and what happens to a save from an older version of the game.
+- **Accessibility.** Subtitles, colour-blind modes, remapping, reduced motion, text size, and which of them the first version has.
+- **Platforms and frame rate.** The target systems and devices, the frame rate aimed at, and the smallest machine the game must run on.
+- **Size of the assets.** The expected total size of the assets (models, textures, sounds, music). It decides the Git LFS setup and its cost.
+
 ## Test layers
 
 - Unit: the rules, the score and the movements, without rendering (`cargo test`, `vitest`, `pytest`).

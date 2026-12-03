@@ -10,7 +10,7 @@ You write a plan for an implementer who has seen neither this repository nor the
 
 The plan goes in the folder of the `plans` key of `.izanagi/config.env`, named `YYYY-MM-DD-<milestone>.md`.
 
-**Language.** Write the plan, and speak to the user, in the language of the `language` key of `.izanagi/config.env`, `en` when the key is missing. The bold line labels of the template below (`**Try it:**`, `**Risk:**`, `**Depends on:**`, `**Acceptance:**`) and the `## Slice N` and `### Task N` headings keep their English form, because the other skills look for them.
+**Language.** Write the plan, and speak to the user, in the language of the `language` key of `.izanagi/config.env`, `en` when the key is missing. The bold line labels of the template below (`**Try it:**`, `**Risk:**`, `**Depends on:**`, `**Acceptance:**`, `**Playtest:**`) and the `## Slice N` and `### Task N` headings keep their English form, because the other skills look for them.
 
 ## Scope
 
@@ -38,6 +38,8 @@ If the shape of a seam is in question (depth of the module, place of the interfa
 Group the tasks into slices. A slice delivers a behaviour the user can try with the manual test (`manual_test` key), and its diff stays under the size of a slice (`slice_size` key). Each slice says in one sentence what the user will be able to try at the end.
 
 A slice that changes a behaviour visible to the user carries a line `**Acceptance:** <scenario>`. The scenario describes what the user does and sees, and it is written at the functional layer. If the project has no functional layer in `harness.md`, the slice has no such line and the plan says so. If the behaviour can only be seen through a path the functional layer does not cross, according to the "Test layers" section of the type sheet (actual play in a game), the slice has no such line either, and the plan says why.
+
+For a game (`type` is `game` in `harness.md`), a slice whose behaviour can only be seen by playing carries instead a line `**Playtest:** <actions to perform, and the feedback expected for each>`. Take the expected feedback from the table of the GDD's "Mechanics and controls" section (`gdd` key of `.izanagi/config.env`), for the actions the slice adds or changes. A slice that has neither `**Acceptance:**` nor `**Playtest:**` says why.
 
 Give each slice a risk level, according to `${CLAUDE_PLUGIN_ROOT}/references/risk.md`: low, normal or high. Propose the high level for a slice that will likely touch a path of the `sensitive_paths` key: at review time, `risk.sh` checks it on the diff and raises the level by itself. When in doubt between two levels, take the higher one.
 
@@ -108,6 +110,8 @@ The headings have this shape, and the tasks are numbered continuously across the
 
 **Acceptance:** <scenario, if the slice changes a visible behaviour>
 
+**Playtest:** <in a game, for a slice seen only by playing: actions and expected feedback>
+
 ### Task 1: <component>
 
 **Seams:** <those of the header this task tests>
@@ -166,7 +170,7 @@ Once the plan is written, read the spec again and check the plan against it. You
 2. **Steps.** Each step allows writing only one reasonable thing, and nothing more. Fix the holes and the needless function bodies.
 3. **Name consistency.** The types, signatures and names used in late tasks are those earlier tasks defined. A function `clear_layers()` in task 3 and `clear_all_layers()` in task 7 is a bug.
 4. **Review points.** Each line of the section has its test in the task that owns the code. An empty section means you looked and found nothing.
-5. **Seams and slices.** Each task names its seams, all approved, and the layer of each seam comes from `harness.md`. A slice that changes a visible behaviour carries its `**Acceptance:**` line. Each slice can be tested by hand, stays under the slice size and carries its `**Risk:**` and `**Depends on:**` lines.
+5. **Seams and slices.** Each task names its seams, all approved, and the layer of each seam comes from `harness.md`. A slice that changes a visible behaviour carries its `**Acceptance:**` line, or in a game its `**Playtest:**` line when it can only be seen by playing. Each slice can be tested by hand, stays under the slice size and carries its `**Risk:**` and `**Depends on:**` lines.
 6. **Proportion.** If the plan is several times the length of the spec, or if code blocks make up most of it, replace the bodies with signatures, test names and assertions.
 
 Fix in place, without a second review.

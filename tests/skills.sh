@@ -169,6 +169,35 @@ for t in desktop mobile game data-ml; do
   section="$(awk '/^## / { dedans = ($0 == "## Deliverable") ; next } dedans' "references/types/$t.md")"
   grep -qF 'release.yml' <<<"$section" || echoue "$t: the deliverable does not point to release.yml"
 done
+# Framing questions of the game sheet (decisions 206, 207).
+grep -qx '## Framing questions' references/types/game.md || echoue "game: no ## Framing questions section"
+section="$(awk '/^## / { dedans = ($0 == "## Framing questions") ; next } dedans' references/types/game.md)"
+for mot in feedback controls camera difficulty save accessibility 'frame rate' 'size of the assets'; do
+  grep -qiF -- "$mot" <<<"$section" || echoue "game: the framing questions do not name \"$mot\""
+done
+# GDD template (decision 208): seven headings in order, the feedback table.
+[[ -f templates/game/gdd.md ]] || echoue "templates/game/gdd.md missing"
+attendu=$'## Vision and pillars\n## Game loop\n## Mechanics and controls\n## Content and progression\n## Art and sound\n## Platforms, performance and accessibility\n## Out of the game'
+[[ $(grep '^## ' templates/game/gdd.md) == "$attendu" ]] || echoue "templates/game/gdd.md: headings: $(grep '^## ' templates/game/gdd.md)"
+section="$(awk '/^## / { dedans = ($0 == "## Mechanics and controls") ; next } dedans' templates/game/gdd.md)"
+grep -qF '| Action | Input received | Success | Failure | Delay |' <<<"$section" || echoue "templates/game/gdd.md: no feedback table"
+# The GDD and the framing questions in the flows (decisions 206, 209 to 211).
+for s in brainstorming grilling; do
+  for mot in '## Framing questions' 'docs/agents/harness.md'; do
+    grep -qF -- "$mot" "skills/$s/SKILL.md" || echoue "skills/$s does not name \"$mot\""
+  done
+done
+for mot in 'templates/game/gdd.md' 'comes before the spec' 'started before the GDD existed' '**GDD:**'; do
+  grep -qF -- "$mot" skills/brainstorming/SKILL.md || echoue "skills/brainstorming does not name \"$mot\""
+done
+grep -qF 'pillar' skills/grilling/SKILL.md || echoue "skills/grilling does not name the pillars"
+for mot in '`**GDD:**` line' 'docs: gdd' '**Playtest:**' 'the GDD, and merge it'; do
+  grep -qF -- "$mot" skills/milestone/SKILL.md || echoue "skills/milestone does not name \"$mot\""
+done
+# The GDD is checked before the changelog is written.
+awk '/docs: gdd/ { g = NR } /### Added/ && !c { c = NR } END { exit !(g && c && g <= c) }' skills/milestone/SKILL.md ||
+  echoue "skills/milestone: the GDD is not checked before the changelog"
+grep -qF '**Playtest:**' skills/planning/SKILL.md || echoue "skills/planning does not name **Playtest:**"
 # The interview and `init` name the keys of 0.8.
 for cle in language deployment version_component; do
   grep -qF "$cle" references/interview.md || echoue "references/interview.md does not name $cle"

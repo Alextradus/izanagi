@@ -18,6 +18,13 @@ Before your first message, read what the user cited (a note, a plan, files, the 
 
 Never ask what the project or these documents already say, and do not reopen a decision already taken.
 
+**Questions of the type.** `docs/agents/harness.md` gives the application type (the `Type` line, one or several identifiers). Read the `## Framing questions` section of each type sheet, `${CLAUDE_PLUGIN_ROOT}/references/types/<type>.md`. Cover in the conversation each of its questions that the request, the spec or the GDD does not already answer. A sheet without this section adds nothing.
+
+**For a game** (`type` is `game` in `harness.md`), the game design document (GDD) comes before the spec. Its path is the `gdd` key of `.izanagi/config.env`, `docs/gdd.md` when the key is missing.
+
+- If the GDD does not exist, create it from `${CLAUDE_PLUGIN_ROOT}/templates/game/gdd.md`, replacing `{{project}}` with the project's name. Cover its sections with the user, starting with the vision and the pillars. A section the user cannot answer yet keeps its comment. Have the GDD approved, then write the milestone's spec. In a game project started before the GDD existed, propose to write it from the code, the existing specs and the user's answers, before the spec.
+- If it exists, read it whole before your first message. The spec starts with a line `**GDD:** <sections this milestone delivers or changes>`. When the milestone changes what the game is, say which GDD sections change, and change them with the user's agreement.
+
 ## First message
 
 Move the work forward, depending on what the user already said:
