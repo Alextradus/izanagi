@@ -21,14 +21,20 @@ Start the service (`npm run dev`, `uv run fastapi dev`, `cargo run`), then call 
 
 ## Security
 
-Vulnerability classes the security reviewer looks for in the diff, at the high risk level.
+Vulnerability classes that `reviewer-security` looks for in a diff at the high risk level, and that the security audit looks for in the whole project. Each class starts with its slug, which a finding copies into its `Class` line. The domain files of the `Domains:` line (`references/security/domains/`) add their classes, with the domains the project's `harness.md` declares.
 
-- **Injection.** Request input enters an SQL query, a system command or a file path without a bound parameter or validation.
-- **Missing access control.** A route reads or changes a resource without checking that the caller is allowed to, or trusts an identifier the client provides.
-- **Weakened authentication.** A token is not verified (signature, expiry, audience), or a password is stored without a slow hash.
-- **Leak in responses or logs.** An error returns an internal trace, or a log writes a token, a password or personal data.
-- **Request to a supplied address.** The service calls a URL the client gives without an allow list of hosts.
-- **Secret in the repository.** A key or a password is written in the code or in a tracked file.
+- `sql-injection` **Query built from input.** Request input enters an SQL, NoSQL or search query by concatenation, without a bound parameter.
+- `command-injection` **Command built from input.** An argument or the content of a file enters a shell command without escaping.
+- `path-traversal` **Path outside the expected folder.** A path from the input contains `..` or an absolute path, and the code reads or writes outside the target folder.
+- `missing-authorization` **Missing access control.** A route reads or changes a resource without checking that the caller may, or trusts an identifier the client provides.
+- `mass-assignment` **Field the client should not set.** The request body sets a field the route meant to control (owner, role, price, state), because the handler copies it whole into the record.
+- `weak-authentication` **Weakened authentication.** A password is stored without a slow hash, a secret is compared in non-constant time, or a route that should require a session does not.
+- `log-leak` **Leak in responses or logs.** An error returns an internal trace, or a log writes a token, a password or personal data.
+- `ssrf` **Request to a supplied address.** The service fetches a URL the client gives, through redirects too, without an allow list of hosts.
+- `business-logic-bypass` **Business rule bypassed.** A step of a flow (payment, approval, quota) can be skipped, repeated or reordered by calling the routes in another order or concurrently.
+- `secret-in-repo` **Secret in the repository.** A key or a password is written in the code or in a tracked file.
+
+Domains: supply-chain, auth-sessions, data-isolation, resource-exhaustion
 
 ## Deliverable
 

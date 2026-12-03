@@ -100,6 +100,24 @@ sortie="$("$install" "$tmp/td" "$tmp/tv2" 2>&1)" || code=$?
 [[ $sortie == 'install.sh: team must be solo or group, not duo' ]] || echoue "team=duo: message: $sortie"
 [[ -z $(ls -A "$tmp/td") ]] || echoue "team=duo: wrote files"
 
+# 0.12, decision 183: the Security domains line of harness.md.
+grep -qxF -- '- **Security domains**: supply-chain.' "$tmp/p/docs/agents/harness.md" ||
+  echoue "harness.md: default Security domains line"
+printf '%s\n' 'security_domains=supply-chain, llm-agents,supply-chain' >"$tmp/sd"
+cat "$tmp/v" >>"$tmp/sd"
+mkdir "$tmp/sdp"
+"$install" "$tmp/sdp" "$tmp/sd" >/dev/null
+grep -qxF -- '- **Security domains**: supply-chain, llm-agents.' "$tmp/sdp/docs/agents/harness.md" ||
+  echoue "harness.md: given Security domains, once each"
+printf '%s\n' 'security_domains=supply-chain, web' >"$tmp/sd2"
+cat "$tmp/v" >>"$tmp/sd2"
+mkdir "$tmp/sdq"
+code=0
+sortie="$("$install" "$tmp/sdq" "$tmp/sd2" 2>&1)" || code=$?
+[[ $code -eq 2 ]] || echoue "security_domains=web: code $code"
+[[ $sortie == 'install.sh: unknown security domain: web' ]] || echoue "security_domains=web: message: $sortie"
+[[ -z $(ls -A "$tmp/sdq") ]] || echoue "security_domains=web: wrote files"
+
 echo "règle du projet" >>"$tmp/p/docs/CODING_STANDARDS.md"
 avant="$(cat "$tmp/p/docs/CODING_STANDARDS.md")"
 sortie="$("$install" "$tmp/p" "$tmp/v")"

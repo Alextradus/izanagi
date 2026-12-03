@@ -20,13 +20,17 @@ Run the application in development mode (`npm run tauri dev`, `npm start`, `carg
 
 ## Security
 
-Vulnerability classes the security reviewer looks for in the diff, at the high risk level.
+Vulnerability classes that `reviewer-security` looks for in a diff at the high risk level, and that the security audit looks for in the whole project. Each class starts with its slug, which a finding copies into its `Class` line. The domain files of the `Domains:` line (`references/security/domains/`) add their classes, with the domains the project's `harness.md` declares.
 
-- **Bridge too wide.** The web layer of a Tauri or Electron application gains access to the file system or to commands that no feature uses, or `nodeIntegration` is enabled.
-- **Remote content in the window.** A page loaded from the network gets the application's rights.
-- **Plain local storage.** A token or personal data is written to a settings file rather than to the system keychain.
-- **Command built from input.** A file name or typed text enters a system command without escaping.
-- **Unverified update.** The application downloads and runs an update without checking its signature.
+- `bridge-too-wide` **Bridge too wide.** The web layer of a Tauri or Electron application gains access to the file system or to commands that no feature uses, or `nodeIntegration` is enabled.
+- `remote-content-privileged` **Remote content in the window.** A page loaded from the network, or a link the application follows, gets the application's rights.
+- `deep-link-action` **Unvalidated deep link.** A custom scheme or a file association triggers an action or opens a protected view without a check.
+- `plain-local-storage` **Plain local storage.** A token or personal data is stored in a settings file or plain storage rather than in the system keychain.
+- `command-injection` **Command built from input.** An argument or the content of a file enters a shell command without escaping.
+- `ipc-peer-unchecked` **Local channel without peer check.** A local socket, a named pipe or a local HTTP port accepts commands from any process of the machine, or from a web page, without checking who calls.
+- `privileged-helper` **Privileged helper as confused deputy.** A helper running with higher rights does what the unprivileged application asks without checking that the user may.
+
+Domains: supply-chain
 
 ## Deliverable
 

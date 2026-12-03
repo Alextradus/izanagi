@@ -23,7 +23,8 @@ Second call, the technique:
 - the target systems (Windows and Linux through WSL are proposed by default, macOS as an option);
 - the project name, and whether `init` creates the GitHub repository (private by default);
 - for an api or a web front end, the command that deploys a tag, which the user can leave undecided;
-- with several components, the one that carries the project's version.
+- with several components, the one that carries the project's version;
+- the security domains, proposed from the type sheet's `Domains:` line, `supply-chain`, and `llm-agents` when the project calls a model (section 2 of `init`, "Security domains").
 
 Do not ask again a question whose answer is already in the user's message.
 
@@ -73,6 +74,7 @@ The reference stacks (Rust, TypeScript with npm, Python with uv) have tested tem
 - `test_location=<phrase>`: where the user tries things, as a phrase completing a sentence ("in a terminal", "in their browser"), taken from the "Default manual test" section of the type sheet. No default provides it.
 - `deployment=<command>`: for an api or a web front end, the command that deploys a tag, written by the user. It fits on one line. GitHub does not put the repository's secrets in its environment, so it writes them as `${{ secrets.NAME }}` expressions, for example `FLY_API_TOKEN=${{ secrets.FLY_API_TOKEN }} flyctl deploy`. Without this line, or if the user does not know it, the value is `to define` and `deploy.yml` is not set up. The other types do not get this question.
 - `version_component=<name>`: with several components, the name of the one that carries the project's version, read by `release.yml`. Without this line, it is the first component. A name that is not a component's makes `install.sh` exit with code 1.
+- `security_domains=<names>`: the security domains the user confirmed, names of `references/security/domains/` separated by commas. Without this line, the value is `supply-chain`. An unknown name makes `install.sh` exit with code 2.
 - `sensitive_paths=<patterns>`: the paths whose every change calls for the deepest review, separated by commas (`db/migrations/*, src/auth/*`). Ask the user where the project's data, security, migrations and public API are. In an empty folder, the key stays empty: remind the user to fill it when those folders exist.
 
 The other keys (`project`, `branch`, `spec`) need no question: `init` derives them.

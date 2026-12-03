@@ -399,4 +399,76 @@ grep -qF '`**Issue:**` lines' skills/status/SKILL.md || echoue "skills/status do
 # Final review of 0.11: a fix on a slice branch writes the slice journal (decision 165).
 grep -qF -- '-t<N>.md' skills/fix/SKILL.md || echoue "skills/fix does not name the slice journal -t<N>.md"
 
+# 0.12, evidence bar (decisions 179, 180): four sections in order, the verdicts and
+# the severities. NOTICE (decision 178): the source's commit and its MIT copyright.
+f=references/security/evidence.md
+[[ -f $f ]] || echoue "$f missing"
+titres="$(grep -E '^## ' "$f" | tr -d '\r' | paste -sd '|' -)"
+[[ $titres == "## What a finding names|## What is not a finding|## Verdicts|## Severity" ]] ||
+  echoue "$f: sections differ from the four of the plan: $titres"
+for mot in '`confirmed`' '`to validate`' '`rejected`' '`critical`' '`high`' '`medium`' '`low`'; do
+  grep -qF -- "$mot" "$f" || echoue "$f does not name $mot"
+done
+f=references/security/NOTICE.md
+[[ -f $f ]] || echoue "$f missing"
+grep -qF 'c1c8a8c1471069fb0e188eeaff69b8e8db6564a8' "$f" || echoue "$f does not give the source's commit"
+grep -qF 'Copyright (c) 2025-2026 Cloudflare, Inc.' "$f" || echoue "$f does not carry the MIT copyright"
+
+# 0.12, classes and domains (decisions 181, 182): each class line has a slug; a slug
+# names one class only (the same slug may come back in several type sheets with the
+# same name); each sheet has 4 to 12 classes and a `Domains:` line naming known
+# domains; each domain file has its headings.
+domaines_connus=" supply-chain llm-agents auth-sessions data-isolation resource-exhaustion cloud-deployment native-memory "
+motif_classe='^- `[a-z0-9]+(-[a-z0-9]+)*` \*\*[^*]+\.\*\* [^ ].*$'
+# section <file> <heading>: the lines of a `##` section.
+section() { awk -v s="## $2" '/^## / { dedans = ($0 == s) ; next } dedans' "$1" | tr -d '\r'; }
+# classes <file> <heading>: checks the "- " lines of the section and prints `<slug>|<name>|<file>` for each.
+classes() {
+  local ligne slug nom
+  while IFS= read -r ligne; do
+    [[ $ligne == "- "* ]] || continue
+    [[ $ligne =~ $motif_classe ]] || echoue "$1: class line without the slug form: $ligne"
+    slug="${ligne#- \`}"; slug="${slug%%\`*}"
+    nom="${ligne#*\*\*}"; nom="${nom%%\*\**}"
+    echo "$slug|$nom|$1"
+  done < <(section "$1" "$2")
+}
+for d in $domaines_connus; do
+  [[ -f references/security/domains/$d.md ]] || echoue "references/security/domains/$d.md missing"
+done
+toutes=""
+for f in references/security/domains/*.md; do
+  d="$(basename "$f" .md)"
+  [[ $domaines_connus == *" $d "* ]] || echoue "$f: unknown domain"
+  grep -qx "# Domain: $d" "$f" || echoue "$f: no \"# Domain: $d\" heading"
+  grep -qx '## When it applies' "$f" || echoue "$f: no ## When it applies section"
+  lignes="$(classes "$f" Classes)" || exit 1
+  [[ -n $lignes ]] || echoue "$f: no class"
+  toutes+="$lignes"$'\n'
+done
+for t in references/types/*.md; do
+  lignes="$(classes "$t" Security)" || exit 1
+  n="$(grep -c . <<<"$lignes" || true)"
+  ((n >= 4 && n <= 12)) || echoue "$t: $n classes, 4 to 12 expected"
+  toutes+="$lignes"$'\n'
+  ligne="$(section "$t" Security | grep '^Domains: ' || true)"
+  [[ -n $ligne ]] || echoue "$t: no Domains: line in the Security section"
+  for d in $(sed 's/^Domains: //; s/[.,]/ /g' <<<"$ligne"); do
+    [[ $domaines_connus == *" $d "* ]] || echoue "$t: Domains names an unknown domain: $d"
+  done
+done
+# One slug, one name; a slug of a domain file appears in that file only; no slug twice in a file.
+conflits="$(awk -F'|' 'NF == 3 {
+    if (($1, $3) in vu) print "twice in " $3 ": " $1; vu[$1, $3] = 1
+    if ($1 in nom && nom[$1] != $2) print $1 ": two names, " nom[$1] " and " $2; nom[$1] = $2
+    if ($3 ~ /domains\//) { if ($1 in dom && dom[$1] != $3) print $1 ": in two domain files"; dom[$1] = $3 }
+    else typ[$1] = 1
+  } END { for (s in dom) if (s in typ) print s ": in a domain file and a type sheet" }' <<<"$toutes")"
+[[ -z $conflits ]] || echoue "class slugs: $conflits"
+
+# 0.12, decision 183: init proposes the security domains.
+for mot in '`security_domains`' '.claude-plugin/' '**Security domains**'; do
+  grep -qF -- "$mot" skills/init/SKILL.md || echoue "skills/init does not name $mot"
+done
+
 echo "skills.sh: all cases pass"

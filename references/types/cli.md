@@ -20,13 +20,18 @@ Run the command on a real case, in a terminal, from the project folder (`cargo r
 
 ## Security
 
-Vulnerability classes the security reviewer looks for in the diff, at the high risk level.
+Vulnerability classes that `reviewer-security` looks for in a diff at the high risk level, and that the security audit looks for in the whole project. Each class starts with its slug, which a finding copies into its `Class` line. The domain files of the `Domains:` line (`references/security/domains/`) add their classes, with the domains the project's `harness.md` declares.
 
-- **Command built from input.** An argument or the content of a file enters a shell command without escaping.
-- **Path outside the expected folder.** A path read from an archive or an input file contains `..` or an absolute path, and the tool writes outside the target folder.
-- **Unsafe deserialization.** An input file is loaded through a format that runs code (`pickle`, `yaml.load` without a safe loader).
-- **Secret as an argument or in the output.** A token goes through the command line, visible in the process list, or shows in the output or a log.
-- **Predictable temporary file.** A temporary file has a fixed name in a shared folder, instead of `mktemp` or the stack's equivalent.
+- `command-injection` **Command built from input.** An argument or the content of a file enters a shell command without escaping.
+- `path-traversal` **Path outside the expected folder.** A path from the input contains `..` or an absolute path, and the code reads or writes outside the target folder.
+- `archive-extraction` **Archive extracted outside its folder.** An entry of a zip or tar archive has a `..` path, an absolute path or a link, and the tool writes outside the target folder.
+- `unsafe-deserialization` **Unsafe deserialization.** Data from an untrusted source is loaded through a format that runs code (`pickle`, `yaml.load` without a safe loader, Java serialization).
+- `secret-in-argv` **Secret as an argument or in the output.** A token goes through the command line, visible in the process list, or shows in the output or a log.
+- `predictable-temp-file` **Predictable temporary file.** A temporary file has a fixed name in a shared folder, instead of `mktemp` or the stack's equivalent, so another local user can replace it.
+- `symlink-race` **File checked then used.** The tool checks a file and then opens it by name, and a link swapped in between makes it write elsewhere.
+- `env-injection` **Configuration from an untrusted folder.** The tool loads a configuration, a plugin or an environment file from the current folder, so running it in a cloned repository runs that repository's code.
+
+Domains: supply-chain
 
 ## Deliverable
 
