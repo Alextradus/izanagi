@@ -71,6 +71,12 @@ Then compare with the state:
 
 Announce the phase and the observation in one line, then go on.
 
+**In `group`.** These steps only apply when `team=group` in `.izanagi/config.env`; a missing key is `solo`, and `solo` gets none of them, no question and no `gh` call. `slices.sh` stands for `bash "${CLAUDE_PLUGIN_ROOT}/scripts/slices.sh"`; the milestone name it takes is the milestone's short name.
+
+- Read your login once with `slices.sh whoami`. Logins compare without case.
+- **Without local state**, on a contributor's clone with no milestone branch checked out, run `status.sh` (see `izanagi:status`). The remote milestones are its `milestone "<name>"` lines without a `slice` field. Ask the user which one they take, check it out with `git switch milestone/<name>`, and read its state. Then run `slices.sh list <name>` and propose the first open slice assigned to the user whose `Depends on` slices, read in the plan, are all closed. Never propose a slice assigned to someone else. If the user asks for one, say who carries it and offer `slices.sh assign <issue> <login>`, and run it only with their agreement.
+- **Owner.** The milestone's `owner` key in the state is the person who opened it. The owner carries the framing, the plan, the milestone review, the test, the closing, the tag and the retrospective. When the state's `owner` differs from your login, at one of those phases, say that the owner carries it and stop: other people take slices only. If the state has no `owner` (a milestone opened before 0.11), ask the user whether they own the milestone. If yes, run `state.sh set owner=<login> --commit`; if no, they take slices only.
+
 **Convergent review alone.** For a PR outside any milestone, start `izanagi:review` with the main branch as base, and the issue or the PR description as the Spec axis. Its "Outside a milestone" section says what to do in a repository without `.izanagi/config.env`. End: the review converges and the PR is opened or updated.
 
 ## 2. Framing
@@ -92,6 +98,15 @@ Start `izanagi:planning`. It writes the plan in the plans, has the seams and the
 
 A plan written before 0.3 keeps its shape. If it has no slices, it forms a single slice, and the tests each task names stand in for seams.
 
+**In `group`, before the plan's PR is merged** (step 1 below), the owner has the slices assigned and the issues created:
+
+1. Run `slices.sh collaborators` and propose an assignment of the slices to these logins. The user approves it or changes it.
+2. Run `slices.sh setup <short name>`: it creates the `slice` label and the GitHub milestone if they are missing.
+3. For each slice, write a body file with the slice's `Try it`, `Risk` and `Depends on` lines and the plan's path. Run `slices.sh create <short name> <N> <login> "<short name>: slice <N>, <behaviour delivered>" <body file>`; it prints the issue number. Write `slice` in the project's language.
+4. Write `**Issue:** #<number>` under each slice's heading in the plan and commit it. Then go on with step 1 below: the milestone branch is created after the merge, so it carries the plan with its issue numbers.
+
+When the owner changes the plan after the issues exist, bring them in step: a new slice gets `slices.sh create`, assigned with the user's agreement; a removed slice has its issue closed with `gh issue close <issue> --comment "Removed from the plan."` (`slices.sh close` writes `Merged in #<PR>.`, which would be false here); a changed slice gets `slices.sh edit <issue> <body file>`. Commit the `**Issue:**` lines of the new slices.
+
 Once the plan is approved:
 
 1. Commit the plan on the framing branch and have its PR merged.
@@ -105,18 +120,18 @@ End of phase: seams (with a layer at each seam) and slices approved, plan merged
 
 Handle the slices in the plan's order. The milestone branch keeps `phase=slices` and no slice field during this phase: each slice branch writes its own `slice`, `round` and `risk`. Read your login once at the start of the phase, with `gh api user --jq .login`. For each slice:
 
-1. **Branch**: first run `git fetch`. If it fails, warn and go on. Look for the branch `<milestone branch>-tN` on the remote (`git branch -r --list "origin/<milestone branch>-tN"`) and for an open PR with that head (`gh pr list --head <milestone branch>-tN --json number,author`). The branch or the PR is the user's own when its author's login equals the user's, compared without case: the author of a PR is `author.login`, the author of a branch with no PR is `gh api repos/{owner}/{repo}/commits/<branch> --jq .author.login`. If it is the user's own, check it out and resume it without asking: it is the same person on another machine. If it is another person's, say whose it is and ask the user before going on. If `gh` gives no login, say so and ask the user instead of resuming. If neither exists, create `<milestone branch>-tN` from the up-to-date milestone branch. Run `state.sh set slice=<N> round=0 --commit`.
+1. **Branch**: first run `git fetch`. If it fails, warn and go on. Look for the branch `<milestone branch>-tN` on the remote (`git branch -r --list "origin/<milestone branch>-tN"`) and for an open PR with that head (`gh pr list --head <milestone branch>-tN --json number,author`). The branch or the PR is the user's own when its author's login equals the user's, compared without case: the author of a PR is `author.login`, the author of a branch with no PR is `gh api repos/{owner}/{repo}/commits/<branch> --jq .author.login`. If it is the user's own, check it out and resume it without asking: it is the same person on another machine. If it is another person's, say whose it is and ask the user before going on. If `gh` gives no login, say so and ask the user instead of resuming. If neither exists, create `<milestone branch>-tN` from the up-to-date milestone branch. Run `state.sh set slice=<N> round=0 --commit`. In `group`, the slice is the one the user took in section 1 (assigned to them, its `Depends on` slices closed), not the next one in the plan's order; the issue number is the `**Issue:** #N` line under its heading in the plan.
 2. **Tasks**: start `izanagi:task-loop` on the slice's tasks. It hands back after the last task, with the verification green on the slice branch.
 3. **Review**: start `izanagi:review`, with the milestone branch as base, the plan's slice as the Spec axis, the journal, and the slice's risk level. The plan gives this level on the slice's `**Risk:**` line (`**Risque :**` in a plan from before 0.10, `${CLAUDE_PLUGIN_ROOT}/references/risk.md`). A slice without that line, in a plan from before 0.5, is at the normal level. A plan from before 0.10 writes `faible` or `élevé`: pass `low` or `high` to `review` and the scripts.
 4. **Slice PR**: `gh pr create --base <milestone branch>`, body passed through `--body-file` (`docs/agents/issue-tracker.md`). The body follows the four headings of the project's `.github/pull_request_template.md`: the first says what the slice does, the second points to the decision, the third gives how to try it (commands and actions) and pastes the verification output, the fourth gives the slice's level.
 5. **Targeted test**: the user tries the slice with the manual test, from the slice branch. Handle their feedback per section 8. A slice whose review retained the low level has no targeted test: go to the merge.
-6. **Merge**: on the slice branch, add the line `Slice N: merged, <k> review rounds, level <retained level>` to the slice journal and commit it (`chore(izanagi): journal, slice N`). Run `state.sh restore <milestone branch>`, so that the slice PR does not change `.izanagi/state.env`. Push. With the user's agreement, merge the PR into the milestone branch, once its CI is finished and green ("Waiting for the CI", outside phases). Write nothing on the milestone branch after the merge: the journal line and the state were already in the slice. Add the slice to the milestone's note in the vault.
+6. **Merge**: on the slice branch, add the line `Slice N: merged, <k> review rounds, level <retained level>` to the slice journal and commit it (`chore(izanagi): journal, slice N`). Run `state.sh restore <milestone branch>`, so that the slice PR does not change `.izanagi/state.env`. Push. With the user's agreement, merge the PR into the milestone branch, once its CI is finished and green ("Waiting for the CI", outside phases). Write nothing on the milestone branch after the merge: the journal line and the state were already in the slice. Add the slice to the milestone's note in the vault. In `group`, once the merge is done, run `slices.sh close <issue> <PR number>`: `Closes #N` only acts on a merge into the main branch, so the issue is closed by hand, with the comment `Merged in #<PR number>.`.
 
 End of phase: all slices merged into the milestone branch, the verification green on that branch.
 
 ## 5. Milestone review
 
-The slices have already passed their review. This one looks for what they could not see one by one: the gaps to the spec across the whole milestone and the defects between slices.
+In `group`, only the owner carries this phase (section 1): for anyone else, say so and stop. The slices have already passed their review. This one looks for what they could not see one by one: the gaps to the spec across the whole milestone and the defects between slices.
 
 1. On the milestone branch, run `state.sh set phase=review round=0 --commit`.
 2. Run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/mutation.sh" <project> <main branch>` and keep its output, which is the mutation report. The script never makes the review fail. Then start `izanagi:review`, with the mutation report, the main branch as base, the spec sections specific to the milestone as the Spec axis, the journals (the milestone journal, then the slice journals in slice order), and the highest risk level among the journals' `Slice N: merged` and `Fix <name>: level` lines (`Tranche N : fusionnée` and `Correctif <nom> : niveau` in a journal from before 0.10). If one of these lines has no level, take the highest of the plan's `**Risk:**` lines. Pass this level with `normal` at minimum: the milestone review looks for gaps to the spec, and it needs the Spec reviewer even if every slice was at the low level.
@@ -128,13 +143,13 @@ End of phase: PR to the main branch open, review converged, vault up to date.
 
 ## 6. Milestone test
 
-The user tests the whole milestone with the manual test, first of all the interactions between slices. Handle their feedback per section 8.
+In `group`, only the owner carries this phase (section 1): for anyone else, say so and stop. The user tests the whole milestone with the manual test, first of all the interactions between slices. Handle their feedback per section 8.
 
 End of phase: the user explicitly accepts the milestone.
 
 ## 7. Closing
 
-Once the acceptance is received, everything that changes a file happens on the milestone branch, before the merge. The main branch only receives the PR's merge and the tag.
+In `group`, only the owner carries the closing, the tag and the retrospective (section 1): for anyone else, say so and stop. Once the acceptance is received, everything that changes a file happens on the milestone branch, before the merge. The main branch only receives the PR's merge and the tag.
 
 1. Run `state.sh set phase=closing --commit`.
 2. Bump the minor version and commit (`${CLAUDE_PLUGIN_ROOT}/references/versions.md`).

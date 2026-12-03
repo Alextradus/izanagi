@@ -1128,6 +1128,68 @@ sortie="$(bash "$status")"
 [[ $(grep -c 'task/x' <<<"$sortie") -eq 1 ]] || echoue "status: remote branch missing or twice: $sortie"
 [[ $(grep -c 'milestone/essai  ' <<<"$sortie") -eq 1 ]] || echoue "status: local and remote branch twice: $sortie"
 
+# Decision 173: in group, status lists the slice issues under each milestone. A fake gh
+# logs its calls in $FS_ST/calls; `issue list` and `pr list` answer from files holding
+# the lines their --jq would print. $FAUX_FAIL makes every call fail.
+mkdir -p "$tmp/stg/bin" "$tmp/stg/r"
+cat >"$tmp/stg/bin/gh" <<'FAUX'
+#!/usr/bin/env bash
+echo "$*" >>"$FS_ST/calls"
+[[ -z ${FAUX_FAIL:-} ]] || { echo "fake gh: HTTP 500" >&2; exit 1; }
+case "$1 $2" in
+  'issue list') cat "$FS_ST/issues" ;;
+  'pr list') cat "$FS_ST/prs" ;;
+  *) echo "fake gh: $*" >&2; exit 1 ;;
+esac
+FAUX
+chmod +x "$tmp/stg/bin/gh"
+export FS_ST="$tmp/stg/r"
+: >"$FS_ST/calls"
+printf '41\topen\talice\tessai: slice 1, first\n42\topen\t-\tessai: slice 2, second\n43\tclosed\tBob\tautre: slice 1, other\n' >"$FS_ST/issues"
+printf 'milestone/essai-t1\t50\n' >"$FS_ST/prs"
+path_st="$PATH"
+cp .izanagi/config.env "$tmp/stg/config.solo"
+git switch -q milestone/essai
+bash "$racine/scripts/state.sh" set owner=alice --commit
+git switch -q milestone/essai-t1
+
+# solo: no gh call at all, and the output has no slice line.
+export PATH="$tmp/stg/bin:$PATH"
+sortie="$(bash "$status")"
+[[ ! -s $FS_ST/calls ]] || echoue "status: gh called in solo: $(cat "$FS_ST/calls")"
+grep -q '#41' <<<"$sortie" && echoue "status: slice issues listed in solo: $sortie"
+
+# group: one line per slice issue under its milestone, with the open PR.
+printf 'team=group\n' >>.izanagi/config.env
+sortie="$(bash "$status")"
+grep -qF -- '--milestone essai' "$FS_ST/calls" || echoue "status: issues of the milestone not read: $(cat "$FS_ST/calls")"
+grep -qF -- '--base milestone/essai' "$FS_ST/calls" || echoue "status: open PRs not read: $(cat "$FS_ST/calls")"
+attendu="  milestone/essai  milestone \"essai\", phase slices  ($jour)
+    #41 open alice, PR #50  essai: slice 1, first
+    #42 open -  essai: slice 2, second
+    fix/bouton  fix \"bouton\"  ($jour)
+*   milestone/essai-t1  milestone \"essai\", phase slices, slice 1, round 2, risk high  ($jour)"
+[[ $sortie == *"$attendu"* ]] || echoue "status: group output:
+$sortie"
+grep -q 'all slices merged' <<<"$sortie" && echoue "status: all merged line with open slices: $sortie"
+
+# All slices closed: the milestone review is the owner's.
+printf '41\tclosed\talice\tessai: slice 1, first\n42\tclosed\tBob\tessai: slice 2, second\n' >"$FS_ST/issues"
+: >"$FS_ST/prs"
+sortie="$(bash "$status")"
+grep -qF '    #41 closed alice  essai: slice 1, first' <<<"$sortie" || echoue "status: closed slice line: $sortie"
+grep -qF '    all slices merged: milestone review by alice' <<<"$sortie" || echoue "status: all slices merged line: $sortie"
+
+# gh failing: one line, code 0.
+export FAUX_FAIL=1
+code=0
+sortie="$(bash "$status" 2>/dev/null)" || code=$?
+[[ $code -eq 0 ]] || echoue "status: code $code with gh failing"
+grep -qF '    slice issues unavailable (gh)' <<<"$sortie" || echoue "status: gh failing: $sortie"
+unset FAUX_FAIL
+export PATH="$path_st"
+cp "$tmp/stg/config.solo" .izanagi/config.env
+
 mkdir "$tmp/hors" && git -C "$tmp/hors" init -q -b main
 if (cd "$tmp/hors" && bash "$status" >/dev/null 2>&1); then echoue "status outside an Izanagi project accepted"; fi
 
