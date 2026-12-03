@@ -143,10 +143,22 @@ case "$commande" in
     login_ok "$2"
     actuels="$(gh_run "issue view" issue view "$1" --json assignees --jq '.assignees[].login')"
     retirer=""
+    deja=0
     while IFS= read -r l; do
-      [[ -z $l ]] || retirer+="${retirer:+,}$l"
+      [[ -n $l ]] || continue
+      # Logins compare without case. The login to assign never goes into the removal
+      # list: gh adds, then removes, so the removal would win.
+      if [[ ${l,,} == "${2,,}" ]]; then
+        deja=1
+      else
+        retirer+="${retirer:+,}$l"
+      fi
     done <<<"$actuels"
-    if [[ -n $retirer ]]; then
+    if [[ $deja -eq 1 && -z $retirer ]]; then
+      : # already the only assignee
+    elif [[ $deja -eq 1 ]]; then
+      gh_run "issue edit" issue edit "$1" --remove-assignee "$retirer" >/dev/null
+    elif [[ -n $retirer ]]; then
       gh_run "issue edit" issue edit "$1" --remove-assignee "$retirer" --add-assignee "$2" >/dev/null
     else
       gh_run "issue edit" issue edit "$1" --add-assignee "$2" >/dev/null

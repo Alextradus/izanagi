@@ -1758,6 +1758,16 @@ grep -qF -- '--add-assignee carol' <<<"$appels" && grep -qF -- '--remove-assigne
 : >"$FS/assignees"
 slices assign 41 carol
 grep -qF -- '--remove-assignee' <<<"$appels" && echoue "slices: assign removes nobody: $appels"
+# The login to assign stays out of the removal list, whatever its case.
+printf 'alice\nBob\n' >"$FS/assignees"
+slices assign 41 bob
+[[ $code -eq 0 ]] || echoue "slices: assign, already assigned: code $code: $sortie"
+grep -qF -- '--remove-assignee alice' <<<"$appels" || echoue "slices: assign, already assigned: alice not removed: $appels"
+grep -qiE -- '--remove-assignee [^ ]*bob' <<<"$appels" && echoue "slices: assign removes the login it assigns: $appels"
+printf 'Bob\n' >"$FS/assignees"
+slices assign 41 bob
+[[ $code -eq 0 ]] || echoue "slices: assign, only assignee: code $code: $sortie"
+grep -q 'issue edit' <<<"$appels" && echoue "slices: assign edits although already the only assignee: $appels"
 slices assign 41 'a b'
 [[ $code -eq 2 ]] || echoue "slices: assign, bad login: code $code"
 slices edit 41 "$sl/body.md"
