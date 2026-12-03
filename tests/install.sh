@@ -1042,6 +1042,16 @@ controle_release "$rl"
 for mot in '# TO WRITE: deliverable of game' 'echo "::error::release.yml: the deliverable of game is to write"' 'exit 1' 'contents: read'; do
   job_release "$rl" deliverable | grep -qF -- "$mot" || echoue "game: deliverable without \"$mot\""
 done
+# The GDD (decision 208): the `gdd` key, after `spec`, for a game only.
+[[ $(kv_get "$tmp/rl6/.izanagi/config.env" gdd) == docs/gdd.md ]] || echoue "game: gdd key missing or wrong"
+[[ $(grep -A1 '^spec=' "$tmp/rl6/.izanagi/config.env" | tail -1) == gdd=docs/gdd.md ]] || echoue "game: gdd key not after spec"
+mkdir "$tmp/gd1"
+printf '%s\n' 'component=jeu|.|rust|' type=game gdd=design/gdd.md "${base[@]}" >"$tmp/gd1v"
+"$install" "$tmp/gd1" "$tmp/gd1v" >/dev/null
+[[ $(kv_get "$tmp/gd1/.izanagi/config.env" gdd) == design/gdd.md ]] || echoue "game: gdd value from the values file"
+sortie="$("$install" "$tmp/gd1" "$tmp/gd1v")"
+grep -qxF 'identical  .izanagi/config.env' <<<"$sortie" || echoue "game: rerun changes config.env"
+grep -q '^gdd=' "$tmp/rl5/.izanagi/config.env" && echoue "api: gdd key set up"
 
 # Stack without a template: reading the version is to write.
 mkdir "$tmp/rl7"

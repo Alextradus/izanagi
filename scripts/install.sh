@@ -675,6 +675,13 @@ for entree in "${fichiers[@]}"; do
     texte="${texte%x}"
     printf '%s' "${texte//"$repere_deploiement"/"$ligne_deploiement"}" >"$rendu"
   fi
+  # The GDD (decision 208): a game gets the `gdd` key, after `spec`. Other
+  # types do not get it.
+  if [[ $rel == .izanagi/config.env && ${valeurs[type]:-} == game ]]; then
+    ligne_gdd="gdd=${valeurs[gdd]:-docs/gdd.md}"
+    awk -v l="$ligne_gdd" '{ print } /^spec=/ { print l }' "$rendu" >"$rendu.gdd"
+    mv "$rendu.gdd" "$rendu"
+  fi
   if [[ ! -e $dest ]]; then
     mkdir -p "$(dirname "$dest")"
     cp "$rendu" "$dest"
