@@ -23,11 +23,13 @@ The phase that calls you provides:
 
 - the **base**: the branch or the commit the diff starts from;
 - the **Spec axis**: a text or a path (a slice of the plan, sections of the spec, an issue, a PR description);
-- the milestone **journal**, if it exists;
+- the **journal**, if it exists: for a slice, the milestone journal then the slice journal `.izanagi/journal/<plan name>-t<N>.md`;
 - the **mutation report**, optional: the output of `mutation.sh`, which the phase ran before the review;
 - the declared **risk level**: `low`, `normal` or `high`. Without a given level, take `normal`. A plan from before 0.10 writes `faible` or `élevé`: pass `low` or `high` to the scripts.
 
 Read `.izanagi/config.env`: the `verification` key gives the verification, the `branch` key the main branch.
+
+**Remote check before a slice review.** Run `git fetch` first. If it fails, warn and go on. Look for the remote branch `<milestone branch>-tN` and for an open PR with that head (`gh pr list --head <branch> --json number,author`). Read your login once, with `gh api user --jq .login`. The branch or the PR is yours when its author's login equals yours, compared without case: the author of a PR is `author.login`, the author of a branch with no PR is `gh api repos/{owner}/{repo}/commits/<branch> --jq .author.login`. If it is yours, resume it without asking: it is you on another machine. If it is another person's, say whose it is and ask the user before going on. If `gh` gives no login, say so and ask the user instead of resuming.
 
 **Outside a milestone.** For a PR outside any milestone, the base is the main branch and the Spec axis is the issue or the PR description. In a repository without `.izanagi/config.env`, take the repository's default branch and the verification that `CLAUDE.md` or `README.md` names, otherwise ask the user for it.
 

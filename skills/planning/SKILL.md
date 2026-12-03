@@ -10,7 +10,7 @@ You write a plan for an implementer who has seen neither this repository nor the
 
 The plan goes in the folder of the `plans` key of `.izanagi/config.env`, named `YYYY-MM-DD-<milestone>.md`.
 
-**Language.** Write the plan, and speak to the user, in the language of the `language` key of `.izanagi/config.env`, `en` when the key is missing. The bold line labels of the template below (`**Try it:**`, `**Risk:**`, `**Acceptance:**`) and the `## Slice N` and `### Task N` headings keep their English form, because the other skills look for them.
+**Language.** Write the plan, and speak to the user, in the language of the `language` key of `.izanagi/config.env`, `en` when the key is missing. The bold line labels of the template below (`**Try it:**`, `**Risk:**`, `**Depends on:**`, `**Acceptance:**`) and the `## Slice N` and `### Task N` headings keep their English form, because the other skills look for them.
 
 ## Scope
 
@@ -41,7 +41,9 @@ A slice that changes a behaviour visible to the user carries a line `**Acceptanc
 
 Give each slice a risk level, according to `${CLAUDE_PLUGIN_ROOT}/references/risk.md`: low, normal or high. Propose the high level for a slice that will likely touch a path of the `sensitive_paths` key: at review time, `risk.sh` checks it on the diff and raises the level by itself. When in doubt between two levels, take the higher one.
 
-Have the slicing and the risk levels approved together with the seams.
+Give each slice a line `**Depends on:** <slice numbers, or none>`: the slices that must be merged before this one starts. A slice is named by its number in the plan. In `solo`, slices still run in the plan's order. A plan without this line, from before 0.11, depends on each previous slice.
+
+Have the slicing, the risk levels and the `Depends on` lines approved together with the seams.
 
 ## Size of a task
 
@@ -101,6 +103,8 @@ The headings have this shape, and the tasks are numbered continuously across the
 **Try it:** <what the user will be able to do at the end of the slice>
 
 **Risk:** <low, normal or high>.
+
+**Depends on:** <slice numbers, or none>
 
 **Acceptance:** <scenario, if the slice changes a visible behaviour>
 
@@ -162,7 +166,7 @@ Once the plan is written, read the spec again and check the plan against it. You
 2. **Steps.** Each step allows writing only one reasonable thing, and nothing more. Fix the holes and the needless function bodies.
 3. **Name consistency.** The types, signatures and names used in late tasks are those earlier tasks defined. A function `clear_layers()` in task 3 and `clear_all_layers()` in task 7 is a bug.
 4. **Review points.** Each line of the section has its test in the task that owns the code. An empty section means you looked and found nothing.
-5. **Seams and slices.** Each task names its seams, all approved, and the layer of each seam comes from `harness.md`. A slice that changes a visible behaviour carries its `**Acceptance:**` line. Each slice can be tested by hand, stays under the slice size and carries its `**Risk:**` line.
+5. **Seams and slices.** Each task names its seams, all approved, and the layer of each seam comes from `harness.md`. A slice that changes a visible behaviour carries its `**Acceptance:**` line. Each slice can be tested by hand, stays under the slice size and carries its `**Risk:**` and `**Depends on:**` lines.
 6. **Proportion.** If the plan is several times the length of the spec, or if code blocks make up most of it, replace the bodies with signatures, test names and assertions.
 
 Fix in place, without a second review.
