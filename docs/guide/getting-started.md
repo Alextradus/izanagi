@@ -41,13 +41,15 @@ From a local clone, replace `Alextradus/izanagi` with the clone's path: Claude C
 
 ## Setting up the framework: `/izanagi:init`
 
-`/izanagi:init` runs once per project. Its first question is the language: Claude speaks it from then on, and writes the project's files in it. It then recognises three cases:
+`/izanagi:init` runs once per project. Its first question is the language: Claude speaks it from then on, and writes the project's files in it. Its second is the team: "Will other people take slices of milestones in this project, each from their own machine?" Yes gives `team=group`, no gives `team=solo`. It then recognises three cases:
 
 - **An empty folder.** It runs a starting interview (two sets of questions at most): what you are building, for whom, on which systems. It recommends a stack, runs the stack's official generator (`cargo init`, `npm create vite`, `uv init`…), sets up the framework, writes a first test per layer, then offers `gh repo create` and only runs it with your approval.
 - **An existing project without Izanagi.** It detects the components from their manifests (`Cargo.toml`, `package.json`, `pyproject.toml`, or code of another stack), asks you at once the remaining questions (application type, spec, manual test, vault) and sets up the framework without touching the code. It only declares the test layers whose folder already has tests.
 - **A project that already has an Izanagi framework.** It stops and points you to `/izanagi:upgrade`.
 
 `init` never installs a tool on its own: when a tool is missing, it gives the official command and waits for your approval. It never overwrites a file: `scripts/install.sh` sets up each missing template and compares the others to the template, then `init` shows you the gaps.
+
+In a `group` project, `init` also creates the `slice` label once the GitHub remote exists, and adds to `CONTRIBUTING.md` a section on preparing a machine (see [Joining a project](#joining-a-project-on-another-machine)). `solo` asks nothing about issues or assignment.
 
 At the end, `init` runs the verification, checks the verification contract and enables the `pre-push` hook (`git config core.hooksPath .githooks`). Then run `/izanagi:doctor`: no `gap` line is expected.
 
@@ -60,17 +62,41 @@ The plugin is written in English. The `language` key of `.izanagi/config.env` ho
 
 When `language` is not `en`, `init` translates into that language the prose files it has just set up (`CLAUDE.md`, `AGENTS.md`, `docs/CODING_STANDARDS.md`, `docs/standards/*.md`, `docs/agents/*.md`, the pull request template). The code, the configuration keys, the commands, the file names and the lines the scripts read stay in English: the `- component:` and `- layer:` lines of `harness.md`, the `## Project rules` and `## For the plugin` headings, the `Exclude:` lines.
 
+## The team
+
+The `team` key of `.izanagi/config.env` is `solo` or `group`. A missing key reads as `solo`.
+
+- `solo` is one person, possibly on several machines. The flows create no issue and make no assignment.
+- `group` lets several people take slices of the same milestone, each from their own machine. The milestone's owner has a GitHub issue created for each slice, assigned to one person, and each contributor's flow proposes their own slices only. [Flows](flows.md#working-as-a-group) describes it.
+
+To change the value later, edit the key in `.izanagi/config.env`, then run `/izanagi:upgrade`, which sets up what the new value needs. A milestone that is already open when you switch to `group` gets no issues: the change applies from the next milestone.
+
+## Joining a project on another machine
+
+A second machine of yours, or a contributor of a `group` project, joins like this:
+
+1. Clone the repository and open it in Claude Code. The project's `.claude/settings.json` declares the plugin, so Claude Code proposes to install it: accept.
+2. Install the tools of the verification. `scripts/check.sh` prints each missing tool with its install command, `gitleaks` included (`winget install gitleaks.gitleaks` on Windows, `brew install gitleaks` on macOS).
+3. Run `/izanagi:doctor`. It checks the machine and the project, and proposes a fix for each gap. In `group`, it also checks that `gh` is logged in and that you can push to the repository.
+4. Run `/izanagi:milestone`. On a clone with no milestone branch checked out, it lists the open milestones and proposes your slices.
+
+A machine without the plugin is not left silent: the project's `CLAUDE.md` tells Claude to say, in its first message, that no `izanagi:*` skill is available, and to give the commands that install the plugin.
+
 ## What a set-up project contains
 
 `init` sets up `CLAUDE.md`, `AGENTS.md`, `.izanagi/config.env`, `docs/agents/*` (tracker, triage labels, domain, vault, harness), a skeleton of `docs/CODING_STANDARDS.md`, the `.githooks/pre-push` hook, `scripts/check.sh` and the CI. A project with several components also gets `scripts/dev.sh`, which starts them together.
 
 A set-up project has three files of its own for Izanagi:
 
-- `.izanagi/config.env` holds the settings, one value per line (`key=value`): framework version, language, spec path, where the decisions are, plans folder, main branch, verification command, manual test command and location, size of a slice, sensitive paths, version file, vault path or `no`, one key per hook, `browser` (`yes` when a functional layer uses Playwright), the mutation keys, `mutation` and `mutation_timeout`, and `version_component` for the release.
-- `.izanagi/state.env` holds the state of the current branch's flow: flow, name, phase, slice, review round, risk level. It is versioned on the flow's branch, and the main branch never carries one. Only the plugin's `scripts/state.sh` writes it.
+- `.izanagi/config.env` holds the settings, one value per line (`key=value`): framework version, language, team, spec path, where the decisions are, plans folder, main branch, verification command, manual test command and location, size of a slice, sensitive paths, version file, vault path or `no`, one key per hook, `browser` (`yes` when a functional layer uses Playwright), the mutation keys, `mutation` and `mutation_timeout`, and `version_component` for the release.
+- `.izanagi/state.env` holds the state of the current branch's flow: flow, name, owner (in `group`), phase, slice, review round, risk level. It is versioned on the flow's branch, and the main branch never carries one. Only the plugin's `scripts/state.sh` writes it.
 - `docs/agents/harness.md` describes the harness: components, target systems, application type, deployment command, and the table of test layers, with the folder and command of each layer of each component.
 
-A milestone's journal, `.izanagi/journal/<plan>.md`, is versioned on the milestone branch. The closing deletes it with the state, in the last commit before the merge.
+Each slice of a milestone has its own journal, `.izanagi/journal/<plan>-tN.md`, versioned on the slice branch and merged with the slice. The closing deletes the journals with the state, in the last commit before the merge. A milestone opened before 0.11 keeps its single journal `.izanagi/journal/<plan>.md` until it closes.
+
+The project's `.claude/settings.json` holds what the team shares: the `permissions.deny` rules, and the declaration of the plugin (`extraKnownMarketplaces` names the `izanagi` marketplace with its GitHub source `Alextradus/izanagi`, and `enabledPlugins` holds `"izanagi@izanagi": true`). Personal settings go in `.claude/settings.local.json`, which `.claude/.gitignore` keeps out of git. If the team set `izanagi@izanagi` to `false`, Izanagi keeps that choice and `/izanagi:doctor` reports it.
+
+`CLAUDE.md` carries one rule for a machine without the plugin: if no `izanagi:*` skill is available, say so in the first message and give the install commands.
 
 `AGENTS.md` gives another coding agent the spec, the verification command and the review rules. It does not describe Izanagi's flows.
 
@@ -90,9 +116,13 @@ On Windows, when `linux` is a target system, `check.sh` copies the working tree 
 
 ## Keeping the framework up to date
 
-- `/izanagi:upgrade` updates the framework of a project already set up. It applies the migrations one by one on a `task/izanagi-upgrade` branch, shows the gaps with the template, only overwrites a changed file with your approval and opens a pull request. The start hook warns you when the framework lags behind the plugin.
-- `/izanagi:doctor` checks the machine and the framework: tools, hooks, settings, framework version, verification contract, consistency of the state with git. It suggests a fix for each gap.
-- `/izanagi:status` lists the open flows, from the `milestone/*`, `task/*` and `fix/*` branches, with the phase, slice and review round of each.
+- `/izanagi:upgrade` updates the framework of a project already set up, and applies a change of the `team` key. It applies the migrations one by one on a `task/izanagi-upgrade` branch, shows the gaps with the template, only overwrites a changed file with your approval and opens a pull request. The start hook warns you when the framework lags behind the plugin.
+- `/izanagi:doctor` checks the machine and the framework: tools, hooks, settings, framework version, verification contract, consistency of the state with git, the `team` key, the plugin declaration and, in `group`, the write access to the repository. It suggests a fix for each gap.
+- `/izanagi:status` lists the open flows, from the `milestone/*`, `task/*` and `fix/*` branches, with the phase, slice and review round of each. In `group`, it adds the slice issues of each milestone.
+
+### Moving to 0.11
+
+0.11 adds the `team` key, the plugin declaration in `.claude/settings.json` and one journal per slice, and removes the `/izanagi:jalon` and `/izanagi:contribuer` aliases: use `/izanagi:milestone` and `/izanagi:contribute`. `/izanagi:upgrade` runs the 0.11.0 migration, which adds `team=solo` to `config.env` and creates `.claude/.gitignore`. It runs while a flow is open. When `.claude/settings.json` does not declare the plugin, the migration prints `to merge   .claude/settings.json` and `upgrade` adds the two keys without touching the others. `upgrade` also proposes the new `CLAUDE.md` rule and, for a `group` project, the `CONTRIBUTING.md` section. A milestone opened before 0.11 keeps its single journal and its plan without `Depends on` lines.
 
 ### Moving to 0.10
 

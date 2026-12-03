@@ -41,10 +41,15 @@ In the project folder, empty or not, run:
 
 Then `/izanagi:doctor` checks that the machine and the framework are ready. The project now has:
 
-- `.izanagi/config.env`, its settings: language, main branch, verification, manual test, sensitive paths;
+- `.izanagi/config.env`, its settings: language, team (`solo` or `group`), main branch, verification, manual test, sensitive paths;
 - `scripts/check.sh`, the verification: format, lint, then the tests layer by layer;
 - GitHub CI, release, Dependabot and security analysis;
-- `CLAUDE.md`, `docs/CODING_STANDARDS.md` and `docs/agents/`, the conventions the agent reads.
+- `CLAUDE.md`, `docs/CODING_STANDARDS.md` and `docs/agents/`, the conventions the agent reads;
+- `.claude/settings.json`, which declares the plugin: whoever clones the project is offered the install. Personal settings go in `.claude/settings.local.json`, which git ignores.
+
+`init` asks one more question after the language: whether other people will take slices of milestones, each from their own machine. Yes sets `team=group`, no sets `team=solo`. To change it later, edit the key in `.izanagi/config.env` and run `/izanagi:upgrade`.
+
+To work on the project from another machine, or to join it as a contributor, clone it, accept the plugin install prompt, install the tools of the verification, run `/izanagi:doctor`, then `/izanagi:milestone`. [Getting started](docs/guide/getting-started.md#joining-a-project-on-another-machine) has the steps.
 
 ## The basic workflow
 
@@ -77,6 +82,8 @@ flowchart TD
 4. **Each pull request waits for its CI**: the flow offers the merge only once the checks are green.
 5. **The retrospective** closes a milestone, and `task` and `fix` offer it when they were costly. Once you accept its rules, the next flows read them.
 
+In `group`, the milestone's owner (the person who opened it) has a GitHub issue created for each slice at the end of the plan phase, assigned to one person. Each contributor's `/izanagi:milestone` proposes only their own slices, and the flow closes a slice's issue after its merge. The owner keeps the framing, the plan, the milestone review, the test and the closing. [Flows](docs/guide/flows.md#working-as-a-group) describes it.
+
 Each change gets a risk level (low, normal or high), which sets the depth of the review and whether you test by hand. The hooks refuse a push to the main branch and ask for confirmation before a destructive command.
 
 The details of each flow are in [Flows](docs/guide/flows.md).
@@ -86,15 +93,15 @@ The details of each flow are in [Flows](docs/guide/flows.md).
 | Command | What it does |
 |---|---|
 | `/izanagi:init` | sets up the framework of a project, in an empty folder or an existing project |
-| `/izanagi:milestone [phase]` | drives a milestone: framing, plan, slices, milestone review, test, closing. `/izanagi:milestone convergent` runs the review alone, for a pull request outside any flow |
+| `/izanagi:milestone [phase]` | drives a milestone: framing, plan, slices, milestone review, test, closing. In `group`, it proposes the slices assigned to you. `/izanagi:milestone convergent` runs the review alone, for a pull request outside any flow |
 | `/izanagi:task [issue]` | drives a small change, from the issue to the pull request, with no spec or plan. If the change is too big, it stops and suggests a milestone |
 | `/izanagi:fix [issue]` | drives a fix: the cause proven by a red test, then the fix, the review and the pull request. Started during a milestone, it branches from it and returns to it |
 | `/izanagi:retro [branch]` | draws the lessons of a flow (journal, reviews, hook refusals, git history) and suggests one rule per lesson |
 | `/izanagi:grilling [topic]` | questions you in rounds about a plan or a decision, until every point is settled |
 | `/izanagi:contribute [language]` | proposes to the plugin, as a pull request, the language rules that the retrospective judged general |
-| `/izanagi:upgrade` | updates the framework of a project already set up, as a pull request |
-| `/izanagi:status` | lists the open flows, with their phase, slice and review round |
-| `/izanagi:doctor` | checks the machine and the framework, and suggests a fix for each gap |
+| `/izanagi:upgrade` | updates the framework of a project already set up, and applies a change of `team`, as a pull request |
+| `/izanagi:status` | lists the open flows, with their phase, slice and review round, and in `group` the slice issues of each milestone |
+| `/izanagi:doctor` | checks the machine and the framework (in `group`, also `gh` and the write access), and suggests a fix for each gap |
 
 The flows also use eight internal skills (spec, glossary, plan, task loop, TDD, review, diagnosis, merge conflicts) and five subagents (an implementer, three read-only reviewers, a diagnostician). [Flows](docs/guide/flows.md#internal-skills-and-subagents) describes them.
 
@@ -102,8 +109,8 @@ The flows also use eight internal skills (spec, glossary, plan, task loop, TDD, 
 
 The [guide](docs/guide/README.md) goes into the details:
 
-- [Getting started](docs/guide/getting-started.md): prerequisites, `init`, the files set up, the stacks, `upgrade`, `doctor` and `status`;
-- [Flows](docs/guide/flows.md): the milestone phase by phase, `task`, `fix`, the convergent review, the risk levels, the retrospective;
+- [Getting started](docs/guide/getting-started.md): prerequisites, `init`, the team, joining a project from another machine, the files set up, the stacks, `upgrade`, `doctor` and `status`;
+- [Flows](docs/guide/flows.md): the milestone phase by phase, working as a group, `task`, `fix`, the convergent review, the risk levels, the retrospective;
 - [Tests](docs/guide/tests.md): the test layers, the double loop, mutation testing, the rules per language;
 - [Guardrails](docs/guide/guardrails.md): the hooks and the project's security;
 - [Release](docs/guide/release.md): changelog, release, deliverable and deployment.
@@ -112,7 +119,7 @@ The decisions behind each behaviour are in `docs/specs/`, and the plans of each 
 
 ## Roadmap
 
-0.5 closes the work set by `docs/specs/2026-11-12-izanagi-harness-design.md`. 0.6 adds security and self-improvement, 0.7 the test layers, coverage and mutation testing, 0.8 the changelog, release, deliverable, deployment, Dependabot and Semgrep analysis. 0.9 sets the 1.0 criterion, makes the flows wait for the CI before a merge and has the retrospective read the git history. 0.10 makes English the plugin's source language, with the `language` setting for the language of each project. Each version has its spec in `docs/specs/`.
+0.5 closes the work set by `docs/specs/2026-11-12-izanagi-harness-design.md`. 0.6 adds security and self-improvement, 0.7 the test layers, coverage and mutation testing, 0.8 the changelog, release, deliverable, deployment, Dependabot and Semgrep analysis. 0.9 sets the 1.0 criterion, makes the flows wait for the CI before a merge and has the retrospective read the git history. 0.10 makes English the plugin's source language, with the `language` setting for the language of each project. 0.11 adds the `team` setting for work shared between several people, one journal per slice, and the plugin declared in the project's `.claude/settings.json`; it removes the `jalon` and `contribuer` aliases. Each version has its spec in `docs/specs/`.
 
 1.0 is the version where the harness takes a project from its framing to a published, delivered release. It ships when a real reference project, set up in 0.8.0 or later on the Rust stack, has run with the plugin a full milestone, a `task`, a `fix` and a first release whose deliverable ran on a system without the toolchain. Fifteen of the nineteen reception issues are required, as well as the fix of #13 and #49 to #52. The list, and the reason for each choice, is in [`docs/specs/2026-11-26-izanagi-1.0-criterion.md`](docs/specs/2026-11-26-izanagi-1.0-criterion.md).
 

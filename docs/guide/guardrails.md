@@ -19,11 +19,11 @@ The push and verification hooks block by default, and the destructive command ho
 
 Each refusal, warning or request of a hook is appended to `.izanagi/refusals.log`, which git ignores and `/izanagi:retro` reads.
 
-`init` also writes `permissions.deny` rules into the project's `.claude/settings.json`, which Claude Code enforces itself: its tools neither read nor write the secrets files above.
+`init` also writes `permissions.deny` rules into the project's `.claude/settings.json`, which Claude Code enforces itself: its tools neither read nor write the secrets files above. The same file declares the plugin, so that anyone who opens a clone is offered the install. It holds what the team shares: put personal settings in `.claude/settings.local.json`, which `.claude/.gitignore` keeps out of git.
 
 ## Project security
 
-- `scripts/check.sh` looks for secrets with `gitleaks` in the branch's commits that are not on the main branch, before checking the components. A false positive is set aside in `.gitleaks.toml`, with its reason.
+- `scripts/check.sh` looks for secrets with `gitleaks` in the branch's commits that are not on the main branch, before checking the components. When `gitleaks` is missing, it prints the install command for the current system (`winget install gitleaks.gitleaks` on Windows, `brew install gitleaks` on macOS, the releases page elsewhere). A false positive is set aside in `.gitleaks.toml`, with its reason.
 - The CI's `audit` job audits the dependencies of each component. A high or critical vulnerability fails the pull request (`cargo audit`, `npm audit`). For Python, `pip-audit` does not filter by severity: any known vulnerability fails the pull request.
 - `.github/workflows/security.yml` runs the audit and `gitleaks` on the whole history again every Monday. On failure, it opens a `security` issue or comments on the open one.
 - The CI's `analysis` job runs Semgrep CE with the registry's rules (`p/default`). It prints every finding, and a finding of severity ERROR fails the pull request. A false positive is set aside with a `# nosemgrep: <rule>` comment on its line, with the reason just above. `security.yml` also runs this analysis again every Monday.

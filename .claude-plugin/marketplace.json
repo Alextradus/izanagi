@@ -8,7 +8,7 @@
     {
       "name": "izanagi",
       "source": "./",
-      "version": "0.10.0",
+      "version": "0.11.0",
       "description": "Project framework: init of a project in any stack (conventions, checks, CI), driving milestones, small changes and fixes, hooks, framework updates"
     }
   ]

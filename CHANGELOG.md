@@ -2,6 +2,31 @@
 
 This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project follows [semantic versioning](https://semver.org/spec/v2.0.0.html). Each entry names the commands, scripts and keys as they were in that version.
 
+## [0.11.0] - 2026-12-03
+
+### Added
+
+- The `team` key of `.izanagi/config.env`, `solo` (the default, and the value of a missing key) or `group`. `/izanagi:init` asks it right after `language`. To change it later, edit the key and run `/izanagi:upgrade`. `/izanagi:doctor` checks that it is `solo` or `group`, and in `group` that `gh` is logged in and that the user can push to the repository.
+- Group flow. The `owner` key of `.izanagi/state.env`, written by `state.sh start` in `group` from `gh api user`, names the person who opened the milestone. In `group`, `/izanagi:milestone` has the owner assign the slices to the repository's collaborators at the end of the plan phase, then creates the `slice` label, a GitHub milestone and one issue per slice, and writes `**Issue:** #<number>` under each slice heading of the plan. Only the owner carries the framing, the plan, the milestone review, the test and the closing. A contributor's `/izanagi:milestone` lists the remote milestones, then proposes the first open slice assigned to them whose dependencies are closed. After a slice's merge, the flow closes its issue with `Merged in #<PR>`. A milestone opened before 0.11 gets no issues, and its first user in `group` is asked whether they own it.
+- `scripts/slices.sh` (`whoami`, `collaborators`, `setup`, `create`, `list`, `close`, `drop`, `assign`, `edit`) does the GitHub work for the slice issues. `status.sh` lists them under each milestone in `group`, with the assignee and the open pull request, and ends with `all slices merged: milestone review by <owner>` when they are all closed.
+- A `**Depends on:**` line on each slice of the plan, filled by `izanagi:planning` with the user. A plan from before 0.11 depends on each previous slice.
+- `state.sh restore <branch>` writes the state of that branch (or of `origin/<branch>`) into the slice branch and commits it.
+- The remote check: before creating a slice branch, and before a slice review, `milestone` and `review` run `git fetch` and look for a remote branch or an open pull request for the same slice. The user's own is resumed without asking, someone else's is named and the flow asks before going on.
+- The project's `.claude/settings.json` declares the plugin (`extraKnownMarketplaces` with the `izanagi` marketplace, `enabledPlugins` with `"izanagi@izanagi": true`), so that Claude Code proposes the install to anyone who opens a clone. An `enabledPlugins` entry set to `false` stays, and `doctor` reports it. Personal settings go in `.claude/settings.local.json`, which the new `.claude/.gitignore` keeps out of git.
+- The project's `CLAUDE.md` tells Claude to say, when no `izanagi:*` skill is available, that the plugin is missing and to give the install commands. In `group`, the project's `CONTRIBUTING.md` gets a section on preparing a machine.
+- `docs/guide/getting-started.md` says how a second machine or a contributor joins a project, and `docs/guide/flows.md` describes the group flow.
+- The 0.11.0 migration, run by `/izanagi:upgrade`, adds `team=solo` to `config.env`, creates `.claude/.gitignore` and prints `to merge   .claude/settings.json` when the plugin is not declared, which `upgrade` then adds without touching the other keys. It runs while a flow is open.
+
+### Changed
+
+- Each slice writes its own journal, `.izanagi/journal/<plan>-tN.md`, on its slice branch, and writes the line `Slice N: merged, …` in it before the merge. Nobody writes the milestone journal during the slices phase. The milestone review, the vault and `/izanagi:retro` read it, then the slice journals in slice order. A milestone opened before 0.11 keeps its single journal until it closes.
+- The state of the milestone branch keeps `phase=slices` and no slice field during the slices phase. Before the merge, the slice runs `state.sh restore <milestone branch>`, so its pull request does not change `.izanagi/state.env`. Two slices carried out in parallel merge without a conflict on `.izanagi/`.
+- `check.sh` prints the install command of `gitleaks` for the current system when it is missing, instead of only pointing to `/izanagi:doctor`.
+
+### Removed
+
+- The `/izanagi:jalon` and `/izanagi:contribuer` aliases, kept in 0.10 only. Use `/izanagi:milestone` and `/izanagi:contribute`.
+
 ## [0.10.0] - 2026-12-02
 
 ### Added

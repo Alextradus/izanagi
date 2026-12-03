@@ -4,8 +4,8 @@ The [README](../../README.md) gives the basics: installing the plugin, setting u
 
 | Page | What it covers |
 |---|---|
-| [Getting started](getting-started.md) | prerequisites, installation, `/izanagi:init` in an empty folder or an existing project, the language, the files set up, the stacks, `upgrade`, `doctor` and `status` |
-| [Flows](flows.md) | the workflow diagram, the milestone phase by phase, `task`, `fix`, the convergent review, the risk levels, waiting for the CI, the retrospective, the internal skills and the subagents |
+| [Getting started](getting-started.md) | prerequisites, installation, `/izanagi:init` in an empty folder or an existing project, the language, the team, joining a project from another machine, the files set up, the stacks, `upgrade`, `doctor` and `status` |
+| [Flows](flows.md) | the workflow diagram, the milestone phase by phase, working as a group, `task`, `fix`, the convergent review, the risk levels, waiting for the CI, the retrospective, the internal skills and the subagents |
 | [Tests](tests.md) | the three test layers, the double loop, mutation testing, the rules per language |
 | [Guardrails](guardrails.md) | the four hooks and the security set up in the project |
 | [Release](release.md) | the changelog, the GitHub release, the deliverable per application type, the deployment |
@@ -20,7 +20,9 @@ The [README](../../README.md) gives the basics: installing the plugin, setting u
 - **Test layer**: unit, integration or functional, depending on what the test goes through.
 - **Convergent review**: reviewers in parallel, then correction rounds until a round without an Important finding.
 - **Risk level**: low, normal or high; it sets the depth of the review and the manual test.
-- **Journal**: the trace of a flow, versioned on its branch, which the retrospective reads.
+- **Journal**: the trace of a flow, versioned on its branch, which the retrospective reads. A milestone has one journal per slice.
+- **Team**: the `team` key, `solo` or `group`. In `group`, several people take slices of the same milestone.
+- **Owner**: the person who opened a milestone. In `group`, they carry the framing, the plan, the milestone review, the test and the closing.
 
 ## The decisions
 

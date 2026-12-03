@@ -1,7 +1,7 @@
 {
   "name": "izanagi",
   "displayName": "Izanagi",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "Project framework: /izanagi:init starts a project in any stack and sets up its conventions and checks, /izanagi:milestone drives a milestone from framing to tag with its own skills and subagents, /izanagi:task and /izanagi:fix drive a small change and a fix, /izanagi:retro draws the lessons of a flow, and four hooks enforce the framework's rules. Speaks and writes in the language you choose.",
   "author": {
     "name": "Alextradus"
