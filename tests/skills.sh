@@ -242,6 +242,15 @@ awk '/\*\*Agreement\.\*\*/ { a = NR } /gh repo fork <repository>/ { if (!f) f = 
   echoue "skills/contribute creates the fork before the approval step"
 grep -qF '/izanagi:contribute' skills/milestone/SKILL.md || echoue "the milestone closing does not suggest /izanagi:contribute"
 grep -qF '## For the plugin' skills/upgrade/SKILL.md || echoue "upgrade does not remove the rules the plugin took over"
+# 0.11: `init` asks `team`, `upgrade` handles the 0.11.0 migration and its settings.json, `doctor` maps the new checks.
+grep -qF '| `team` |' skills/init/SKILL.md || echoue "skills/init: no team line in the values table"
+grep -qF 'Will other people take slices of milestones in this project, each from their own machine?' skills/init/SKILL.md || echoue "skills/init does not ask the team question"
+grep -qF 'enabledPlugins' skills/init/SKILL.md || echoue "skills/init does not merge the plugin declaration into settings.json"
+grep -qF '0.11.0' skills/upgrade/SKILL.md || echoue "skills/upgrade does not name 0.11.0"
+grep -qF 'enabledPlugins' skills/upgrade/SKILL.md || echoue "skills/upgrade does not merge the plugin declaration into settings.json"
+for mot in 'plugin declared' 'gh write access' '`team`'; do
+  grep -qF -- "$mot" skills/doctor/SKILL.md || echoue "skills/doctor does not name \"$mot\""
+done
 
 # Each `izanagi:<name>` reference names a skill or a subagent of the plugin.
 while IFS= read -r nom; do

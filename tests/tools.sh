@@ -53,6 +53,7 @@ esac
 # up to 0.8. The 0.10.0 migration first renames the project's keys, then those of
 # the values file (without adding izanagi_version to it). Prints the output of
 # install.sh and returns its code.
+migration11="$racine/scripts/migrations/0.11.0.sh"
 migration10="$racine/scripts/migrations/0.10.0.sh"
 poser_actuel() {
   local conv="$tmp/conv-$RANDOM" garde="$tmp/garde-$RANDOM" code=0
@@ -126,7 +127,7 @@ config="$tmp/p03/.izanagi/config.env"
 # The setup run again with these values finds config.env identical to the template.
 { echo pile=rust; valeurs_de "$tmp/p03"; } >"$tmp/p03v2"
 sortie="$(poser_actuel "$tmp/p03" "$tmp/p03v2")"
-controle_config_08 "migration 0.4.0" $'-version_component=\n+version_component=rust'
+controle_config_08 "migration 0.4.0" $'-version_component=\n+team=solo\n+version_component=rust'
 grep -qxF 'identical  .izanagi/.gitignore' <<<"$sortie" || echoue "migrated .gitignore differs from the template: $sortie"
 # The setup moved harness.md, check.sh and ci.yml to the 0.10 format. The 0.5 to 0.8
 # migrations, chained below on this project, read the earlier format: it comes back.
@@ -195,7 +196,7 @@ for f in .izanagi/.gitignore .claude/settings.json; do
 done
 rapport06="$(sed -n 's/^report: //p' <<<"$sortie")"
 ecarts06="$(grep -E '^[-+][^-+]' "$rapport06/diff/.izanagi/config.env.diff" 2>/dev/null || true)"
-[[ $ecarts06 == $'+browser=no\n+mutation=yes\n+mutation_timeout=15\n+language=en\n+version_component=rust' ]] ||
+[[ $ecarts06 == $'+browser=no\n+mutation=yes\n+mutation_timeout=15\n+language=en\n+team=solo\n+version_component=rust' ]] ||
   echoue "migration 0.6.0: config.env differs from the template outside the keys of 0.7: $ecarts06"
 [[ $(bash "$migration06" "$tmp/p04") == 'already migrated' ]] || echoue "migration 0.6.0 run again"
 
@@ -292,11 +293,11 @@ if git -C "$racine" cat-file -e '5bb1144^{commit}' 2>/dev/null; then
     esac
     grep -qxF "$etat  $f" <<<"$sortie" || echoue "0.1.1: $f is not $etat: $sortie"
   done
-  for f in docs/agents/harness.md AGENTS.md .claude/settings.json .gitleaks.toml .github/dependabot.yml .github/workflows/security.yml docs/standards/rust.md scripts/release-notes.sh .github/workflows/release.yml .github/pull_request_template.md; do
+  for f in docs/agents/harness.md AGENTS.md .claude/settings.json .claude/.gitignore .gitleaks.toml .github/dependabot.yml .github/workflows/security.yml docs/standards/rust.md scripts/release-notes.sh .github/workflows/release.yml .github/pull_request_template.md; do
     grep -qxF "created    $f" <<<"$sortie" || echoue "0.1.1: $f not created: $sortie"
   done
-  [[ $(grep -c '^created' <<<"$sortie") -eq 10 ]] || echoue "0.1.1: too many creations: $sortie"
-  controle_config_08 "0.1.1" $'-version_component=\n+version_component=rust'
+  [[ $(grep -c '^created' <<<"$sortie") -eq 11 ]] || echoue "0.1.1: too many creations: $sortie"
+  controle_config_08 "0.1.1" $'-version_component=\n+team=solo\n+version_component=rust'
 else
   echo "0.1.1: commit 5bb1144 missing from the repository, case skipped"
 fi
@@ -385,7 +386,7 @@ git -C "$tmp/r06" add -A && git -C "$tmp/r06" commit -q -m migration
 valeurs_upgrade "$tmp/r06" >"$tmp/r06v7"
 grep -qxF 'composant=outil|.|rust|cargo run|unitaire,integration|' "$tmp/r06v7" || echoue "upgrade 0.7: component: $(cat "$tmp/r06v7")"
 sortie="$(poser_actuel "$tmp/r06" "$tmp/r06v7")"
-controle_config_08 "migration 0.7.0" $'+language=en\n+version_component=outil'
+controle_config_08 "migration 0.7.0" $'+language=en\n+team=solo\n+version_component=outil'
 for f in scripts/check.sh .github/workflows/ci.yml docs/agents/harness.md; do
   grep -qxF "different  $f" <<<"$sortie" || echoue "upgrade 0.7: $f not different: $sortie"
 done
@@ -568,6 +569,8 @@ git -C "$racine" archive v0.7.0 scripts templates .claude-plugin | tar -x -C "$t
 # set up again: only config.env must come out identical.
 pose_upgrade_08() {
   local rap f
+  # The 0.11.0 migration brings the project up to date: `team`, .claude/.gitignore.
+  bash "$migration11" "$2" >/dev/null
   valeurs_upgrade "$2" >"$tmp/valeurs08"
   sortie="$(poser_actuel "$2" "$tmp/valeurs08")" || echoue "$1: setup: $sortie"
   grep -qxF "identical  .izanagi/config.env" <<<"$sortie" || echoue "$1: config.env not identical: $sortie"
@@ -897,6 +900,76 @@ grep -qxF '  jalon/essai' <<<"$erreur" || echoue "migration 0.10.0: branch of th
 git -C "$tmp/f09" branch -q -D jalon/essai
 [[ $(bash "$migration10" "$tmp/f09") == 'wrote      .izanagi/config.env' ]] || echoue "migration 0.10.0 after the end of the flow"
 
+# ============ Migration 0.11.0 ============
+migration11="$racine/scripts/migrations/0.11.0.sh"
+[[ -f $migration11 ]] || echoue "scripts/migrations/0.11.0.sh missing"
+
+# --- plugin_declared: yes, disabled, no ---
+mkdir -p "$tmp/pd"
+cp "$racine/templates/core/.claude/settings.json" "$tmp/pd/s.json"
+[[ $(plugin_declared "$tmp/pd/s.json") == yes ]] || echoue "plugin_declared: template: $(plugin_declared "$tmp/pd/s.json")"
+sed 's/"izanagi@izanagi": true/"izanagi@izanagi": false/' "$tmp/pd/s.json" >"$tmp/pd/f.json"
+[[ $(plugin_declared "$tmp/pd/f.json") == disabled ]] || echoue "plugin_declared: false: $(plugin_declared "$tmp/pd/f.json")"
+printf '{"permissions": {"deny": []}}\n' >"$tmp/pd/n.json"
+[[ $(plugin_declared "$tmp/pd/n.json") == no ]] || echoue "plugin_declared: absent: $(plugin_declared "$tmp/pd/n.json")"
+[[ $(plugin_declared "$tmp/pd/absent.json") == no ]] || echoue "plugin_declared: missing file"
+
+# --- Project in 0.10: no team key, no .claude/.gitignore, a settings.json without the plugin ---
+printf 'pile=rust\nproject=Essai\nspec=s.md\ntest_location=ici\n' >"$tmp/p10v"
+mkdir -p "$tmp/p10"
+"$install" "$tmp/p10" "$tmp/p10v" >/dev/null
+sed -i -e '/^team=/d' -e 's/^izanagi_version=.*/izanagi_version=0.10.0/' "$tmp/p10/.izanagi/config.env"
+rm "$tmp/p10/.claude/.gitignore"
+printf '{\n  "permissions": {\n    "deny": [\n      "Read(.env*)"\n    ]\n  }\n}\n' >"$tmp/p10/.claude/settings.json"
+depot "$tmp/p10"
+sortie="$(bash "$migration11" "$tmp/p10")"
+[[ $sortie == $'wrote      .izanagi/config.env\nwrote      .claude/.gitignore\nto merge   .claude/settings.json' ]] || echoue "migration 0.11.0: $sortie"
+config_p="$tmp/p10/.izanagi/config.env"
+[[ $(kv_get "$config_p" team) == solo ]] || echoue "migration 0.11.0: team: $(cat "$config_p")"
+[[ $(kv_get "$config_p" izanagi_version) == 0.11.0 ]] || echoue "migration 0.11.0: izanagi_version"
+[[ $(grep -A1 '^language=' "$config_p" | tail -1) == team=solo ]] || echoue "migration 0.11.0: team not after language: $(cat "$config_p")"
+[[ $(cat "$tmp/p10/.claude/.gitignore") == settings.local.json ]] || echoue "migration 0.11.0: .claude/.gitignore: $(cat "$tmp/p10/.claude/.gitignore")"
+[[ $(cat "$tmp/p10/.claude/settings.json") == "$(printf '{\n  "permissions": {\n    "deny": [\n      "Read(.env*)"\n    ]\n  }\n}')" ]] || echoue "migration 0.11.0: settings.json written"
+git -C "$tmp/p10" add -A && git -C "$tmp/p10" commit -q -m migration
+# Run again: `to merge` stays as long as the plugin is not declared, the rest is done.
+sortie="$(bash "$migration11" "$tmp/p10")"
+[[ $sortie == 'to merge   .claude/settings.json' ]] || echoue "migration 0.11.0 run again: $sortie"
+[[ -z $(git -C "$tmp/p10" status --porcelain) ]] || echoue "migration 0.11.0 run again: files changed"
+
+# A settings.json that already declares the plugin: no `to merge`; run again: already migrated.
+cp "$racine/templates/core/.claude/settings.json" "$tmp/p10/.claude/settings.json"
+sed -i -e '/^team=/d' -e 's/^izanagi_version=.*/izanagi_version=0.10.0/' "$config_p"
+sortie="$(bash "$migration11" "$tmp/p10")"
+[[ $sortie == 'wrote      .izanagi/config.env' ]] || echoue "migration 0.11.0 with the plugin declared: $sortie"
+[[ $(bash "$migration11" "$tmp/p10") == 'already migrated' ]] || echoue "migration 0.11.0 declared, run again"
+
+# A declared `false` stays, and is not a `to merge`.
+sed -i 's/"izanagi@izanagi": true/"izanagi@izanagi": false/' "$tmp/p10/.claude/settings.json"
+sortie="$(bash "$migration11" "$tmp/p10")"
+[[ $sortie == 'already migrated' ]] || echoue "migration 0.11.0 with false: $sortie"
+grep -qF '"izanagi@izanagi": false' "$tmp/p10/.claude/settings.json" || echoue "migration 0.11.0 touched the false"
+
+# Without a language line, team goes at the end; a team already there stays.
+mkdir -p "$tmp/m11/.izanagi" "$tmp/m11/.claude"
+printf 'izanagi_version=0.10.0\nproject=x\n' >"$tmp/m11/.izanagi/config.env"
+cp "$racine/templates/core/.claude/settings.json" "$tmp/m11/.claude/settings.json"
+printf 'settings.local.json\n' >"$tmp/m11/.claude/.gitignore"
+bash "$migration11" "$tmp/m11" >/dev/null
+[[ $(cat "$tmp/m11/.izanagi/config.env") == $'izanagi_version=0.11.0\nproject=x\nteam=solo' ]] || echoue "migration 0.11.0 without language: $(cat "$tmp/m11/.izanagi/config.env")"
+printf 'izanagi_version=0.10.0\nlanguage=fr\nteam=group\n' >"$tmp/m11/.izanagi/config.env"
+bash "$migration11" "$tmp/m11" >/dev/null
+[[ $(cat "$tmp/m11/.izanagi/config.env") == $'izanagi_version=0.11.0\nlanguage=fr\nteam=group' ]] || echoue "migration 0.11.0 with a team: $(cat "$tmp/m11/.izanagi/config.env")"
+
+# An open flow does not stop it.
+printf 'flow=milestone\nname=essai\nphase=slices\n' >"$tmp/m11/.izanagi/state.env"
+printf 'izanagi_version=0.10.0\nlanguage=fr\n' >"$tmp/m11/.izanagi/config.env"
+sortie="$(bash "$migration11" "$tmp/m11")" || echoue "migration 0.11.0 refused with an open flow: $sortie"
+[[ $(kv_get "$tmp/m11/.izanagi/config.env" team) == solo ]] || echoue "migration 0.11.0 with an open flow: team"
+rm "$tmp/m11/.izanagi/state.env"
+
+code=0; bash "$migration11" "$tmp/nu" >/dev/null 2>&1 || code=$?
+[[ $code -eq 2 ]] || echoue "migration 0.11.0 without config.env: code $code"
+
 # ============ check.sh: secret search ============
 # A fake gitleaks notes its arguments and returns the code of $GITLEAKS_CODE. The project
 # only has a component without a template, whose section runs nothing, and as its only
@@ -964,7 +1037,7 @@ else
   code=0
   sortie="$(cd "$tmp/sec" && bash scripts/check.sh --host 2>&1)" || code=$?
   [[ $code -ne 0 ]] || echoue "secrets: missing gitleaks accepted"
-  grep -qF -- '-- secrets: gitleaks missing, see /izanagi:doctor' <<<"$sortie" || echoue "secrets: missing gitleaks: $sortie"
+  grep -qF -- '-- secrets: gitleaks missing, install it: ' <<<"$sortie" || echoue "secrets: missing gitleaks: $sortie"
 fi
 
 # ============ refusals.sh ============
@@ -1067,7 +1140,7 @@ mkdir "$tmp/dr"
 depot "$tmp/dr"
 git -C "$tmp/dr" config core.hooksPath .githooks
 cd "$tmp/dr"
-controles_projet='hook pre-push|config.env|framework version|hook_push|hook_verification|hook_destructive|permissions|pinned actions|contract|state|jalon.md'
+controles_projet='hook pre-push|team|plugin declared|config.env|framework version|hook_push|hook_verification|hook_destructive|permissions|pinned actions|contract|state|jalon.md'
 
 # diagnostic: fills $sortie and $code.
 diagnostic() {
@@ -1127,6 +1200,56 @@ retablir
 sed -i '/^verification=/d' "$config"
 ecart config.env 'verification'
 retablir
+
+# team: solo or group, a missing key reads as solo.
+diagnostic
+for c in team 'plugin declared'; do
+  grep -qxF "ok      $c" <<<"$sortie" || echoue "doctor: \"ok      $c\" missing: $sortie"
+done
+sed -i 's/^team=.*/team=duo/' "$config"
+ecart team 'must be solo or group'
+retablir
+sed -i '/^team=/d' "$config"
+diagnostic
+grep -qxF 'ok      team' <<<"$sortie" || echoue "doctor: a missing team must read as solo: $sortie"
+retablir
+
+# Plugin declaration of .claude/settings.json.
+sed -i 's/"izanagi@izanagi": true/"izanagi@izanagi": false/' "$reglages"
+ecart 'plugin declared' 'sets izanagi@izanagi to false'
+printf '{"permissions": {"deny": []}}\n' >"$reglages"
+ecart 'plugin declared' 'does not declare izanagi@izanagi'
+rm "$reglages"
+ecart 'plugin declared' 'does not declare izanagi@izanagi'
+cp "$tmp/dr-settings" "$reglages"
+
+# gh write access, in group only. A fake gh answers `.permissions.push` with $FAUX_PUSH.
+mkdir -p "$tmp/fgd"
+cat >"$tmp/fgd/gh" <<'FAUX'
+#!/usr/bin/env bash
+case "$*" in
+  'auth status') exit "${FAUX_LOGIN:-0}" ;;
+  'api user --jq .login') echo alice ;;
+  'repo view --json nameWithOwner --jq .nameWithOwner') echo acme/essai ;;
+  'api repos/acme/essai --jq .permissions.push') echo "${FAUX_PUSH:-true}" ;;
+  *) echo "fake gh: $*" >&2; exit 1 ;;
+esac
+FAUX
+chmod +x "$tmp/fgd/gh"
+path_dr="$PATH"
+export PATH="$tmp/fgd:$PATH"
+diagnostic
+grep -q 'gh write access' <<<"$sortie" && echoue "doctor: gh write access checked in solo: $sortie"
+sed -i 's/^team=.*/team=group/' "$config"
+FAUX_PUSH=true diagnostic
+grep -qxF 'ok      gh write access' <<<"$sortie" || echoue "doctor: write access refused: $sortie"
+export FAUX_PUSH=false
+ecart 'gh write access' 'alice cannot push to acme/essai'
+export FAUX_PUSH=true FAUX_LOGIN=1
+ecart 'gh write access' 'not logged in'
+unset FAUX_LOGIN FAUX_PUSH
+retablir
+export PATH="$path_dr"
 
 
 # Playwright browsers and mutation tools: `browser` and `mutation` come from

@@ -6,6 +6,8 @@ Read by `init` on an empty folder. It asks about ten questions at most, in two A
 
 Before the interview, ask in one short question which language the user wants Izanagi to speak and write in (the `language` key, an ISO 639-1 code), and propose the language of their first message. From that answer on, ask every question and write every file in that language.
 
+Then ask the team question: "Will other people take slices of milestones in this project, each from their own machine?" Yes gives `team=group`, no gives `team=solo`.
+
 ## Questions
 
 First call, the need:
@@ -61,6 +63,7 @@ The reference stacks (Rust, TypeScript with npm, Python with uv) have tested tem
 `init` writes a values file, one `key=value` line per answer, and passes it to `scripts/install.sh`.
 
 - `language=<code>`: the language of the flows and of what they write in the project, an ISO 639-1 code (`en`, `fr`…). Without this line, the value is `en`.
+- `team=<solo|group>`: whether other people take slices of milestones from their own machine. Without this line, the value is `solo`.
 - `type=<identifier>`: the name of a file in `references/types/`, without `.md` (`cli`, `api`, `web-frontend`, `desktop`, `mobile`, `library`, `game`, `data-ml`, `plugin`). For a type outside the list, take the identifier of the closest sheet.
 - `systems=<list>`: a subset of `linux,windows,macos`, separated by commas.
 - `component=<name>|<path>|<stack>|<launch>|<layers>`: one line per component. `<name>` and `<stack>` follow `[a-z0-9-]+`. `<stack>` is `rust`, `typescript`, `python` or the name of the chosen stack (`go`, `java`), except `none`, `core`, `code`, `vault` and `multi`, which `install.sh` refuses. `<launch>` is the command that starts the component (`npm run dev`), empty if there is none. `<layers>` lists the declared layers, separated by commas, among `unit`, `integration` and `functional`. They come from the "Test layers" section of the component's type sheet: a layer marked "not applicable" is not listed. A front end gives `unit,integration,functional`, a library `unit,integration`. Empty, the field is `unit`.

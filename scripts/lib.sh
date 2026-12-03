@@ -202,6 +202,19 @@ regles_deny_absentes() {
   done < <(regles_deny)
 }
 
+# plugin_declared <settings.json>: prints `yes` when the file enables the plugin
+# (`"izanagi@izanagi": true`), `disabled` when it sets it to false, `no` otherwise
+# (file missing included). Text search, without a JSON decoder.
+plugin_declared() {
+  if grep -qE '"izanagi@izanagi"[[:space:]]*:[[:space:]]*true' "$1" 2>/dev/null; then
+    echo yes
+  elif grep -qE '"izanagi@izanagi"[[:space:]]*:[[:space:]]*false' "$1" 2>/dev/null; then
+    echo disabled
+  else
+    echo no
+  fi
+}
+
 # json_echappe <text>: prints the text ready to go between quotes in JSON.
 json_echappe() {
   local t=$1 bo

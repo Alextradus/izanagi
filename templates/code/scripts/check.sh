@@ -71,7 +71,16 @@ verify_secrets() {
     return 0
   fi
   if ! command -v gitleaks >/dev/null; then
-    echo "-- secrets: gitleaks missing, see /izanagi:doctor" >&2
+    # Install commands checked on 2026-12-02: macOS, https://github.com/gitleaks/gitleaks#installing ;
+    # Windows, winget package Gitleaks.Gitleaks (the id of the package installed on the author's machine).
+    # Linux: no package common to every distribution, so the release page.
+    local install
+    case "$(uname -s)" in
+      MINGW* | MSYS* | CYGWIN*) install="winget install gitleaks.gitleaks" ;;
+      Darwin*) install="brew install gitleaks" ;;
+      *) install="download the binary from https://github.com/gitleaks/gitleaks/releases and put it on the PATH" ;;
+    esac
+    echo "-- secrets: gitleaks missing, install it: $install" >&2
     return 1
   fi
   if git rev-parse -q --verify "refs/heads/$main_branch" >/dev/null; then
