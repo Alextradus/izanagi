@@ -28,8 +28,8 @@ champ() {
   ' "$1" | tr -d '\r'
 }
 
-skills=(grilling domain-modeling brainstorming planning tdd task-loop review diagnosing merge-conflicts milestone init upgrade status doctor task fix retro contribute jalon contribuer)
-commandes=" init milestone jalon grilling upgrade status doctor task fix retro contribute contribuer "
+skills=(grilling domain-modeling brainstorming planning tdd task-loop review diagnosing merge-conflicts milestone init upgrade status doctor task fix retro contribute)
+commandes=" init milestone grilling upgrade status doctor task fix retro contribute "
 
 for s in "${skills[@]}"; do
   f="skills/$s/SKILL.md"
@@ -232,14 +232,14 @@ done
 
 # Rules going up to the plugin: never without the user. `contribuer` only starts on
 # their request, shows the diff and waits for their approval before pushing.
-[[ $(champ skills/contribute/SKILL.md disable-model-invocation) == true ]] || echoue "skills/contribuer can be started by the model"
+[[ $(champ skills/contribute/SKILL.md disable-model-invocation) == true ]] || echoue "skills/contribute can be started by the model"
 for mot in '## For the plugin' 'repository' 'gh repo fork' 'language/<language>-' 'gh pr create' '**Agreement.**'; do
-  grep -qF -- "$mot" skills/contribute/SKILL.md || echoue "skills/contribuer does not name \"$mot\""
+  grep -qF -- "$mot" skills/contribute/SKILL.md || echoue "skills/contribute does not name \"$mot\""
 done
 awk '/\*\*Agreement\.\*\*/ { a = NR } /git push/ { if (!p) p = NR } END { exit !(a && p && a < p) }' skills/contribute/SKILL.md ||
-  echoue "skills/contribuer pushes before the approval step"
+  echoue "skills/contribute pushes before the approval step"
 awk '/\*\*Agreement\.\*\*/ { a = NR } /gh repo fork <repository>/ { if (!f) f = NR } END { exit !(a && f && a < f) }' skills/contribute/SKILL.md ||
-  echoue "skills/contribuer creates the fork before the approval step"
+  echoue "skills/contribute creates the fork before the approval step"
 grep -qF '/izanagi:contribute' skills/milestone/SKILL.md || echoue "the milestone closing does not suggest /izanagi:contribute"
 grep -qF '## For the plugin' skills/upgrade/SKILL.md || echoue "upgrade does not remove the rules the plugin took over"
 

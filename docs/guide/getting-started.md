@@ -96,4 +96,4 @@ On Windows, when `linux` is a target system, `check.sh` copies the working tree 
 
 ### Moving to 0.10
 
-0.10 renames commands, keys, files and test layers into English. `/izanagi:upgrade` runs the 0.10.0 migration, which refuses to start while a flow is open: finish or abandon each flow first. The migration renames the keys of `config.env`, the test folders (`tests/unitaires` becomes `tests/unit`, `tests/fonctionnels` becomes `tests/functional`), the npm scripts, the Cargo feature and the Vitest projects. `/izanagi:jalon` and `/izanagi:contribuer` stay as aliases in 0.10 only.
+0.10 renames commands, keys, files and test layers into English. `/izanagi:upgrade` runs the 0.10.0 migration, which refuses to start while a flow is open: finish or abandon each flow first. The migration renames the keys of `config.env`, the test folders (`tests/unitaires` becomes `tests/unit`, `tests/fonctionnels` becomes `tests/functional`), the npm scripts, the Cargo feature and the Vitest projects.
