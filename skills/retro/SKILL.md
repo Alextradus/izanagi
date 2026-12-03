@@ -18,7 +18,7 @@ The branch is the argument, or the current branch. Read `.izanagi/state.env` wit
 
 | Flow | Journal | Review reports |
 |---|---|---|
-| `milestone` | `.izanagi/journal/<plan name>.md` | `.izanagi/journal/<plan name>/` |
+| `milestone` | `.izanagi/journal/<plan name>.md`, then the slice journals `.izanagi/journal/<plan name>-t<N>.md` in slice order | `.izanagi/journal/<plan name>/` |
 | `task` | `.izanagi/journal/task-<name>.md` | no folder |
 | `fix` outside a milestone | `.izanagi/journal/fix-<name>.md` | no folder |
 
@@ -30,7 +30,7 @@ Started from the closing question of `task` or `fix` with a single lesson, go st
 
 Read this, and nothing else:
 
-- the flow's journal: task lines, review rounds, `Decision:` lines, dismissed findings, test feedback;
+- the flow's journal (for a milestone, the milestone journal then the slice journals in slice order): task lines, review rounds, `Decision:` lines, dismissed findings, test feedback;
 - the journal's `Correction: ` lines (`Correction : ` before 0.10), each a correction by the user;
 - the review reports of the plan folder, when it exists;
 - the hooks' refusals for this branch: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/refusals.sh" <branch>`. Each line has the shape `<date>|<branch>|<hook>|<pattern>`;

@@ -340,4 +340,15 @@ for f in skills/*/SKILL.md agents/*.md; do
   grep -qF '`language`' "$f" || echoue "$f does not point to the language key"
 done
 
+# 0.11: one journal per slice, state restored before the merge, remote check
+# (decisions 165 to 168).
+grep -qF 'Depends on' skills/planning/SKILL.md || echoue "skills/planning does not name Depends on"
+grep -qF -- '-t<N>.md' skills/task-loop/SKILL.md || echoue "skills/task-loop does not name the slice journal -t<N>.md"
+grep -qF 'state.sh restore' skills/milestone/SKILL.md || echoue "skills/milestone does not restore the state before the merge"
+grep -qF 'git fetch' skills/milestone/SKILL.md || echoue "skills/milestone does not run git fetch before a slice"
+grep -qF 'git fetch' skills/review/SKILL.md || echoue "skills/review does not run git fetch before a slice review"
+grep -qF -- '-t<N>.md' skills/retro/SKILL.md || echoue "skills/retro does not read the slice journals"
+awk '/state.sh restore/ { r = NR } /merge the PR into the milestone branch/ { m = NR } END { exit !(r && m && r <= m) }' skills/milestone/SKILL.md ||
+  echoue "the slice merge does not restore the state before merging"
+
 echo "skills.sh: all cases pass"

@@ -33,9 +33,10 @@ Four cases stop you, and only them. Then ask the user:
 
 The conversation's memory does not survive a compaction. The journal says where you are, and the commits it cites exist in git even when you no longer remember creating them. After a compaction, trust the journal and `git log` rather than your memory.
 
-- The journal is `.izanagi/journal/<plan name without extension>.md`. It is versioned on the milestone branch: you commit it when you close each task.
+- The journal of a slice is `.izanagi/journal/<plan name without extension>-t<N>.md`, where `<N>` is the slice's number in the plan. It is versioned on the slice branch: you commit it when you close each task. Nobody writes the milestone journal `.izanagi/journal/<plan name without extension>.md` during the slices phase.
+- **Milestone opened before 0.11.** If the single journal `.izanagi/journal/<plan name without extension>.md` already has `Task` lines, keep writing there and do not create a `-t<N>` journal.
 - The **plan folder** is `.izanagi/journal/<plan name without extension>/`. It receives the briefs, the reports and the diffs of this plan. Git ignores it (`.izanagi/.gitignore`).
-- The first line of the journal identifies it: `# Journal, plan: <plan path>`.
+- The first line of the journal identifies it: `# Journal, plan: <plan path>` (`# Journal, plan: <plan path>, slice <N>` in a slice journal).
 - **Resume.** If the journal exists and its first line names your plan, a task that has a `Task N: done` line is finished: do not run it again, and resume at the first task without that line. A task whose last line is a fix round resumes at the next round. A journal written before 0.10 uses `# Journal, plan : <path>` and `Tâche N : terminée`, which mean the same.
 - **Journal from before 0.3.** `/izanagi:upgrade` moved it from `.superpowers/sdd/` to `.izanagi/journal/`. Resume it even if its first line does not have the shape above. Its `Task N: complete` lines mean `Task N: done`.
 

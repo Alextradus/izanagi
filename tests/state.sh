@@ -65,6 +65,12 @@ message="$(bash "$state" get 2>&1 || true)"
 [[ $message == 'state.sh: not an Izanagi project' ]] || echoue "message outside a project: $message"
 
 echo 'branch=main' >.izanagi/config.env
+mkdir -p "$tmp/gh-off"
+printf '#!/bin/sh
+exit 1
+' >"$tmp/gh-off/gh"
+chmod +x "$tmp/gh-off/gh"
+export PATH="$tmp/gh-off:$PATH"
 git add -A && git commit -q -m "cadre"
 
 # Without a state.
@@ -175,6 +181,81 @@ git checkout -q -- .izanagi/state.env 2>/dev/null || true
 git switch -q -
 git branch -q -D fix/essai
 
+# --- owner and restore (decisions 165, 166, 169) ---
+# A fake gh keeps these tests off the network.
+mkdir -p "$tmp/gh-ok" "$tmp/gh-ko"
+printf '#!/bin/sh\n[ "$1 $2" = "api user" ] && echo Alextradus\n' >"$tmp/gh-ok/gh"
+printf '#!/bin/sh\nexit 1\n' >"$tmp/gh-ko/gh"
+chmod +x "$tmp/gh-ok/gh" "$tmp/gh-ko/gh"
+cd "$tmp"
+q="$tmp/q"
+mkdir -p "$q/.izanagi"
+git -C "$q" init -q -b main
+git -C "$q" config user.email essai@example.invalid
+git -C "$q" config user.name Essai
+cd "$q"
+echo 'branch=main' >.izanagi/config.env
+git add -A && git commit -q -m "cadre"
+
+PATH="$tmp/gh-ok:$PATH" bash "$state" start milestone jalon
+[[ $(bash "$state" get owner) == Alextradus ]] || echoue "start milestone: owner"
+[[ $(grep -v '^updated=' .izanagi/state.env | cut -d= -f1 | tr '\n' ' ') == 'flow name owner phase ' ]] || echoue "owner key order: $(cat .izanagi/state.env)"
+bash "$state" set owner=autre-login
+[[ $(bash "$state" get owner) == autre-login ]] || echoue "set owner"
+code 2 bash "$state" set 'owner=a;b'
+code 2 bash "$state" set 'owner=a b'
+code 2 bash "$state" set owner=
+[[ $(bash "$state" get owner) == autre-login ]] || echoue "refused set owner changed the file"
+bash "$state" clear
+
+# Without a login from gh, no owner and a warning.
+avertissement="$(PATH="$tmp/gh-ko:$PATH" bash "$state" start milestone jalon 2>&1 >/dev/null)"
+[[ $avertissement == 'state.sh: gh did not give the login, owner not written' ]] || echoue "warning without gh: $avertissement"
+code 1 bash "$state" get owner
+bash "$state" clear
+# A task and a fix get no owner and no call to gh.
+PATH="$tmp/gh-ok:$PATH" bash "$state" start task petit
+code 1 bash "$state" get owner
+bash "$state" clear
+PATH="$tmp/gh-ok:$PATH" bash "$state" start fix petit
+code 1 bash "$state" get owner
+bash "$state" clear
+
+# restore: two parallel slice branches merge without a conflict on state.env.
+PATH="$tmp/gh-ok:$PATH" bash "$state" start milestone jalon --commit
+bash "$state" set phase=slices --commit
+git switch -q -c jalon
+for n in 1 2; do
+  git switch -q -c "jalon-t$n" jalon
+  bash "$state" set --commit slice=$n round=$n risk=high
+  echo "travail $n" >"t$n.txt"
+  git add "t$n.txt" && git commit -q -m "tranche $n"
+  code 1 bash "$state" restore branche-inconnue
+  bash "$state" restore jalon
+  [[ $(git log -1 --format=%s) == 'chore(izanagi): state restored from jalon' ]] || echoue "restore: message $(git log -1 --format=%s)"
+  [[ $(git show --name-only --format= HEAD) == .izanagi/state.env ]] || echoue "restore took other files"
+  [[ -z $(git diff jalon -- .izanagi/state.env) ]] || echoue "restore: state differs from jalon"
+  code 1 bash "$state" get slice
+  tete="$(git rev-parse HEAD)"
+  bash "$state" restore jalon >"$tmp/sortie"
+  [[ $(cat "$tmp/sortie") == 'state.sh: state already matches jalon' ]] || echoue "restore twice: $(cat "$tmp/sortie")"
+  [[ $(git rev-parse HEAD) == "$tete" ]] || echoue "restore twice committed"
+  [[ -z $(git status --porcelain -- .izanagi/state.env) ]] || echoue "restore left the file changed"
+done
+git switch -q jalon
+git merge -q --no-edit jalon-t1 || echoue "merge of slice 1"
+git merge -q --no-edit jalon-t2 || echoue "merge of slice 2: conflict on state.env"
+[[ $(bash "$state" get phase) == slices ]] || echoue "milestone state after merges"
+code 1 bash "$state" get slice
+# restore: usage and a missing state.
+code 2 bash "$state" restore
+code 2 bash "$state" restore a b
+code 2 bash "$state" restore -x
+git switch -q -c vide main
+git rm -q .izanagi/state.env 2>/dev/null || true
+code 1 bash "$state" restore main-sans-etat
+
+cd "$projet"
 # From a subfolder of the project.
 mkdir -p sous/dossier && cd sous/dossier
 [[ $(bash "$state" get flow) == task ]] || echoue "get from a subfolder"

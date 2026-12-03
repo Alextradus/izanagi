@@ -27,7 +27,7 @@ In any session on the project, without waiting to be asked:
 
 Before the commit that deletes the milestone's journal, at closing:
 
-1. Copy into `Decisions/Journals/Decisions <milestone>.md` its `Decision:` lines and its dismissed findings, each with its reason. In a journal from before 0.3, these are the `Ruling:` lines; in a journal from before 0.10, the `Décision :` lines.
+1. Read the milestone journal, then the slice journals `<plan name>-t<N>.md` in slice order. Copy into `Decisions/Journals/Decisions <milestone>.md` their `Decision:` lines and its dismissed findings, each with its reason. In a journal from before 0.3, these are the `Ruling:` lines; in a journal from before 0.10, the `Décision :` lines.
 2. Finish the milestone note: shipped, measures, manual test feedback, postponed.
 3. Add a note per notable decision, and its line in `Decisions.md`.
 4. Regenerate `Open issues.md`.
