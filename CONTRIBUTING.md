@@ -19,6 +19,8 @@ claude --plugin-dir <clone>
 
 `/reload-plugins` picks up a change without restarting the session.
 
+Izanagi's own repository is not an Izanagi project: it has no `.izanagi/config.env`, no `team` key and no slice issues.
+
 ## Making a change
 
 Izanagi has no milestones. Each change goes through a branch and a pull request to `main`. `/izanagi:milestone convergent` reviews the pull request.
@@ -38,11 +40,11 @@ bash tests/install.sh && bash tests/check-contract.sh && bash tests/skills.sh &&
 ```
 
 - `tests/skills.sh` checks the plugin's structure: the skills, the five subagents, the reviewers' tools and the absence of a reference to a required external skill.
-- `tests/state.sh` tests `scripts/state.sh`.
+- `tests/state.sh` tests `scripts/state.sh`: `start`, `set`, `restore`, the `owner` key.
 - `tests/hooks.sh` tests the four hooks.
 - `tests/risk.sh` tests the computation of the risk level.
 - `tests/install.sh` and `tests/check-contract.sh` test the setup of the templates and the verification contract.
-- `tests/tools.sh` tests the migrations, `status.sh`, `doctor.sh`, `refusals.sh`, `mutation.sh`, `history.sh`, `wait-ci.sh` and the secret search of `check.sh`. On Windows, it takes more than ten minutes.
+- `tests/tools.sh` tests the migrations, `status.sh`, `doctor.sh`, `refusals.sh`, `mutation.sh`, `history.sh`, `wait-ci.sh`, `slices.sh` (with a fake `gh` on the `PATH`), the 0.11.0 migration and the secret search of `check.sh`. On Windows, it takes more than ten minutes.
 
 Paste what these commands returned into the Verification section of the pull request. If a test is skipped, for example because `gitleaks` is missing on your machine, say so.
 

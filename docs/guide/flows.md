@@ -12,7 +12,7 @@ A flow is a piece of work that Izanagi drives on a branch of its own, up to a me
 
 A **seam** is the interface through which a test proves a behaviour: a public function, a route, the command line. Each seam has its test layer (see [Tests](tests.md)).
 
-Each flow keeps its **state** in `.izanagi/state.env`, on its branch: flow, name, phase, slice, review round, risk level. The start hook reads it when each session opens: a reopened session knows where the work stands without running anything again. `/izanagi:status` lists the open flows.
+Each flow keeps its **state** in `.izanagi/state.env`, on its branch: flow, name, owner (in `group` only), phase, slice, review round, risk level. The start hook reads it when each session opens: a reopened session knows where the work stands without running anything again. `/izanagi:status` lists the open flows.
 
 ## Overview
 
@@ -52,6 +52,8 @@ A milestone ships a feature in **slices**. Each slice has its branch, its review
 
 `/izanagi:milestone` without an argument works out the phase from git (spec, plan, branches, pull requests) and resumes where the milestone stands. `/izanagi:milestone <phase>` forces a phase.
 
+The `team` key of `.izanagi/config.env` says how many people work on the project. `solo` (the default, and the value of a missing key) is one person, possibly on several machines. `group` lets several people take slices of the same milestone, each from their own machine: see [Working as a group](#working-as-a-group). `init` asks for it right after the language. To change it later, edit the key and run `/izanagi:upgrade`.
+
 ### 1. Framing
 
 Framing settles what the milestone builds. Without a spec, `brainstorming` writes it first. Then `grilling` questions you in rounds: in each round, every question it can ask without guessing an expected answer, each with the answer it recommends, until every point is settled. At the same time, `domain-modeling` writes each term into `CONTEXT.md`. Each decision is dated and carried into the section of the spec it concerns.
@@ -64,20 +66,24 @@ End: each question has its answer, you confirmed the agreement, and the spec is 
 
 `planning` writes the plan into `docs/plans/`: tasks, each with its seams, its test layer and its signatures, grouped into slices. A slice's diff stays under the size of a slice (`slice_size` key), the slice can be tested by hand and carries its `**Risk:**` line. A slice that changes a visible behaviour also carries its `**Acceptance:**` line, the scenario of the double loop.
 
-You approve the seams and the split. The plan merges with the framing, then the `milestone/<name>` branch is born with its state.
+Each slice also carries a line `**Depends on:** <slice numbers, or none>`: the slices that must be merged before it starts. A slice is named by its number in the plan. `planning` fills these lines with you, at the same time as the risk levels. In `solo`, slices still run in the plan's order. A plan from before 0.11 has no such line, and each slice then depends on the previous one.
+
+You approve the seams, the split and the dependencies. In `group`, the owner then has the slices assigned and the issues created (see [Working as a group](#working-as-a-group)). The plan merges with the framing, then the `milestone/<name>` branch is born with its state. `state.sh start` writes there the `owner` key, your GitHub login, in `group`.
 
 ### 3. Slices
 
-For each slice, in the plan's order:
+Each slice is taken in the plan's order, once the slices it depends on are merged. In `group`, the slice is the one the issues point to for you. For each slice:
 
-1. a `milestone/<name>-tN` branch;
+1. a `milestone/<name>-tN` branch, where N is the slice's number. Before creating it, the flow runs `git fetch` and looks for a remote branch or an open pull request for the same slice. If it is yours (same GitHub login), the flow resumes it without asking: it is you on another machine. If it is someone else's, the flow says whose it is and asks before going on. If `git fetch` fails, it warns and goes on. The review runs the same check before it starts;
 2. `task-loop` runs the tasks one by one: one `implementer` subagent per task, test-first, then a review of the task. A hook runs the verification again when the implementer stops and sends it back to work if it fails;
 3. the convergent review of the slice, at the plan's risk level;
 4. the slice's pull request to the milestone branch, with the four headings of the template (What, Why, Verification, Risk);
 5. your targeted test, except at the low level;
 6. the merge, with your approval, once the CI is green.
 
-The milestone's **journal**, `.izanagi/journal/<plan>.md`, keeps the trace of each task, each review round, each decision, each dismissed finding with its reason, and each `Correction:` line when you correct the agent.
+Each slice has its own **journal**, `.izanagi/journal/<plan>-tN.md`, on its slice branch. It keeps the trace of each task, each review round, each decision, each dismissed finding with its reason, and each `Correction:` line when you correct the agent. The line `Slice N: merged, …` is written there before the merge, so the journal reaches the milestone branch with the slice. Nobody writes `.izanagi/journal/<plan>.md` during the slices phase, which is why two slices carried out in parallel do not conflict. The milestone review, the vault and `/izanagi:retro` read that file, then the slice journals in slice order. A milestone opened before 0.11 keeps its single journal until it closes.
+
+The state of the milestone branch does not change during the slices phase: it keeps `phase=slices` and no `slice` field. Each slice branch starts from it and writes its own `slice`, `round` and `risk`. Before the merge, `state.sh restore <milestone branch>` puts the milestone branch's `.izanagi/state.env` back in the slice and commits it, so the slice's pull request does not change that file. When the state and git disagree, git wins.
 
 ### 4. Milestone review
 
@@ -100,11 +106,32 @@ Everything happens on the milestone branch, before the merge:
 2. the version's section is written into `CHANGELOG.md`, in the language of `language`, and you reread it;
 3. `CONTEXT.md` and the vault are updated;
 4. `/izanagi:retro` draws the lessons of the milestone;
-5. the state and the journal are deleted, in a single commit;
+5. the state and the journals (the milestone's and the slices') are deleted, in a single commit;
 6. the pull request merges, with your approval, once its CI is green;
 7. the `vX.Y.Z` tag is set on the merge commit, and is only pushed with your approval. `release.yml` then publishes the release (see [Release](release.md)).
 
 The milestone's branches are then deleted.
+
+## Working as a group
+
+With `team=group`, several people take slices of the same milestone, each from their own machine, and no slice is carried out twice. The GitHub issues are the reference: the assignee of a slice's issue carries the slice. `solo` gets none of what follows: no issue, no assignment, no question.
+
+The **owner** of a milestone is the person who opens it. They carry the framing, the plan, the milestone review, the test, the closing, the tag and the retrospective. When someone else reaches one of these phases, `milestone` says that the owner carries it and stops. Other people take slices only. A milestone opened before 0.11 has no owner: the first person who runs `milestone` on it in `group` is asked whether they own it, and the answer is written to the state.
+
+At the end of the plan phase, before the plan's pull request is merged, the owner:
+
+1. gets the repository's collaborators and approves or changes a proposed assignment of the slices;
+2. has the `slice` label and a GitHub milestone named after the milestone created, if they do not exist;
+3. has one issue created per slice, assigned as approved. Its title is `<milestone>: slice N, <behaviour>`, and its body holds the slice's `Try it`, `Risk` and `Depends on` lines and the plan's path;
+4. has `**Issue:** #<number>` written under each slice heading of the plan. The plan merges with these lines, and the milestone branch is created after, so it carries them.
+
+`scripts/slices.sh` does the work on GitHub (create, list, assign, edit, close). When the owner changes the plan afterwards, a new slice gets an issue, a removed slice has its issue closed with a comment, and a changed slice has its issue body rewritten. A milestone that is open when the project goes from `solo` to `group` gets no issues: the change applies from the next milestone.
+
+A contributor runs `/izanagi:milestone` on their clone. Without a milestone branch checked out, the flow lists the milestones of the remote branches and checks out the one they pick. It then reads the slice issues and proposes the first open slice assigned to them whose dependencies are closed. A slice assigned to someone else is not proposed. If the contributor asks for it, the flow says who carries it and offers to reassign the issue, which it only does with their agreement.
+
+The slice then goes through the usual steps: branch, tasks, convergent review, pull request to the milestone branch, targeted test, merge. The contributor merges their own slice after their review and their test. After the merge, the flow closes the slice's issue with the comment `Merged in #<PR>`, because `Closes #N` only acts on a merge into the main branch. The owner's milestone review then checks the whole.
+
+`/izanagi:status` lists the slice issues under each open milestone: number, state, assignee, the open pull request if there is one, and the title. When they are all closed, its last line names the owner, who carries the milestone review. `/izanagi:doctor` checks that `team` is `solo` or `group`, and in `group` that `gh` is logged in and that you can push to the repository, which creating the issues, the label and the GitHub milestone needs.
 
 ## The small change: `/izanagi:task`
 
@@ -130,7 +157,7 @@ It is also the flow for a major Dependabot pull request that breaks the verifica
 3. **Review, pull request, test.** As for `task`. You repeat the action that showed the bug.
 4. **Closing.** It asks you "publish this fix?". On a yes, it writes the patch's section in `CHANGELOG.md`, then sets the tag after the merge.
 
-A fix born from a milestone keeps the milestone's state, with a `fix` key. Its branch starts from the tested branch, its pull request returns to it, and the version does not move.
+A fix born from a milestone keeps the milestone's state, with a `fix` key. Its branch starts from the tested branch, its pull request returns to it, and the version does not move. It writes its journal lines in the slice journal when its base is a slice branch, and in the milestone journal otherwise.
 
 ## The convergent review
 
@@ -174,7 +201,7 @@ Right after a push, GitHub has not yet registered the checks of the new commit: 
 
 `/izanagi:retro [branch]` reads what a flow cost:
 
-- the journal: review rounds, decisions, dismissed findings, test feedback;
+- the journals (the milestone's, then each slice's in slice order): review rounds, decisions, dismissed findings, test feedback;
 - the `Correction:` lines, each one a correction from you;
 - the review reports;
 - the hook refusals (`.izanagi/refusals.log`);
@@ -194,8 +221,8 @@ The flows load eight skills of the plugin, absent from the command menu:
 |---|---|
 | `brainstorming` | writes the spec |
 | `domain-modeling` | keeps `CONTEXT.md`, the domain glossary |
-| `planning` | writes the plan in tasks and slices |
-| `task-loop` | runs the tasks of a slice and keeps the journal |
+| `planning` | writes the plan in tasks and slices, with the risk and the dependencies of each slice |
+| `task-loop` | runs the tasks of a slice and keeps the slice's journal |
 | `tdd` | sets the test rules, the layers and the double loop |
 | `review` | drives the convergent review |
 | `diagnosing` | looks for the cause of a bug |

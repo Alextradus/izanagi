@@ -913,6 +913,11 @@ sed 's/"izanagi@izanagi": true/"izanagi@izanagi": false/' "$tmp/pd/s.json" >"$tm
 printf '{"permissions": {"deny": []}}\n' >"$tmp/pd/n.json"
 [[ $(plugin_declared "$tmp/pd/n.json") == no ]] || echoue "plugin_declared: absent: $(plugin_declared "$tmp/pd/n.json")"
 [[ $(plugin_declared "$tmp/pd/absent.json") == no ]] || echoue "plugin_declared: missing file"
+# Enabled but the marketplace is not declared: the plugin is not installable from the project.
+sed '/"extraKnownMarketplaces"/,/^  },/d' "$tmp/pd/s.json" >"$tmp/pd/m.json"
+grep -q '"izanagi@izanagi": true' "$tmp/pd/m.json" || echoue "plugin_declared: test setup, enabledPlugins lost"
+grep -q extraKnownMarketplaces "$tmp/pd/m.json" && echoue "plugin_declared: test setup, marketplace kept"
+[[ $(plugin_declared "$tmp/pd/m.json") == no ]] || echoue "plugin_declared: no marketplace: $(plugin_declared "$tmp/pd/m.json")"
 
 # --- Project in 0.10: no team key, no .claude/.gitignore, a settings.json without the plugin ---
 printf 'pile=rust\nproject=Essai\nspec=s.md\ntest_location=ici\n' >"$tmp/p10v"
@@ -1182,6 +1187,14 @@ printf '41\tclosed\talice\tessai: slice 1, first\n42\tclosed\tBob\tessai: slice 
 sortie="$(bash "$status")"
 grep -qF '    #41 closed alice  essai: slice 1, first' <<<"$sortie" || echoue "status: closed slice line: $sortie"
 grep -qF '    all slices merged: milestone review by alice' <<<"$sortie" || echoue "status: all slices merged line: $sortie"
+
+# A slice branch whose state was restored from the milestone's (no `slice` field) gets no issue
+# block and no review line: they stay under the milestone only.
+git branch -q milestone/essai-t2 milestone/essai
+sortie="$(bash "$status")"
+[[ $(grep -c 'all slices merged' <<<"$sortie") -eq 1 ]] || echoue "status: review line under a restored slice branch: $sortie"
+[[ $(grep -cF '#41 closed' <<<"$sortie") -eq 1 ]] || echoue "status: issue block under a restored slice branch: $sortie"
+git branch -q -D milestone/essai-t2
 
 # A milestone whose plan has no `**Issue:**` line (opened before the switch to group) gets
 # no issue line and no gh call.

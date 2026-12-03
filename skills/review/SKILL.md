@@ -22,8 +22,9 @@ The review converges in few rounds: the first round reads the whole diff, the ne
 The phase that calls you provides:
 
 - the **base**: the branch or the commit the diff starts from;
+- for a slice review, the **slice number** N and the **milestone branch**: the remote check needs them;
 - the **Spec axis**: a text or a path (a slice of the plan, sections of the spec, an issue, a PR description);
-- the **journal**, if it exists: for a slice, the milestone journal then the slice journal `.izanagi/journal/<plan name>-t<N>.md`;
+- the **journal**, if it exists: for a slice, the milestone journal then the slice journal `.izanagi/journal/<plan name>-t<N>.md`, where review writes its lines;
 - the **mutation report**, optional: the output of `mutation.sh`, which the phase ran before the review;
 - the declared **risk level**: `low`, `normal` or `high`. Without a given level, take `normal`. A plan from before 0.10 writes `faible` or `élevé`: pass `low` or `high` to the scripts.
 
@@ -122,6 +123,6 @@ The review is over on a round with no Important, or on the user's decision at th
 
 **`high` level: the user reads the diff.** Once the review is over, give the user what they need to read the whole diff: the PR link if it exists, otherwise the command `git diff <base>...HEAD`. Tell them which sensitive paths the diff touches. Wait until they say they have read it, and handle their remarks as Judgment findings. The phase that called you merges nothing before.
 
-At any level, note the number of rounds and the retained level in the journal, and commit the line. Without a journal, note them in the PR description. Outside a flow, then delete `.izanagi/journal/outside-milestone/` or `.git/izanagi-review/`.
+At any level, note the number of rounds and the retained level in the journal (for a slice, the slice journal), and commit the line. Without a journal, note them in the PR description. Outside a flow, then delete `.izanagi/journal/outside-milestone/` or `.git/izanagi-review/`.
 
 Return to the phase that called you a short report: the retained risk level, the count of findings per axis and per label, the number of rounds, the dismissed findings and the opened issues.

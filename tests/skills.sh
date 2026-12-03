@@ -230,7 +230,7 @@ for mot in 'scripts/refusals.sh' 'scripts/history.sh' 'chore(izanagi)' 'Correcti
   grep -qF -- "$mot" skills/retro/SKILL.md || echoue "skills/retro does not name \"$mot\""
 done
 
-# Rules going up to the plugin: never without the user. `contribuer` only starts on
+# Rules going up to the plugin: never without the user. `contribute` only starts on
 # their request, shows the diff and waits for their approval before pushing.
 [[ $(champ skills/contribute/SKILL.md disable-model-invocation) == true ]] || echoue "skills/contribute can be started by the model"
 for mot in '## For the plugin' 'repository' 'gh repo fork' 'language/<language>-' 'gh pr create' '**Agreement.**'; do
@@ -348,7 +348,7 @@ grep -qF 'state.sh restore' skills/milestone/SKILL.md || echoue "skills/mileston
 grep -qF 'git fetch' skills/milestone/SKILL.md || echoue "skills/milestone does not run git fetch before a slice"
 grep -qF 'git fetch' skills/review/SKILL.md || echoue "skills/review does not run git fetch before a slice review"
 grep -qF -- '-t<N>.md' skills/retro/SKILL.md || echoue "skills/retro does not read the slice journals"
-awk '/state.sh restore/ { r = NR } /merge the PR into the milestone branch/ { m = NR } END { exit !(r && m && r <= m) }' skills/milestone/SKILL.md ||
+awk '/state.sh restore/ && /merge the PR into the milestone branch/ { a = index($0, "state.sh restore"); b = index($0, "merge the PR into the milestone branch"); ok = (a < b) } END { exit !ok }' skills/milestone/SKILL.md ||
   echoue "the slice merge does not restore the state before merging"
 
 # 0.11, decisions 169 to 174: group mode in the flows.
@@ -366,5 +366,8 @@ grep -qF 'gh issue close' skills/milestone/SKILL.md && echoue "skills/milestone 
 grep -qF 'Picking the slice' skills/milestone/SKILL.md || echoue "skills/milestone does not say how a slice is picked in group"
 grep -qF 'if and only if its plan has `**Issue:**` lines' skills/milestone/SKILL.md || echoue "skills/milestone does not say which milestones have slice issues"
 grep -qF '`**Issue:**` lines' skills/status/SKILL.md || echoue "skills/status does not say which milestones list slice issues"
+
+# Final review of 0.11: a fix on a slice branch writes the slice journal (decision 165).
+grep -qF -- '-t<N>.md' skills/fix/SKILL.md || echoue "skills/fix does not name the slice journal -t<N>.md"
 
 echo "skills.sh: all cases pass"

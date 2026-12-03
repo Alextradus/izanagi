@@ -208,11 +208,18 @@ code 2 bash "$state" set owner=
 [[ $(bash "$state" get owner) == autre-login ]] || echoue "refused set owner changed the file"
 bash "$state" clear
 
-# Without a login from gh, no owner and a warning.
+# Without a login from gh, no owner. The warning only comes in group; solo stays quiet
+# (and still writes the owner when gh answers, tested above).
 avertissement="$(PATH="$tmp/gh-ko:$PATH" bash "$state" start milestone jalon 2>&1 >/dev/null)"
-[[ $avertissement == 'state.sh: gh did not give the login, owner not written' ]] || echoue "warning without gh: $avertissement"
+[[ -z $avertissement ]] || echoue "warning in solo: $avertissement"
 code 1 bash "$state" get owner
 bash "$state" clear
+echo team=group >>.izanagi/config.env
+avertissement="$(PATH="$tmp/gh-ko:$PATH" bash "$state" start milestone jalon 2>&1 >/dev/null)"
+[[ $avertissement == 'state.sh: gh did not give the login, owner not written' ]] || echoue "warning without gh in group: $avertissement"
+code 1 bash "$state" get owner
+bash "$state" clear
+git checkout -q -- .izanagi/config.env
 # A task and a fix get no owner and no call to gh.
 PATH="$tmp/gh-ok:$PATH" bash "$state" start task petit
 code 1 bash "$state" get owner
@@ -251,9 +258,21 @@ code 1 bash "$state" get slice
 code 2 bash "$state" restore
 code 2 bash "$state" restore a b
 code 2 bash "$state" restore -x
-git switch -q -c vide main
-git rm -q .izanagi/state.env 2>/dev/null || true
-code 1 bash "$state" restore main-sans-etat
+# An existing branch with no state: code 1. The root commit has none.
+git branch -q sans-etat "$(git rev-list --max-parents=0 HEAD)"
+code 1 bash "$state" restore sans-etat
+code 1 bash "$state" restore branche-inconnue
+# A branch that only exists on the remote: restore reads origin/<branch>.
+git init -q --bare "$tmp/q-distant.git"
+git remote add origin "$tmp/q-distant.git"
+git branch -q distant-seul jalon
+git push -q origin distant-seul
+git branch -q -D distant-seul
+git fetch -q origin
+git switch -q -c essai-distant sans-etat
+bash "$state" restore distant-seul
+[[ -z $(git diff jalon -- .izanagi/state.env) ]] || echoue "restore from origin: state differs from jalon"
+[[ $(git log -1 --format=%s) == 'chore(izanagi): state restored from distant-seul' ]] || echoue "restore from origin: message $(git log -1 --format=%s)"
 
 cd "$projet"
 # From a subfolder of the project.

@@ -202,14 +202,17 @@ regles_deny_absentes() {
   done < <(regles_deny)
 }
 
-# plugin_declared <settings.json>: prints `yes` when the file enables the plugin
-# (`"izanagi@izanagi": true`), `disabled` when it sets it to false, `no` otherwise
-# (file missing included). Text search, without a JSON decoder.
+# plugin_declared <settings.json>: prints `disabled` when the file sets the plugin to false
+# (`"izanagi@izanagi": false`), `yes` when it enables it (`true`) and its
+# `extraKnownMarketplaces` names `izanagi` too, `no` otherwise (file missing included,
+# or enabled without the marketplace). Text search, without a JSON decoder.
 plugin_declared() {
-  if grep -qE '"izanagi@izanagi"[[:space:]]*:[[:space:]]*true' "$1" 2>/dev/null; then
-    echo yes
-  elif grep -qE '"izanagi@izanagi"[[:space:]]*:[[:space:]]*false' "$1" 2>/dev/null; then
+  if grep -qE '"izanagi@izanagi"[[:space:]]*:[[:space:]]*false' "$1" 2>/dev/null; then
     echo disabled
+  elif grep -qE '"izanagi@izanagi"[[:space:]]*:[[:space:]]*true' "$1" 2>/dev/null &&
+    grep -qE '"extraKnownMarketplaces"' "$1" 2>/dev/null &&
+    grep -qE '"izanagi"[[:space:]]*:[[:space:]]*{' "$1" 2>/dev/null; then
+    echo yes
   else
     echo no
   fi

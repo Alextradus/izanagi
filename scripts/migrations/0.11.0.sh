@@ -4,8 +4,8 @@
 #   0.11.0.sh <project>
 #
 # - .izanagi/config.env: adds `team=solo` if it is missing, after the `language=`
-#   line (`langue_publique=` before 0.10) as in the template (at the end without a `language=` line), and sets
-#   `izanagi_version` to 0.11.0.
+#   line (`langue_publique=` before 0.10) as in the template (at the end without a
+#   `language=` line), and sets `izanagi_version` to 0.11.0.
 # - .claude/.gitignore: created with `settings.local.json` when it is missing.
 # - .claude/settings.json: not written. When it does not enable the plugin
 #   (`plugin_declared` says `no`), prints `to merge   .claude/settings.json`:
