@@ -605,6 +605,7 @@ fi
 domaines=""
 for d in ${valeurs[security_domains]//,/ }; do
   security_domain_known "$d" || { echo "install.sh: unknown security domain: $d" >&2; exit 2; }
+  [[ ", $domaines, " == *", $d, "* ]] && continue
   domaines+="${domaines:+, }$d"
 done
 [[ -n $domaines ]] || { echo "install.sh: security_domains is empty" >&2; exit 2; }

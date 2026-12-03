@@ -103,12 +103,12 @@ sortie="$("$install" "$tmp/td" "$tmp/tv2" 2>&1)" || code=$?
 # 0.12, decision 183: the Security domains line of harness.md.
 grep -qxF -- '- **Security domains**: supply-chain.' "$tmp/p/docs/agents/harness.md" ||
   echoue "harness.md: default Security domains line"
-printf '%s\n' 'security_domains=supply-chain, llm-agents' >"$tmp/sd"
+printf '%s\n' 'security_domains=supply-chain, llm-agents,supply-chain' >"$tmp/sd"
 cat "$tmp/v" >>"$tmp/sd"
 mkdir "$tmp/sdp"
 "$install" "$tmp/sdp" "$tmp/sd" >/dev/null
 grep -qxF -- '- **Security domains**: supply-chain, llm-agents.' "$tmp/sdp/docs/agents/harness.md" ||
-  echoue "harness.md: given Security domains"
+  echoue "harness.md: given Security domains, once each"
 printf '%s\n' 'security_domains=supply-chain, web' >"$tmp/sd2"
 cat "$tmp/v" >>"$tmp/sd2"
 mkdir "$tmp/sdq"
