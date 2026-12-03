@@ -10,7 +10,7 @@
 # In `group` (the `team` key of .izanagi/config.env), the line of a milestone is followed
 # by one line per slice issue of its GitHub milestone (slices.sh list), with the open PR
 # of the slice, then `all slices merged: milestone review by <owner>` when they are all
-# closed. `solo` calls no `gh`. A `gh` failure prints `slice issues unavailable (gh)`.
+# closed. `solo` calls no `gh`, nor does a milestone whose plan has no `**Issue:**` line. A `gh` failure prints `slice issues unavailable (gh)`.
 # Without a flow branch, prints `no open flow`.
 set -euo pipefail
 
@@ -47,6 +47,18 @@ fi
 
 # `team` is solo or group; a missing key reads as solo. Only `group` reads GitHub.
 equipe="$(kv_get "$racine/.izanagi/config.env" team 2>/dev/null || true)"
+
+# plan_a_des_issues <reference> <plan path>: succeeds if the plan, read in that reference,
+# has a `**Issue:**` line. A milestone opened before the project switched to group has
+# none, and gets no slice issue. The `<reference>:<path>` name goes through standard
+# input, like the state file below.
+plan_a_des_issues() {
+  local contenu
+  [[ -n $2 ]] || return 1
+  contenu="$(printf '%s:%s\n' "$1" "$2" | git -C "$racine" cat-file --batch 2>/dev/null || true)"
+  [[ ${contenu%%$'\n'*} == *" blob "* ]] || return 1
+  [[ $contenu == *"**Issue:** #"* ]]
+}
 
 # issues_tranches <branch> <name> <owner>: prints, with a sort key that puts them right
 # under the milestone line, one line per slice issue of the milestone, then the line
@@ -111,7 +123,8 @@ while IFS= read -r nom; do
   printf '%s\t%s\n' "$tri" "$marque$retrait$nom  $ligne"
   if [[ $equipe == group && $nom == milestone/* && $nom != fix/* ]] &&
     [[ $(kv_get "$tmp" flow || true) == milestone ]] && ! kv_get "$tmp" slice >/dev/null &&
-    ! kv_get "$tmp" fix >/dev/null; then
+    ! kv_get "$tmp" fix >/dev/null &&
+    plan_a_des_issues "${refs[$nom]}" "$(kv_get "$tmp" plan || true)"; then
     issues_tranches "$nom" "$(kv_get "$tmp" name || true)" "$(kv_get "$tmp" owner || true)"
   fi
 done < <(printf '%s\n' "${!refs[@]}") | LC_ALL=C sort | cut -f2-

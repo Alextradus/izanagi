@@ -11,6 +11,7 @@
 #   slices.sh list <milestone>               one line per slice issue, sorted by N:
 #                                            <N>\t#<issue>\t<open|closed>\t<login or ->\t<title>
 #   slices.sh close <issue> <pr>             closes with the comment `Merged in #<pr>.`
+#   slices.sh drop <issue>                   closes with the comment `Removed from the plan.`
 #   slices.sh assign <issue> <login>         replaces the assignees
 #   slices.sh edit <issue> <body-file>       rewrites the body
 #
@@ -137,6 +138,11 @@ case "$commande" in
     number_ok pr "$2"
     gh_run "issue close" issue close "$1" --comment "Merged in #$2." >/dev/null
     ;;
+  drop)
+    [[ $# -eq 1 ]] || refuse "usage: slices.sh drop <issue>"
+    number_ok issue "$1"
+    gh_run "issue close" issue close "$1" --comment "Removed from the plan." >/dev/null
+    ;;
   assign)
     [[ $# -eq 2 ]] || refuse "usage: slices.sh assign <issue> <login>"
     number_ok issue "$1"
@@ -171,6 +177,6 @@ case "$commande" in
     gh_run "issue edit" issue edit "$1" --body-file "$2" >/dev/null
     ;;
   *)
-    refuse "usage: slices.sh whoami|collaborators|setup|create|list|close|assign|edit"
+    refuse "usage: slices.sh whoami|collaborators|setup|create|list|close|drop|assign|edit"
     ;;
 esac

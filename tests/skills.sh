@@ -361,5 +361,10 @@ grep -qF 'slice issues' skills/status/SKILL.md || echoue "skills/status does not
 grep -qF 'group' skills/status/SKILL.md || echoue "skills/status does not say the slice issues are for group"
 grep -qF 'gh label create slice' skills/init/SKILL.md || echoue "skills/init does not create the slice label"
 grep -qF 'group' scripts/status.sh || echoue "scripts/status.sh does not read team"
+grep -qF 'slices.sh drop' skills/milestone/SKILL.md || echoue "skills/milestone does not close a removed slice with slices.sh drop"
+grep -qF 'gh issue close' skills/milestone/SKILL.md && echoue "skills/milestone closes an issue with gh directly"
+grep -qF 'Picking the slice' skills/milestone/SKILL.md || echoue "skills/milestone does not say how a slice is picked in group"
+grep -qF 'if and only if its plan has `**Issue:**` lines' skills/milestone/SKILL.md || echoue "skills/milestone does not say which milestones have slice issues"
+grep -qF '`**Issue:**` lines' skills/status/SKILL.md || echoue "skills/status does not say which milestones list slice issues"
 
 echo "skills.sh: all cases pass"

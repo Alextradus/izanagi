@@ -1150,7 +1150,10 @@ printf 'milestone/essai-t1\t50\n' >"$FS_ST/prs"
 path_st="$PATH"
 cp .izanagi/config.env "$tmp/stg/config.solo"
 git switch -q milestone/essai
-bash "$racine/scripts/state.sh" set owner=alice --commit
+mkdir -p docs
+printf '### Slice 1\n**Issue:** #41\n' >docs/plan.md
+git add docs/plan.md && git commit -q -m plan
+bash "$racine/scripts/state.sh" set owner=alice plan=docs/plan.md --commit
 git switch -q milestone/essai-t1
 
 # solo: no gh call at all, and the output has no slice line.
@@ -1179,6 +1182,21 @@ printf '41\tclosed\talice\tessai: slice 1, first\n42\tclosed\tBob\tessai: slice 
 sortie="$(bash "$status")"
 grep -qF '    #41 closed alice  essai: slice 1, first' <<<"$sortie" || echoue "status: closed slice line: $sortie"
 grep -qF '    all slices merged: milestone review by alice' <<<"$sortie" || echoue "status: all slices merged line: $sortie"
+
+# A milestone whose plan has no `**Issue:**` line (opened before the switch to group) gets
+# no issue line and no gh call.
+git switch -q milestone/essai
+printf '### Slice 1\n' >docs/plan.md
+git commit -q -m noissue docs/plan.md
+git switch -q milestone/essai-t1
+: >"$FS_ST/calls"
+sortie="$(bash "$status")"
+[[ ! -s $FS_ST/calls ]] || echoue "status: gh called for a milestone without issues: $(cat "$FS_ST/calls")"
+grep -q '#41\|all slices merged\|unavailable' <<<"$sortie" && echoue "status: issue lines for a milestone without issues: $sortie"
+git switch -q milestone/essai
+printf '### Slice 1\n**Issue:** #41\n' >docs/plan.md
+git commit -q -m issues docs/plan.md
+git switch -q milestone/essai-t1
 
 # gh failing: one line, code 0.
 export FAUX_FAIL=1
@@ -1809,6 +1827,13 @@ slices list v2.0
 slices close 41 17
 [[ $code -eq 0 ]] || echoue "slices: close: code $code: $sortie"
 grep -qF 'issue close 41 --comment Merged in #17.' <<<"$appels" || echoue "slices: close call: $appels"
+slices drop 41
+[[ $code -eq 0 ]] || echoue "slices: drop: code $code: $sortie"
+grep -qF 'issue close 41 --comment Removed from the plan.' <<<"$appels" || echoue "slices: drop call: $appels"
+slices drop x1
+[[ $code -eq 2 && -z $appels ]] || echoue "slices: drop, bad issue: code $code: $appels"
+slices drop
+[[ $code -eq 2 ]] || echoue "slices: drop without argument: code $code"
 slices close 41 pr
 [[ $code -eq 2 ]] || echoue "slices: close, bad pr: code $code"
 slices close '4 1' 17
@@ -1850,7 +1875,7 @@ slices list $'a\nb'
 [[ -z $appels ]] || echoue "slices: a refused call reached gh: $appels"
 
 # A failing gh: code 1 and the message, for each subcommand.
-for cas in 'whoami|api user' 'collaborators|collaborators' 'setup v2.0|label list' 'list v2.0|issue list' 'close 41 17|issue close' "edit 41 $sl/body.md|issue edit"; do
+for cas in 'whoami|api user' 'collaborators|collaborators' 'setup v2.0|label list' 'list v2.0|issue list' 'close 41 17|issue close' 'drop 41|issue close' "edit 41 $sl/body.md|issue edit"; do
   nouveau_sl
   export FAUX_FAIL="${cas#*|}"
   # shellcheck disable=SC2086
