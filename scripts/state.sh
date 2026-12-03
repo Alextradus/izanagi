@@ -4,7 +4,8 @@
 #
 #   state.sh start <flow> <name> [--commit]   flow: milestone, task or fix
 #   state.sh set <key>=<value>… [--commit]    keys: phase, slice, round, plan,
-#                                             risk, issue, fix
+#                                             risk, issue, fix, owner
+#   state.sh restore <branch>                 writes the state of <branch>, commits it alone
 #   state.sh get [key]
 #   state.sh clear [--commit]
 #
@@ -31,7 +32,7 @@ racine="$(project_root)" || refuse "not an Izanagi project"
 [[ -f $racine/.izanagi/config.env ]] || refuse "not an Izanagi project"
 fichier="$racine/.izanagi/state.env"
 
-cles=(flow name phase slice round plan risk issue fix updated)
+cles=(flow name owner phase slice round plan risk issue fix updated)
 declare -A etat=()
 
 charger() {
@@ -76,6 +77,13 @@ case "$commande" in
     [[ ! -e $fichier ]] || refuse "a flow is already in progress on this branch"
     etat[flow]="$flux"
     etat[name]="$nom"
+    if [[ $flux == milestone ]]; then
+      if login="$(gh api user --jq .login 2>/dev/null)" && [[ $login =~ ^[A-Za-z0-9-]+$ ]]; then
+        etat[owner]="$login"
+      else
+        echo "state.sh: gh did not give the login, owner not written" >&2
+      fi
+    fi
     case "$flux" in
       milestone) etat[phase]=framing ;;
       fix) etat[phase]=diagnosis ;;
@@ -106,6 +114,9 @@ case "$commande" in
           # An empty value removes the key: a milestone's fix is finished.
           [[ -z $valeur || $valeur =~ ^[a-z0-9][a-z0-9-]*$ ]] || refuse "fix refused: $valeur"
           ;;
+        owner)
+          [[ $valeur =~ ^[A-Za-z0-9-]+$ ]] || refuse "owner refused: $valeur"
+          ;;
         plan)
           [[ -n $valeur && $valeur != *$'\n'* ]] || refuse "plan refused"
           ;;
@@ -115,6 +126,25 @@ case "$commande" in
     done
     ecrire
     commiter "${etat[flow]:-} ${etat[name]:-}, ${etat[phase]:-}"
+    ;;
+  restore)
+    [[ ${#args[@]} -eq 2 ]] || refuse "usage: state.sh restore <branch>"
+    branche="${args[1]}"
+    [[ -n $branche && $branche != -* ]] || refuse "branch refused: $branche"
+    if ! contenu="$(git -C "$racine" show "$branche:.izanagi/state.env" 2>/dev/null)"; then
+      echo "state.sh: no state on $branche" >&2
+      exit 1
+    fi
+    # $(…) drops the trailing newlines: compare and write with one added back.
+    if [[ -f $fichier && $(<"$fichier") == "$contenu" ]]; then
+      echo "state.sh: state already matches $branche"
+      exit 0
+    fi
+    tmp="$(mktemp "$racine/.izanagi/state.XXXXXX")"
+    printf '%s\n' "$contenu" >"$tmp"
+    mv "$tmp" "$fichier"
+    git -C "$racine" add -A -- .izanagi/state.env
+    git -C "$racine" commit -q -m "chore(izanagi): state restored from $branche" -- .izanagi/state.env
     ;;
   get)
     [[ -f $fichier ]] || exit 1
@@ -131,6 +161,6 @@ case "$commande" in
     commiter "${etat[flow]:-} ${etat[name]:-}, end"
     ;;
   *)
-    refuse "usage: state.sh start|set|get|clear"
+    refuse "usage: state.sh start|set|restore|get|clear"
     ;;
 esac
