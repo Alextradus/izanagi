@@ -230,6 +230,13 @@ for f in references/interview.md skills/init/SKILL.md; do
   done
 done
 grep -qF '| `engine` |' skills/init/SKILL.md || echoue "skills/init: no engine line in the values table"
+# Creating a Godot project at `init` (decisions 224, 225).
+grep -qE '^\| Godot \|' references/interview.md || echoue "references/interview.md: no Godot row in the creation table"
+section="$(grep -F -- '- **Godot.**' references/interview.md || true)"
+for mot in project.godot .godot-version addons/gut/ test/unit/ test/integration/ test/functional/ '"--", "--version"' GutTest; do
+  grep -qF -- "$mot" <<<"$section" || echoue "references/interview.md: the Godot paragraph does not name \"$mot\""
+done
+grep -qF '**Godot.**' skills/init/SKILL.md || echoue "skills/init does not point to the Godot paragraph"
 # New classes of the game sheet (decisions 237, 238), pointers to the sheets.
 for mot in 'Feedback missing for an action' 'Logic tied to rendering' 'Asset path the export does not produce' 'Editor code from an unknown source' 'MCP server without a pinned version' 'references/engines/' 'references/tools/'; do
   grep -qF -- "$mot" references/types/game.md || echoue "references/types/game.md does not name \"$mot\""

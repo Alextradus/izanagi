@@ -1,0 +1,3 @@
+      # {{component}} (godot): no dependency audit. GDScript has no package
+      # registry, and the addons are committed in `addons/`: a change to them goes
+      # through the review of the diff.

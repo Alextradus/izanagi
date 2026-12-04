@@ -252,6 +252,9 @@ layer_info() {
     python:unit) printf '%s' 'tests/unit|uv run pytest tests/unit' ;;
     python:integration) printf '%s' 'tests/integration|uv run pytest tests/integration' ;;
     python:functional) printf '%s' 'tests/functional|uv run pytest tests/functional' ;;
+    godot:unit) printf '%s' 'test/unit|godot --headless --path . -s addons/gut/gut_cmdln.gd -gdir=res://test/unit -gexit' ;;
+    godot:integration) printf '%s' 'test/integration|godot --headless --path . -s addons/gut/gut_cmdln.gd -gdir=res://test/integration -gexit' ;;
+    godot:functional) printf '%s' 'test/functional|godot --headless --path . -s addons/gut/gut_cmdln.gd -gdir=res://test/functional -gexit' ;;
     *) printf '%s' 'to define|to define' ;;
   esac
 }

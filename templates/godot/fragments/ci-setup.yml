@@ -1,0 +1,39 @@
+      # gdtoolkit runs through uvx.
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+      # Godot at the version of .godot-version, from the official builds, checked
+      # against the release's SHA512-SUMS.txt, without a third-party action. Read on
+      # 2026-12-04 on https://github.com/godotengine/godot-builds/releases (release
+      # 4.7.2-stable): the assets are Godot_v<version>-stable_linux.x86_64.zip and
+      # Godot_v<version>-stable_win64.exe.zip, and SHA512-SUMS.txt holds lines
+      # `<hash>  <file>`. On Windows, the _console.exe build writes to the terminal.
+      - name: Godot
+        working-directory: {{path}}
+        shell: bash
+        run: |
+          version="$(tr -d '[:space:]' <.godot-version)"
+          case "$RUNNER_OS" in
+            Linux)
+              asset="Godot_v${version}-stable_linux.x86_64.zip"
+              binary="Godot_v${version}-stable_linux.x86_64"
+              ;;
+            Windows)
+              asset="Godot_v${version}-stable_win64.exe.zip"
+              binary="Godot_v${version}-stable_win64_console.exe"
+              ;;
+            *)
+              echo "::error::ci.yml: no Godot build for $RUNNER_OS"
+              exit 1
+              ;;
+          esac
+          base="https://github.com/godotengine/godot-builds/releases/download/${version}-stable"
+          dir="$RUNNER_TEMP/godot"
+          mkdir -p "$dir/bin"
+          cd "$dir"
+          curl -fsSLO "$base/$asset"
+          curl -fsSLO "$base/SHA512-SUMS.txt"
+          grep -F "  $asset" SHA512-SUMS.txt | sha512sum -c -
+          unzip -q "$asset"
+          chmod +x "$binary"
+          printf '#!/usr/bin/env bash\nexec "%s" "$@"\n' "$dir/$binary" >bin/godot
+          chmod +x bin/godot
+          echo "$dir/bin" >>"$GITHUB_PATH"

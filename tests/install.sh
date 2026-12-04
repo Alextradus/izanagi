@@ -1091,6 +1091,79 @@ for cas in 'cli|bevy' 'game|cryengine'; do
   rm -rf "$tmp/en2"
 done
 
+# --- The Godot stack (decisions 224, 225) ---
+# A fake `godot` prints 4.3.stable.official.abc for `--version` and logs its
+# other calls in `journal`. On a call whose arguments hold FAKE_GODOT_ON (every
+# call when it is empty), it prints FAKE_GODOT_OUT and exits with FAKE_GODOT_EXIT.
+# Fake `uvx` and `gitleaks` succeed. The three systems make the current one a
+# target, so `--host` checks it.
+mkdir -p "$tmp/gt/bin"
+git -C "$tmp/gt" init -q
+printf '%s\n' 'component=jeu|.|godot|godot --path .|unit,integration,functional' type=game engine=godot \
+  systems=windows,linux,macos "${base[@]}" >"$tmp/gtv"
+"$install" "$tmp/gt" "$tmp/gtv" >/dev/null
+cat >"$tmp/gt/bin/godot" <<EOF
+#!/usr/bin/env bash
+if [[ \$1 == --version ]]; then echo 4.3.stable.official.abc; exit 0; fi
+echo "\$*" >>"$tmp/gt/journal"
+if [[ "\$*" == *"\${FAKE_GODOT_ON:-}"* ]]; then
+  [[ -n \${FAKE_GODOT_OUT:-} ]] && printf '%s\n' "\$FAKE_GODOT_OUT"
+  exit "\${FAKE_GODOT_EXIT:-0}"
+fi
+EOF
+for outil in uvx gitleaks; do printf '#!/bin/sh\nexit 0\n' >"$tmp/gt/bin/$outil"; done
+chmod +x "$tmp/gt/bin/"*
+# lancer_gt [variable=value]…: runs check.sh --host --full; `code_gt`, `sortie_gt`.
+lancer_gt() {
+  rm -f "$tmp/gt/journal"
+  set +e
+  sortie_gt="$(cd "$tmp/gt" && env PATH="$tmp/gt/bin:$PATH" "$@" bash scripts/check.sh --host --full 2>&1)"
+  code_gt=$?
+  set -e
+}
+bash -n "$tmp/gt/scripts/check.sh" || echoue "godot: check.sh invalid"
+grep -qxF 'mutation=no' "$tmp/gt/.izanagi/config.env" || echoue "godot: mutation is not no"
+grep -qF 'no coverage measurement for godot' "$tmp/gt/scripts/check.sh" || echoue "godot: coverage summary"
+echo 4.3 >"$tmp/gt/.godot-version"
+lancer_gt
+[[ $code_gt -eq 0 ]] || echoue "godot: all green: code $code_gt: $sortie_gt"
+for mot in '--headless --path . --import' '-gdir=res://test/unit ' '-gdir=res://test/integration ' '-gdir=res://test/functional '; do
+  grep -qF -- "$mot" "$tmp/gt/journal" || echoue "godot: the journal does not hold \"$mot\": $(cat "$tmp/gt/journal")"
+done
+lancer_gt FAKE_GODOT_ON=res://test/unit FAKE_GODOT_EXIT=1
+[[ $code_gt -ne 0 ]] || echoue "godot: a failing unit run passes"
+lancer_gt FAKE_GODOT_ON=res://test/unit 'FAKE_GODOT_OUT=SCRIPT ERROR: Parse Error: unexpected token'
+[[ $code_gt -ne 0 ]] || echoue "godot: a script error with exit code 0 passes"
+grep -qF 'SCRIPT ERROR: Parse Error: unexpected token' <<<"$sortie_gt" || echoue "godot: the script error line is not printed: $sortie_gt"
+lancer_gt FAKE_GODOT_ON=--import 'FAKE_GODOT_OUT=Parse Error: x'
+[[ $code_gt -ne 0 ]] || echoue "godot: a parse error at import passes"
+echo 4.2 >"$tmp/gt/.godot-version"
+lancer_gt
+[[ $code_gt -ne 0 ]] || echoue "godot: a version mismatch passes"
+grep -qF 'godot 4.3.stable.official.abc does not match .godot-version 4.2' <<<"$sortie_gt" || echoue "godot: mismatch message: $sortie_gt"
+rm "$tmp/gt/.godot-version"
+lancer_gt
+[[ $code_gt -ne 0 ]] || echoue "godot: a missing .godot-version passes"
+grep -qF '.godot-version missing' <<<"$sortie_gt" || echoue "godot: missing version message: $sortie_gt"
+echo 4.3 >"$tmp/gt/.godot-version"
+# The Godot CI and release (decision 226): the official build checked against
+# its checksums, no third-party action, the export of each preset.
+ci_gt="$tmp/gt/.github/workflows/ci.yml"
+for mot in SHA512-SUMS.txt sha512sum .godot-version godot-builds/releases/download; do
+  grep -qF -- "$mot" "$ci_gt" || echoue "godot: ci.yml does not hold \"$mot\""
+done
+grep -qi 'setup-godot' "$ci_gt" && echoue "godot: ci.yml uses a setup-godot action"
+rl_gt="$tmp/gt/.github/workflows/release.yml"
+for mot in '--export-release' export_presets.cfg '::error::release.yml: export_presets.cfg missing' 'config/version' 'TARGETS: "windows,linux,macos"'; do
+  grep -qF -- "$mot" "$rl_gt" || echoue "godot: release.yml does not hold \"$mot\""
+done
+grep -qF 'TO WRITE' "$rl_gt" && echoue "godot: release.yml holds TO WRITE"
+grep -qE '^  deliverable:' "$rl_gt" || echoue "godot: no deliverable job"
+grep -qE '^    needs: \[verify, deliverable\]' "$rl_gt" || echoue "godot: the release does not wait for the export: $(grep -n 'needs:' "$rl_gt")"
+contrat="$(bash "$racine/scripts/check-contract.sh" "$tmp/gt" 2>&1)" || echoue "godot: check-contract: $contrat"
+# A game without Godot keeps the deliverable to write.
+grep -qF 'TO WRITE: deliverable of game' "$tmp/rl6/.github/workflows/release.yml" || echoue "game with rust: the deliverable is no longer to write"
+
 # Stack without a template: reading the version is to write.
 mkdir "$tmp/rl7"
 printf '%s\n' 'component=srv|.|go|' type=api "${base[@]}" >"$tmp/rl7v"
