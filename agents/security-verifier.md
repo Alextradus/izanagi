@@ -1,6 +1,6 @@
 ---
 name: security-verifier
-description: Tries to refute one security candidate (an Important finding of reviewer-security or a candidate of security-hunter) from the source, and returns its verdict, confirmed, to validate or rejected, with the record rewritten. Read-only. Started by izanagi:review at the high risk level and by the security audit, one verifier per candidate.
+description: Tries to refute one security candidate (an Important finding of reviewer-security or a candidate of security-hunter) from the source, and returns its verdict, confirmed, to validate or rejected, with the record rewritten. Read-only. Started by izanagi:review at the high risk level and by izanagi:audit, one verifier per candidate.
 tools: Read, Grep, Glob
 ---
 

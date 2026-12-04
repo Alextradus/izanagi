@@ -1,12 +1,13 @@
 # Notice: cloudflare/security-audit-skill
 
-The files of `references/security/` and the security parts of the type sheets adapt content of [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill), at commit `c1c8a8c1471069fb0e188eeaff69b8e8db6564a8` (2026-09-14). Izanagi rewrites that content in its own style and drops what needs a sandbox, Node.js or a JSON schema. Decision 178 of `docs/specs/2026-12-03-izanagi-0.12-security-audit.md` records the choice.
+The files of `references/security/`, the security parts of the type sheets, the agent `security-hunter` and the skill `audit` adapt content of [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill), at commit `c1c8a8c1471069fb0e188eeaff69b8e8db6564a8` (2026-09-14). Izanagi rewrites that content in its own style and drops what needs a sandbox, Node.js or a JSON schema. Decision 178 of `docs/specs/2026-12-03-izanagi-0.12-security-audit.md` records the choice.
 
 ## Files adapted
 
 | Izanagi file | Source files |
 |---|---|
 | `references/security/evidence.md` | `skills/security-audit/SKILL.md` (core principles, severity), `skills/security-audit/HUNTING.md` (candidate gate) |
+| `agents/security-hunter.md`, `skills/audit/SKILL.md` | `skills/security-audit/RECONNAISSANCE.md` (reconnaissance, coverage ledger), `skills/security-audit/HUNTING.md` (hunting method, candidate gate, coverage critic) |
 | `references/security/domains/supply-chain.md` | `skills/security-audit/SUPPLY-CHAIN-AND-RELEASE.md` |
 | `references/security/domains/llm-agents.md` | `skills/security-audit/AI-AND-LLM.md` |
 | `references/security/domains/auth-sessions.md` | `skills/security-audit/WEB-PROTOCOL-AND-AUTH.md` |

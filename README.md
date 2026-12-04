@@ -101,9 +101,10 @@ The details of each flow are in [Flows](docs/guide/flows.md).
 | `/izanagi:contribute [language]` | proposes to the plugin, as a pull request, the language rules that the retrospective judged general |
 | `/izanagi:upgrade` | updates the framework of a project already set up, and applies a change of `team`, as a pull request |
 | `/izanagi:status` | lists the open flows, with their phase, slice and review round, and in `group` the slice issues of each milestone |
+| `/izanagi:audit [--since <ref> or paths]` | audits the security of the project by reading its source, with a coverage registry and a verifier per finding, and proposes to publish each confirmed finding privately and to fix it |
 | `/izanagi:doctor` | checks the machine and the framework (in `group`, also `gh` and the write access), and suggests a fix for each gap |
 
-The flows also use eight internal skills (spec, glossary, plan, task loop, TDD, review, diagnosis, merge conflicts) and six subagents (an implementer, three read-only reviewers, a security verifier, a diagnostician). [Flows](docs/guide/flows.md#internal-skills-and-subagents) describes them.
+The flows also use eight internal skills (spec, glossary, plan, task loop, TDD, review, diagnosis, merge conflicts) and seven subagents (an implementer, three read-only reviewers, a security hunter, a security verifier, a diagnostician). [Flows](docs/guide/flows.md#internal-skills-and-subagents) describes them.
 
 ## Documentation
 
