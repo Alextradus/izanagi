@@ -87,6 +87,12 @@ trim() {
   printf '%s' "${t%"${t##*[![:space:]]}"}"
 }
 
+# inside_repo <path>: returns 1 for an absolute path or a path with a `..` part, which
+# could name a file outside the repository.
+inside_repo() {
+  [[ $1 != /* && $1 != [A-Za-z]:* && /$1/ != */../* ]]
+}
+
 repo_root() {
   git rev-parse --show-toplevel 2>/dev/null || refuse "not a git repository"
 }
@@ -168,7 +174,7 @@ cmd_new() {
   [[ $# -eq 1 ]] || refuse "usage: audit.sh new <audit folder>"
   local dossier=${1%/} jour n=1
   jour="$(date +%F)"
-  mkdir -p "$dossier" || refuse "cannot create $dossier"
+  mkdir -p -- "$dossier" || refuse "cannot create $dossier"
   while [[ -e $dossier/$jour-$n ]]; do n=$((n + 1)); done
   mkdir "$dossier/$jour-$n"
   echo "$dossier/$jour-$n"
@@ -263,7 +269,11 @@ cmd_check() {
           continue
         fi
         chemin="${BASH_REMATCH[1]}"
-        [[ -f $racine/$chemin ]] || probleme findings.md "$fp: traced file not found: $chemin"
+        if ! inside_repo "$chemin"; then
+          probleme findings.md "$fp: traced path outside the repository: $chemin"
+        elif [[ ! -f $racine/$chemin ]]; then
+          probleme findings.md "$fp: traced file not found: $chemin"
+        fi
       done < <(split_list "$(field "$i" Trace || true)")
     done
   fi
@@ -274,7 +284,7 @@ cmd_check() {
 
 cmd_prior() {
   [[ $# -eq 1 ]] || refuse "usage: audit.sh prior <audit folder>"
-  local dossier=${1%/} racine run nom i fp entree chemin hash ok
+  local dossier=${1%/} racine run nom i fp fichiers entree chemin hash ok
   declare -A decision=()
   racine="$(repo_root)"
   [[ -d $dossier ]] || return 0
@@ -285,13 +295,13 @@ cmd_prior() {
     read_findings "$run/findings.md"
     for i in "${!REC_FP[@]}"; do
       fp="${REC_FP[i]}"
+      fichiers="$(field "$i" Files || true)"
       ok=1
-      entree="$(field "$i" Files || true)"
-      [[ -n $entree ]] || ok=0
+      [[ -n $fichiers ]] || ok=0
       while IFS= read -r entree; do
         [[ -n $entree ]] || continue
         chemin="${entree%@*}"
-        if [[ $entree != *@* || ! -f $racine/$chemin ]]; then
+        if [[ $entree != *@* ]] || ! inside_repo "$chemin" || [[ ! -f $racine/$chemin ]]; then
           ok=0
           break
         fi
@@ -300,15 +310,17 @@ cmd_prior() {
           ok=0
           break
         fi
-      done < <(split_list "$(field "$i" Files || true)")
+      done < <(split_list "$fichiers")
       if ((ok)); then
         decision[$fp]="$(field "$i" Verdict || true)"$'\t'"$nom"
       else
         decision[$fp]=""
       fi
     done
-  done < <(find "$dossier" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' |
-    grep -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]+$' | sort -t- -k1,1n -k2,2n -k3,3n -k4,4n)
+  done < <(for run in "$dossier"/*/; do
+    run="${run%/}"
+    printf '%s\n' "${run##*/}"
+  done | grep -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]+$' | sort -t- -k1,1n -k2,2n -k3,3n -k4,4n)
   for fp in "${!decision[@]}"; do
     [[ -z ${decision[$fp]} ]] || printf '%s\t%s\n' "$fp" "${decision[$fp]}"
   done | sort
@@ -337,7 +349,8 @@ json_text() {
   t="${t//$'\t'/"$bo"t}"
   t="${t//$'\r'/}"
   t="${t//$'\n'/"$bo"n}"
-  printf '%s' "$t"
+  # JSON forbids the other control characters inside a string: they are dropped.
+  printf '%s' "$t" | tr -d '\000-\010\013\014\016-\037'
 }
 
 # confirmed_record <run> <fingerprint>: sets REC (index), CLASSE and CHEMIN, refuses a
@@ -348,6 +361,11 @@ confirmed_record() {
   REC="$(find_record "$1/findings.md" "$2")"
   read_findings "$1/findings.md"
   [[ "$(field "$REC" Verdict || true)" == confirmed ]] || refuse "$2 is not confirmed"
+  # A record published with an empty section would tell the reader nothing.
+  local champ
+  for champ in Class Severity Trace Principal Boundary Result Fix; do
+    [[ -n "$(field "$REC" "$champ" || true)" ]] || refuse "$2: missing field: $champ"
+  done
   CLASSE="$(field "$REC" Class)"
   CHEMIN="${2#*:}"
   CHEMIN="${CHEMIN%%:*}"
@@ -370,7 +388,7 @@ cmd_advisory() {
   done
   confirmed_record "$run" "$fp"
   severite="$(field "$REC" Severity || true)"
-  [[ $SEVERITIES == *" $severite "* && -n $severite ]] || refuse "$fp: unknown severity: $severite"
+  [[ -n $severite && $SEVERITIES == *" $severite "* ]] || refuse "$fp: unknown severity: $severite"
   nom="$(gh_run "repo view" repo view --json name --jq .name)"
   corps="$(mktemp)"
   erreur="$(mktemp)"
@@ -392,8 +410,13 @@ cmd_advisory() {
   if [[ $# -gt 0 ]]; then
     for login in "$@"; do liste+="${liste:+,}\"$login\""; done
     printf '{"collaborating_users":[%s]}\n' "$liste" >"$corps"
-    gh_run "api security-advisories collaborators" api --method PATCH \
-      "repos/{owner}/{repo}/security-advisories/$ghsa" --input "$corps" >/dev/null
+    if ! gh api --method PATCH "repos/{owner}/{repo}/security-advisories/$ghsa" \
+      --input "$corps" >/dev/null; then
+      # The draft exists: its id must reach the skill, which tells the user.
+      echo "audit.sh: gh failed: api security-advisories collaborators; draft $ghsa created without them" >&2
+      echo "$ghsa"
+      exit 1
+    fi
   fi
   echo "$ghsa"
 }

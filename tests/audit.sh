@@ -135,7 +135,9 @@ probleme trace-absente 's|^\*\*Trace:\*\* src/db.js:1$|**Trace:** src/gone.js:4|
 probleme severite 's/^\*\*Severity:\*\* high/**Severity:** severe/' findings.md 'audit.sh: findings.md: missing-authorization:src/auth.rs:crate::auth::login: unknown severity: severe'
 probleme verdict 's/^\*\*Verdict:\*\* rejected/**Verdict:** dismissed/' findings.md 'audit.sh: findings.md: sql-injection:src/db.js:find: unknown verdict: dismissed'
 probleme empreinte 's/^### sql-injection:src\/db.js:find/### sql-injection-db-find/' findings.md 'audit.sh: findings.md: sql-injection-db-find: fingerprint not of the form <class slug>:<path>:<symbol>'
-variante fichier-absent 's/x/x/' architecture.md >/dev/null
+probleme hors-depot 's|^\*\*Trace:\*\* src/db.js:1$|**Trace:** ../secret.txt:1|' findings.md 'audit.sh: findings.md: sql-injection:src/db.js:find: traced path outside the repository: ../secret.txt'
+rm -rf "$tmp/runs/fichier-absent"
+cp -r "$valide" "$tmp/runs/fichier-absent"
 rm "$tmp/runs/fichier-absent/report.md"
 lancer check "$tmp/runs/fichier-absent"
 grep -qxF 'audit.sh: report.md: missing' <<<"$sortie" || echoue "check without report.md: $sortie"
@@ -211,9 +213,12 @@ case "$1 $2" in
     if [[ $3 == POST ]]; then
       case "${FAUX_API:-}" in
         403) echo 'gh: Must have admin rights to Repository. (HTTP 403)' >&2; exit 1 ;;
+        404) echo 'gh: Not Found (HTTP 404)' >&2; exit 1 ;;
         500) echo 'gh: Server Error (HTTP 500)' >&2; exit 1 ;;
       esac
       echo GHSA-abcd-efgh-ijkl
+    elif [[ -n ${FAUX_PATCH:-} ]]; then
+      echo 'gh: Validation Failed (HTTP 422)' >&2; exit 1
     fi ;;
   'label list') printf '%s' "${FAUX_LABELS:-}" ;;
   'label create') ;;
@@ -248,6 +253,28 @@ grep -q '### Principal\\n\\nanonymous user' "$FAUX/inputs" || echoue "advisory: 
 grep -q '"ecosystem":"other","name":"projet"' "$FAUX/inputs" || echoue "advisory: vulnerabilities: $(cat "$FAUX/inputs")"
 grep -qF '{"collaborating_users":["alice","bob-2"]}' "$FAUX/inputs" || echoue "advisory: collaborators: $(cat "$FAUX/inputs")"
 grep -q '^api --method PATCH repos/{owner}/{repo}/security-advisories/GHSA-abcd-efgh-ijkl ' "$FAUX/calls" || echoue "advisory: PATCH: $(cat "$FAUX/calls")"
+[[ $(grep -c '^api --method POST ' "$FAUX/calls") -eq 1 ]] || echoue "advisory: one POST expected: $(cat "$FAUX/calls")"
+
+# The collaborators refused: the draft's id still reaches the skill.
+remise
+FAUX_PATCH=1 lancer advisory "$valide" "$confirme" alice
+[[ $code -eq 1 && $sortie == GHSA-abcd-efgh-ijkl ]] || echoue "advisory, PATCH failing: code $code, \"$sortie\""
+grep -qxF 'audit.sh: gh failed: api security-advisories collaborators; draft GHSA-abcd-efgh-ijkl created without them' <<<"$erreur" || echoue "advisory, PATCH failing: $erreur"
+
+# Quotes, backslashes and control characters in a record give valid JSON text.
+run="$(variante echappe 's/^\*\*Result:\*\* reads any account/**Result:** reads "any" C:\\data\x07 account/' findings.md)"
+remise
+lancer advisory "$run" "$confirme"
+[[ $code -eq 0 ]] || echoue "advisory, escaping: code $code ($erreur)"
+grep -qF '\n\nreads \"any\" C:\\data account\n' "$FAUX/inputs" || echoue "advisory, escaping: $(cat "$FAUX/inputs")"
+
+# A confirmed record with an empty section is not published.
+run="$(variante sans-fix '/^\*\*Fix:\*\*/d' findings.md)"
+for c in advisory issue; do
+  remise
+  FAUX_VIS=PRIVATE lancer "$c" "$run" "$confirme"
+  [[ $code -eq 2 && $erreur == "audit.sh: $confirme: missing field: Fix" && ! -s $FAUX/calls ]] || echoue "$c without Fix: code $code, $erreur"
+done
 
 # Without a login, no PATCH.
 remise
@@ -260,6 +287,8 @@ remise
 FAUX_API=403 lancer advisory "$valide" "$confirme"
 [[ $code -eq 1 ]] || echoue "advisory 403: code $code"
 grep -qxF 'audit.sh: advisory refused: admin role needed' <<<"$erreur" || echoue "advisory 403: $erreur"
+FAUX_API=404 lancer advisory "$valide" "$confirme"
+[[ $code -eq 1 ]] && grep -qxF 'audit.sh: advisory refused: admin role needed' <<<"$erreur" || echoue "advisory 404: code $code, $erreur"
 FAUX_API=500 lancer advisory "$valide" "$confirme"
 [[ $code -eq 1 ]] && grep -qxF 'audit.sh: gh failed: api security-advisories' <<<"$erreur" || echoue "advisory 500: code $code, $erreur"
 
