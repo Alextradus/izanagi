@@ -1,0 +1,15 @@
+*.png
+*.jpg
+*.jpeg
+*.ktx2
+*.exr
+*.hdr
+*.glb
+*.fbx
+*.obj
+*.wav
+*.ogg
+*.mp3
+*.flac
+*.ttf
+*.otf

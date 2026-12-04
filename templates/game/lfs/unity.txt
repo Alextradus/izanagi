@@ -1,0 +1,17 @@
+*.png
+*.jpg
+*.jpeg
+*.psd
+*.tga
+*.tif
+*.tiff
+*.exr
+*.hdr
+*.fbx
+*.obj
+*.wav
+*.ogg
+*.mp3
+*.aif
+*.ttf
+*.otf

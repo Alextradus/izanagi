@@ -1,0 +1,16 @@
+*.uasset
+*.umap
+*.png
+*.jpg
+*.jpeg
+*.psd
+*.tga
+*.exr
+*.hdr
+*.fbx
+*.obj
+*.wav
+*.ogg
+*.mp3
+*.ttf
+*.otf

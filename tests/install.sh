@@ -1070,6 +1070,26 @@ printf '%s\n' 'component=jeu|.|rust|' type=game gdd=design/gdd.md "${base[@]}" >
 sortie="$("$install" "$tmp/gd1" "$tmp/gd1v")"
 grep -qxF 'identical  .izanagi/config.env' <<<"$sortie" || echoue "game: rerun changes config.env"
 grep -q '^gdd=' "$tmp/rl5/.izanagi/config.env" && echoue "api: gdd key set up"
+# The engine (decision 213): a line after `Type` in harness.md, game only.
+[[ $(grep -A1 '^- \*\*Type\*\*' "$tmp/rl6/docs/agents/harness.md" | tail -1) == '- **Engine**: none.' ]] || echoue "game without engine: no Engine none line after Type"
+grep -qxF -- '- **Engine**: none.' "$tmp/gd1/docs/agents/harness.md" || echoue "game: Engine line missing"
+mkdir "$tmp/en1"
+printf '%s\n' 'component=jeu|.|rust|' type=game engine=bevy "${base[@]}" >"$tmp/en1v"
+"$install" "$tmp/en1" "$tmp/en1v" >/dev/null
+grep -qxF -- '- **Engine**: bevy.' "$tmp/en1/docs/agents/harness.md" || echoue "game: engine=bevy not written"
+sortie="$("$install" "$tmp/en1" "$tmp/en1v")"
+grep -qxF 'identical  docs/agents/harness.md' <<<"$sortie" || echoue "game: rerun changes harness.md"
+grep -qF -- '- **Engine**' "$tmp/rl5/docs/agents/harness.md" && echoue "api: Engine line written"
+for cas in 'cli|bevy' 'game|cryengine'; do
+  mkdir "$tmp/en2"
+  printf '%s\n' 'component=jeu|.|rust|' "type=${cas%|*}" "engine=${cas#*|}" "${base[@]}" >"$tmp/en2v"
+  code=0
+  sortie="$("$install" "$tmp/en2" "$tmp/en2v" 2>&1)" || code=$?
+  ((code == 2)) || echoue "engine ${cas#*|} with type ${cas%|*}: exit code $code"
+  grep -qF "install.sh: engine \"${cas#*|}\" refused:" <<<"$sortie" || echoue "engine ${cas#*|} with type ${cas%|*}: message: $sortie"
+  [[ -z $(ls -A "$tmp/en2") ]] || echoue "engine ${cas#*|} with type ${cas%|*}: files written"
+  rm -rf "$tmp/en2"
+done
 
 # Stack without a template: reading the version is to write.
 mkdir "$tmp/rl7"
