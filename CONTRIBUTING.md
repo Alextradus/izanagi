@@ -39,7 +39,7 @@ claude plugin validate .
 bash tests/install.sh && bash tests/check-contract.sh && bash tests/skills.sh && bash tests/state.sh && bash tests/hooks.sh && bash tests/risk.sh && bash tests/tools.sh
 ```
 
-- `tests/skills.sh` checks the plugin's structure: the skills, the five subagents, the reviewers' tools and the absence of a reference to a required external skill.
+- `tests/skills.sh` checks the plugin's structure: the skills, the six subagents, the reviewers' tools and the absence of a reference to a required external skill.
 - `tests/state.sh` tests `scripts/state.sh`: `start`, `set`, `restore`, the `owner` key.
 - `tests/hooks.sh` tests the four hooks.
 - `tests/risk.sh` tests the computation of the risk level.
