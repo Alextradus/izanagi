@@ -415,9 +415,7 @@ ensure_label() {
 # the visibility of the repository: the caller does.
 publish_issue() {
   local titre=$1 fichier=$2 etiquette url arguments=() etiquettes=()
-  local IFS_avant=$IFS
   IFS=, read -r -a etiquettes <<<"$3"
-  IFS=$IFS_avant
   for etiquette in "${etiquettes[@]}"; do
     ensure_label "$etiquette"
     arguments+=(--label "$etiquette")

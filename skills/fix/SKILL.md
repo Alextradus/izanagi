@@ -123,7 +123,7 @@ End: the PR is open and the user confirms the bug is gone.
 5. Read the version of the up-to-date main branch again (`references/versions.md`): if another PR took the same patch, bump it again before merging, and carry the number into the changelog section's title if you wrote it.
 6. Merge the PR into the main branch, with the user's agreement, once its CI is finished and green on the commit of step 4 ("Waiting for the CI", outside steps).
 7. Go back to the up-to-date main branch, then delete the `fix/<short name>` branch, locally and on the remote.
-8. If the user wanted to publish, set the tag `vX.Y.Z` on the merge commit, then ask for their agreement before pushing it. After the push, say that `release.yml` publishes the release. If the `Deployment` line of `docs/agents/harness.md` carries a command (and not "to define"), propose `gh workflow run deploy.yml -f tag=vX.Y.Z` and only run it with the user's agreement.
+8. If the user wanted to publish, set the tag `vX.Y.Z` on the merge commit once `bash "${CLAUDE_PLUGIN_ROOT}/scripts/cve.sh" check` passes again, since an alert may have come in since step 3 ("The gate" of `${CLAUDE_PLUGIN_ROOT}/references/cve-alerts.md`), then ask for their agreement before pushing it. After the push, say that `release.yml` publishes the release. If the `Deployment` line of `docs/agents/harness.md` carries a command (and not "to define"), propose `gh workflow run deploy.yml -f tag=vX.Y.Z` and only run it with the user's agreement.
 
 **In a milestone.**
 

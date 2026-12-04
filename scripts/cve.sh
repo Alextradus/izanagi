@@ -10,7 +10,8 @@
 #                             the blocking alerts; code 3 and
 #                             `cve.sh: alerts unreadable: <reason>` when the alerts cannot be read
 #   cve.sh publish <number>   draft advisory (public repository) or issue labelled
-#                             `security` (private), once per alert; prints its GHSA id or
+#                             `security` (private), once per alert (an open one with the same
+#                             title counts); prints its GHSA id or
 #                             issue number, or `cve.sh: already published: <id or number>`
 #
 # The score of an alert is its CVSS v4 base score when GitHub gives one, its CVSS v3 score
@@ -25,7 +26,8 @@
 # - left out otherwise.
 #
 # The KEV catalogue lives in .izanagi/cache/kev.json, downloaded again when older than a
-# day. CVE_KEV_FILE, when set, names the file to read instead, for the tests. A failed
+# day, and only when an alert above the score has no exploit maturity in its vector. A
+# download that does not hold `"vulnerabilities"` is dropped. CVE_KEV_FILE, when set, names the file to read instead, for the tests. A failed
 # download with no copy prints `cve.sh: KEV catalogue unavailable, decided without it` on
 # the error output, and the run goes on.
 #
@@ -44,7 +46,8 @@
 #   are disabled for this repository." (read on github.com).
 # - `GET /advisories` on github.com gives `cvss_v4.score` 0 with a null vector when there
 #   is no v4 score, and `epss.percentage` as a probability (0.99999 for CVE-2021-44228)
-#   although the documentation says 0 to 100. A value above 1 is read as a percentage.
+#   although the documentation says 0 to 100. A value above 1 is read as a percentage. A
+#   percentage of 1 or less would then read as a probability and block: the safe side.
 # - CISA: https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json,
 #   each entry of `vulnerabilities` with its `cveID`.
 set -euo pipefail
@@ -102,7 +105,9 @@ kev_file() {
   if [[ ! -f $kev || -z $(find "$kev" -mmin -1440 2>/dev/null) ]]; then
     mkdir -p "$cache"
     tmp="$(mktemp "$cache/kev.XXXXXX")"
-    if curl -fsSL "$KEV_URL" -o "$tmp" 2>/dev/null && [[ -s $tmp ]]; then
+    # A page that is not the catalogue (a proxy, a captive portal) must not replace a good
+    # copy for a day.
+    if curl -fsSL "$KEV_URL" -o "$tmp" 2>/dev/null && grep -q '"vulnerabilities"' "$tmp"; then
       mv "$tmp" "$kev"
     else
       rm -f "$tmp"
@@ -136,11 +141,7 @@ alerts_raw() {
 
 # classify: reads the alerts_raw lines, prints the list lines, sorted.
 classify() {
-  local kev etat numero id s4 v4 s3 v3 epss paquet manifeste score vecteur statut pourquoi
-  kev="$(kev_file)"
-  if [[ -z $kev ]]; then
-    echo "cve.sh: KEV catalogue unavailable, decided without it" >&2
-  fi
+  local kev="" kev_lu=0 maturite etat numero id s4 v4 s3 v3 epss paquet manifeste score vecteur statut pourquoi
   while IFS=$'\t' read -r etat numero id s4 v4 s3 v3 epss paquet manifeste; do
     [[ $etat == open ]] || continue
     if number_ok "$s4" && at_least "$s4" 0.1; then
@@ -156,7 +157,15 @@ classify() {
     fi
     number_ok "$epss" || epss=0
     statut="" pourquoi=""
-    if [[ /$vecteur/ == */E:A/* || /$vecteur/ == */E:H/* || /$vecteur/ == */E:F/* ]]; then
+    maturite=0
+    [[ /$vecteur/ == */E:A/* || /$vecteur/ == */E:H/* || /$vecteur/ == */E:F/* ]] && maturite=1
+    # The catalogue is read, and downloaded, only when an alert needs it.
+    if [[ $maturite -eq 0 && $id == CVE-* && $kev_lu -eq 0 ]]; then
+      kev="$(kev_file)"
+      kev_lu=1
+      [[ -n $kev ]] || echo "cve.sh: KEV catalogue unavailable, decided without it" >&2
+    fi
+    if [[ $maturite -eq 1 ]]; then
       statut=blocking pourquoi=maturity
     elif [[ -n $kev && $id == CVE-* ]] && grep -qE "\"cveID\"[[:space:]]*:[[:space:]]*\"$id\"" "$kev"; then
       statut=blocking pourquoi=kev
@@ -218,7 +227,7 @@ cmd_publish() {
     existant="$(pub_gh "api security-advisories" api 'repos/{owner}/{repo}/security-advisories?per_page=100' \
       --paginate --jq '.[] | [.ghsa_id, .state, .summary] | @tsv')"
     while IFS=$'\t' read -r ghsa etat resume; do
-      [[ -n $ghsa && $etat != closed && $resume == "CVE $id:"* ]] || continue
+      [[ -n $ghsa && $etat != closed && $resume == "$titre" ]] || continue
       echo "cve.sh: already published: $ghsa"
       return 0
     done <<<"$existant"
@@ -227,7 +236,7 @@ cmd_publish() {
     existant="$(pub_gh "issue list" issue list --state open --search "\"CVE $id:\" in:title" \
       --json number,title --jq '.[] | [.number, .title] | @tsv')"
     while IFS=$'\t' read -r num titre_i; do
-      [[ -n $num && $titre_i == "CVE $id:"* ]] || continue
+      [[ -n $num && $titre_i == "$titre" ]] || continue
       echo "cve.sh: already published: $num"
       return 0
     done <<<"$existant"

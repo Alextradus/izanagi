@@ -201,6 +201,24 @@ touch -d '2 days ago' .izanagi/cache/kev.json
 rm -rf .izanagi/cache
 ( unset CVE_KEV_FILE; FAUX_CURL=fail lancer list; echo "$code|$sortie|$erreur" >"$tmp/kev3" )
 [[ $(cat "$tmp/kev3") == '0||cve.sh: KEV catalogue unavailable, decided without it' ]] || echoue "kev unavailable: $(cat "$tmp/kev3")"
+# A page that is not the catalogue does not replace a good copy.
+( unset CVE_KEV_FILE; lancer list )
+printf '<html>proxy</html>\n' >"$tmp/kev-source.json.page"
+mv "$tmp/kev-source.json" "$tmp/kev-source.json.bon"
+mv "$tmp/kev-source.json.page" "$tmp/kev-source.json"
+touch -d '2 days ago' .izanagi/cache/kev.json
+( unset CVE_KEV_FILE; lancer list; echo "$sortie" >"$tmp/kev4" )
+[[ $(cut -f8 "$tmp/kev4") == kev ]] || echoue "a proxy page replaced the catalogue: $(cat "$tmp/kev4")"
+grep -qF 'CVE-2026-0005' .izanagi/cache/kev.json || echoue "kev.json overwritten by a proxy page"
+mv "$tmp/kev-source.json.bon" "$tmp/kev-source.json"
+# An alert whose vector says exploited needs no catalogue: no download.
+rm -rf .izanagi/cache
+: >"$tmp/curl.log"
+alertes "open 1 CVE-2026-0001 0 - 9.1 $V3_EH 0.02 lodash package-lock.json" \
+  "open 3 CVE-2026-0003 0 - 6.0 $V3_NET 0.5 tar Cargo.lock"
+( unset CVE_KEV_FILE; FAUX_CURL=fail lancer list; echo "$erreur" >"$tmp/kev5" )
+[[ ! -s $tmp/curl.log && -z $(cat "$tmp/kev5") ]] || echoue "catalogue downloaded without need: $(cat "$tmp/curl.log" "$tmp/kev5")"
+alertes "open 5 CVE-2026-0005 0 - 8.5 $V3_LOCAL 0 m Cargo.lock"
 
 # ============ Alerts unreadable ============
 alertes "open 1 CVE-2026-0001 0 - 9.1 $V3_EH 0.02 lodash package-lock.json"
@@ -234,6 +252,13 @@ lancer publish 1
 lancer publish 2
 [[ $sortie == 42 ]] || echoue "publish watched: $sortie $erreur"
 [[ $(grep '^issue create' "$tmp/gh.log" | tail -1) == 'issue create --label security --title '* ]] || echoue "watched labels: $(tail -1 "$tmp/gh.log")"
+# The same CVE in another package is another alert: its own issue.
+alertes "open 1 CVE-2026-0001 0 - 9.1 $V3_EH 0.02 lodash package-lock.json" \
+  "open 2 CVE-2026-0002 8.4 $V4_NET 0 - 0.01 serde Cargo.lock" \
+  "open 3 CVE-2026-0003 0 - 6.0 $V3_NET 0.5 tar Cargo.lock" \
+  "open 14 CVE-2026-0001 0 - 9.1 $V3_EH 0.02 lodash web/package-lock.json"
+lancer publish 14
+[[ $code -eq 0 && $sortie == 43 ]] || echoue "same CVE in another manifest: $code $sortie $erreur"
 # An alert neither blocking nor watched is refused.
 lancer publish 3
 [[ $code -eq 2 && $erreur == *'alert 3 is neither blocking nor watched'* ]] || echoue "publish left out: $code $erreur"
