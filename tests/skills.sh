@@ -28,8 +28,8 @@ champ() {
   ' "$1" | tr -d '\r'
 }
 
-skills=(grilling domain-modeling brainstorming planning tdd task-loop review diagnosing merge-conflicts milestone init upgrade status doctor task fix retro contribute)
-commandes=" init milestone grilling upgrade status doctor task fix retro contribute "
+skills=(grilling domain-modeling brainstorming planning tdd task-loop review diagnosing merge-conflicts milestone init upgrade status doctor task fix retro contribute audit)
+commandes=" init milestone grilling upgrade status doctor task fix retro contribute audit "
 
 for s in "${skills[@]}"; do
   f="skills/$s/SKILL.md"
@@ -50,14 +50,14 @@ for d in skills/*/; do
   [[ " ${skills[*]} " == *" $s "* ]] || echoue "skills/$s missing from this test's list"
 done
 
-for a in implementer reviewer-standards reviewer-spec reviewer-security security-verifier diagnostician; do
+for a in implementer reviewer-standards reviewer-spec reviewer-security security-verifier security-hunter diagnostician; do
   f="agents/$a.md"
   [[ -f $f ]] || echoue "$f missing"
   [[ $(champ "$f" name) == "$a" ]] || echoue "$f: name differs from \"$a\""
   [[ -n $(champ "$f" description) ]] || echoue "$f: empty description"
 done
 
-for a in reviewer-standards reviewer-spec reviewer-security security-verifier; do
+for a in reviewer-standards reviewer-spec reviewer-security security-verifier security-hunter; do
   f="agents/$a.md"
   outils="$(champ "$f" tools)"
   [[ -n $outils ]] || echoue "$f: tools field missing or not in the one-line form"
@@ -523,6 +523,17 @@ for mot in 'evidence.md' 'Security domains' '`Principal`' '`Boundary`' '`Result`
 done
 for mot in 'evidence.md' '`confirmed`' '`to validate`' '`rejected`' 'refute'; do
   grep -qF -- "$mot" agents/security-verifier.md || echoue "agents/security-verifier.md does not name $mot"
+done
+
+# 0.12, decisions 187 to 199: the audit, its hunters and its checks.
+for a in security-hunter security-verifier; do
+  [[ $(champ "agents/$a.md" tools) == "Read, Grep, Glob" ]] || echoue "agents/$a.md: tools other than Read, Grep, Glob"
+done
+for mot in 'audit.sh new' 'audit.sh check' 'audit.sh prior' 'audit.sh visibility' 'izanagi:security-hunter' 'izanagi:security-verifier' 'Partial:' '/izanagi:fix' 'Explore' '`deferred`' '`out of scope`'; do
+  grep -qF -- "$mot" skills/audit/SKILL.md || echoue "skills/audit does not name $mot"
+done
+for mot in 'evidence.md' '`hunt`' '`critic`' 'Checked:'; do
+  grep -qF -- "$mot" agents/security-hunter.md || echoue "agents/security-hunter.md does not name $mot"
 done
 
 echo "skills.sh: all cases pass"
