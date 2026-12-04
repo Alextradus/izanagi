@@ -2,6 +2,8 @@
 
 A video game (home-made engine, Bevy, Godot, Unity, Phaser).
 
+Each engine has its own sheet in `references/engines/` (stack, verification, export, Git LFS, MCP servers, its own failure classes), and each third-party tool has one in `references/tools/`. This sheet holds what every game shares.
+
 ## Framing questions
 
 `izanagi:brainstorming` and `izanagi:grilling` cover each of these questions that the request, the spec or the GDD (`gdd` key of `.izanagi/config.env`) does not already answer. The answers go into the GDD, from `templates/game/gdd.md`.
@@ -31,6 +33,11 @@ Start the game (`cargo run`, `npm run dev`) and play a full game, by hand. Rende
 - **Frame-rate dependency.** A speed or a duration varies with frames per second instead of elapsed time.
 - **Non-reproducible randomness.** A bug depends on a draw that cannot be replayed, for lack of a seed.
 - **Corrupted save.** A crash during writing or a format change makes the save unreadable.
+- **Feedback missing for an action.** An input or an outcome the player cannot see or hear: the rules run, the screen and the sound do not change.
+- **Logic tied to rendering.** The rules read a node, a sprite or a frame instead of the game state, so no test can reach them without rendering.
+- **Asset path the export does not produce.** The code loads an asset by a path that no export writes, and the game fails only once built.
+
+The engine sheet of the project adds its own classes.
 
 ## Security
 
@@ -41,6 +48,8 @@ Vulnerability classes that `reviewer-security` looks for in a diff at the high r
 - `mod-without-sandbox` **Mod script without a sandbox.** A third-party script reaches the file system or the network.
 - `secret-in-build` **Secret in the shipped build.** A private key or an API secret enters the files shipped to users (bundle, binary, game files).
 - `unauthenticated-game-server` **Game server action without identity.** A server message changes another player's state (account, inventory, match) without checking which player sent it.
+- `editor-code-unknown-source` **Editor code from an unknown source.** An addon or an asset pack from an unknown source runs code in the editor (a Godot `@tool` script, a Unity editor script) as soon as the project opens.
+- `mcp-server-unpinned` **MCP server without a pinned version.** The project's `.mcp.json` adds a server that `npx` or `uvx` fetches at its latest version, so each start can run new code.
 
 Domains: supply-chain, resource-exhaustion
 

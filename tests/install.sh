@@ -1060,7 +1060,7 @@ controle_release "$rl"
 for mot in '# TO WRITE: deliverable of game' 'echo "::error::release.yml: the deliverable of game is to write"' 'exit 1' 'contents: read'; do
   job_release "$rl" deliverable | grep -qF -- "$mot" || echoue "game: deliverable without \"$mot\""
 done
-# The GDD (decision 208): the `gdd` key, after `spec`, for a game only.
+# The GDD (decision 218): the `gdd` key, after `spec`, for a game only.
 [[ $(kv_get "$tmp/rl6/.izanagi/config.env" gdd) == docs/gdd.md ]] || echoue "game: gdd key missing or wrong"
 [[ $(grep -A1 '^spec=' "$tmp/rl6/.izanagi/config.env" | tail -1) == gdd=docs/gdd.md ]] || echoue "game: gdd key not after spec"
 mkdir "$tmp/gd1"
@@ -1070,6 +1070,26 @@ printf '%s\n' 'component=jeu|.|rust|' type=game gdd=design/gdd.md "${base[@]}" >
 sortie="$("$install" "$tmp/gd1" "$tmp/gd1v")"
 grep -qxF 'identical  .izanagi/config.env' <<<"$sortie" || echoue "game: rerun changes config.env"
 grep -q '^gdd=' "$tmp/rl5/.izanagi/config.env" && echoue "api: gdd key set up"
+# The engine (decision 223): a line after `Type` in harness.md, game only.
+[[ $(grep -A1 '^- \*\*Type\*\*' "$tmp/rl6/docs/agents/harness.md" | tail -1) == '- **Engine**: none.' ]] || echoue "game without engine: no Engine none line after Type"
+grep -qxF -- '- **Engine**: none.' "$tmp/gd1/docs/agents/harness.md" || echoue "game: Engine line missing"
+mkdir "$tmp/en1"
+printf '%s\n' 'component=jeu|.|rust|' type=game engine=bevy "${base[@]}" >"$tmp/en1v"
+"$install" "$tmp/en1" "$tmp/en1v" >/dev/null
+grep -qxF -- '- **Engine**: bevy.' "$tmp/en1/docs/agents/harness.md" || echoue "game: engine=bevy not written"
+sortie="$("$install" "$tmp/en1" "$tmp/en1v")"
+grep -qxF 'identical  docs/agents/harness.md' <<<"$sortie" || echoue "game: rerun changes harness.md"
+grep -qF -- '- **Engine**' "$tmp/rl5/docs/agents/harness.md" && echoue "api: Engine line written"
+for cas in 'cli|bevy' 'game|cryengine'; do
+  mkdir "$tmp/en2"
+  printf '%s\n' 'component=jeu|.|rust|' "type=${cas%|*}" "engine=${cas#*|}" "${base[@]}" >"$tmp/en2v"
+  code=0
+  sortie="$("$install" "$tmp/en2" "$tmp/en2v" 2>&1)" || code=$?
+  ((code == 2)) || echoue "engine ${cas#*|} with type ${cas%|*}: exit code $code"
+  grep -qF "install.sh: engine \"${cas#*|}\" refused:" <<<"$sortie" || echoue "engine ${cas#*|} with type ${cas%|*}: message: $sortie"
+  [[ -z $(ls -A "$tmp/en2") ]] || echoue "engine ${cas#*|} with type ${cas%|*}: files written"
+  rm -rf "$tmp/en2"
+done
 
 # Stack without a template: reading the version is to write.
 mkdir "$tmp/rl7"

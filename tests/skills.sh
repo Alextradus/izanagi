@@ -169,19 +169,19 @@ for t in desktop mobile game data-ml; do
   section="$(awk '/^## / { dedans = ($0 == "## Deliverable") ; next } dedans' "references/types/$t.md")"
   grep -qF 'release.yml' <<<"$section" || echoue "$t: the deliverable does not point to release.yml"
 done
-# Framing questions of the game sheet (decisions 206, 207).
+# Framing questions of the game sheet (decisions 216, 217).
 grep -qx '## Framing questions' references/types/game.md || echoue "game: no ## Framing questions section"
 section="$(awk '/^## / { dedans = ($0 == "## Framing questions") ; next } dedans' references/types/game.md)"
 for mot in feedback controls camera difficulty save accessibility 'frame rate' 'size of the assets'; do
   grep -qiF -- "$mot" <<<"$section" || echoue "game: the framing questions do not name \"$mot\""
 done
-# GDD template (decision 208): seven headings in order, the feedback table.
+# GDD template (decision 218): seven headings in order, the feedback table.
 [[ -f templates/game/gdd.md ]] || echoue "templates/game/gdd.md missing"
 attendu=$'## Vision and pillars\n## Game loop\n## Mechanics and controls\n## Content and progression\n## Art and sound\n## Platforms, performance and accessibility\n## Out of the game'
 [[ $(grep '^## ' templates/game/gdd.md) == "$attendu" ]] || echoue "templates/game/gdd.md: headings: $(grep '^## ' templates/game/gdd.md)"
 section="$(awk '/^## / { dedans = ($0 == "## Mechanics and controls") ; next } dedans' templates/game/gdd.md)"
 grep -qF '| Action | Input received | Success | Failure | Delay |' <<<"$section" || echoue "templates/game/gdd.md: no feedback table"
-# The GDD and the framing questions in the flows (decisions 206, 209 to 211).
+# The GDD and the framing questions in the flows (decisions 216, 219 to 221).
 for s in brainstorming grilling; do
   for mot in '## Framing questions' 'docs/agents/harness.md'; do
     grep -qF -- "$mot" "skills/$s/SKILL.md" || echoue "skills/$s does not name \"$mot\""
@@ -198,6 +198,42 @@ done
 awk '/docs: gdd/ { g = NR } /### Added/ && !c { c = NR } END { exit !(g && c && g <= c) }' skills/milestone/SKILL.md ||
   echoue "skills/milestone: the GDD is not checked before the changelog"
 grep -qF '**Playtest:**' skills/planning/SKILL.md || echoue "skills/planning does not name **Playtest:**"
+# Engine sheets (decisions 222, 227, 228, 235): the seven headings in order,
+# the LFS file of each engine, the facts each sheet must give.
+attendu=$'## Stack\n## Verification\n## Export\n## Git LFS\n## MCP\n## Prerequisites\n## CODING_STANDARDS.md sections'
+for e in godot bevy phaser unity unreal; do
+  f="references/engines/$e.md"
+  [[ -f $f ]] || echoue "$f missing"
+  [[ $(grep '^## ' "$f") == "$attendu" ]] || echoue "$f: headings: $(grep '^## ' "$f" | tr '\n' ',')"
+  l="templates/game/lfs/$e.txt"
+  [[ -s $l ]] || echoue "$l missing or empty"
+  grep -vqE '^\*\.[A-Za-z0-9]+$' "$l" && echoue "$l: a line is not a *.<ext> pattern"
+  section="$(awk '/^## / { dedans = ($0 == "## Git LFS") ; next } dedans' "$f")"
+  grep -qF "templates/game/lfs/$e.txt" <<<"$section" || echoue "$f: the Git LFS section does not name $l"
+done
+for mot in GUT gdtoolkit .godot-version 'SCRIPT ERROR' 'C# has no tested template'; do
+  grep -qF -- "$mot" references/engines/godot.md || echoue "references/engines/godot.md does not name \"$mot\""
+done
+grep -qF MinimalPlugins references/engines/bevy.md || echoue "references/engines/bevy.md does not name MinimalPlugins"
+for mot in Playwright deployment; do
+  grep -qF -- "$mot" references/engines/phaser.md || echoue "references/engines/phaser.md does not name \"$mot\""
+done
+for mot in -batchmode -runTests UNITY_LICENSE; do
+  grep -qF -- "$mot" references/engines/unity.md || echoue "references/engines/unity.md does not name \"$mot\""
+done
+grep -qF BuildCookRun references/engines/unreal.md || echoue "references/engines/unreal.md does not name BuildCookRun"
+# The engine at `init` (decision 223): the value, the engine-to-stack mapping,
+# Phaser's browser and deployment.
+for f in references/interview.md skills/init/SKILL.md; do
+  for mot in engine= references/engines/ '`godot` gives `godot`' '`bevy` gives `rust`' '`phaser` gives `typescript`' '`unity` gives `unity`' '`unreal` gives `unreal`' browser=yes 'Phaser game'; do
+    grep -qF -- "$mot" "$f" || echoue "$f does not name \"$mot\""
+  done
+done
+grep -qF '| `engine` |' skills/init/SKILL.md || echoue "skills/init: no engine line in the values table"
+# New classes of the game sheet (decisions 237, 238), pointers to the sheets.
+for mot in 'Feedback missing for an action' 'Logic tied to rendering' 'Asset path the export does not produce' 'Editor code from an unknown source' 'MCP server without a pinned version' 'references/engines/' 'references/tools/'; do
+  grep -qF -- "$mot" references/types/game.md || echoue "references/types/game.md does not name \"$mot\""
+done
 # The interview and `init` name the keys of 0.8.
 for cle in language deployment version_component; do
   grep -qF "$cle" references/interview.md || echoue "references/interview.md does not name $cle"

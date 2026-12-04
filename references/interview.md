@@ -23,10 +23,17 @@ Second call, the technique:
 - the target systems (Windows and Linux through WSL are proposed by default, macOS as an option);
 - the project name, and whether `init` creates the GitHub repository (private by default);
 - for an api or a web front end, the command that deploys a tag, which the user can leave undecided;
+- for a game, the engine (see below);
 - with several components, the one that carries the project's version;
 - the security domains, proposed from the type sheet's `Domains:` line, `supply-chain`, and `llm-agents` when the project calls a model (section 2 of `init`, "Security domains").
 
 Do not ask again a question whose answer is already in the user's message.
+
+## The engine of a game
+
+For the `game` type only, ask for the engine among the sheets of `references/engines/` (`godot`, `bevy`, `phaser`, `unity`, `unreal`) and `none`, a home-made engine. Recommend one from the languages the user knows and the platforms of the game, and say what each costs: Godot, Bevy and Phaser have tested stacks; Unity and Unreal have a sheet only, and the project writes its `# TO WRITE` section from it. The answer goes in the value `engine=<identifier>`. Other types get no engine question and no `engine=` line.
+
+The engine gives the component's stack: `godot` gives `godot`, `bevy` gives `rust`, `phaser` gives `typescript`, `unity` gives `unity`, `unreal` gives `unreal`. With `none`, choose the stack as below. With `phaser`, the functional layer uses Playwright: write `browser=yes`, and ask the deployment question as for a web front end. Read the engine's sheet before creating the project: it gives the verification commands, the export and the prerequisites.
 
 ## Choosing the stack
 
@@ -68,11 +75,12 @@ The reference stacks (Rust, TypeScript with npm, Python with uv) have tested tem
 - `type=<identifier>`: the name of a file in `references/types/`, without `.md` (`cli`, `api`, `web-frontend`, `desktop`, `mobile`, `library`, `game`, `data-ml`, `plugin`). For a type outside the list, take the identifier of the closest sheet.
 - `systems=<list>`: a subset of `linux,windows,macos`, separated by commas.
 - `component=<name>|<path>|<stack>|<launch>|<layers>`: one line per component. `<name>` and `<stack>` follow `[a-z0-9-]+`. `<stack>` is `rust`, `typescript`, `python` or the name of the chosen stack (`go`, `java`), except `none`, `core`, `code`, `vault` and `multi`, which `install.sh` refuses. `<launch>` is the command that starts the component (`npm run dev`), empty if there is none. `<layers>` lists the declared layers, separated by commas, among `unit`, `integration` and `functional`. They come from the "Test layers" section of the component's type sheet: a layer marked "not applicable" is not listed. A front end gives `unit,integration,functional`, a library `unit,integration`. Empty, the field is `unit`.
-- `browser=yes`: when a functional layer uses Playwright (a front end). Without this line, the value is `no`.
+- `browser=yes`: when a functional layer uses Playwright (a front end, a Phaser game). Without this line, the value is `no`.
+- `engine=<identifier>`: for a game only, the name of a file in `references/engines/` without `.md`, or `none`. Without this line, a game gets `none`. `install.sh` refuses an unknown engine, and an `engine=` line for another type, with code 2.
 - `functional_project=<folder>|<command>`: for a project with several components where one component's type sheet has a functional layer. It is the entry for the scenarios that cross several components (a front end and its api), run at the root after the components. With a front end, the value is `tests/functional|npx playwright test`. The root then gets a `package.json` with `@playwright/test`, its `package-lock.json`, and a `playwright.config.ts` whose `testDir` is `tests/functional` and whose `webServer` runs `bash scripts/dev.sh`. Without a front end, take the test command of a project stack that runs from the root (`uv run --project api pytest tests/functional` for a Python api in `api/`). `init` writes a first scenario in the folder.
 - `manual_test=<command>`: with one component, the command the user gives, otherwise the one from the "Default manual test" section of the type sheet, taken between backticks for the component's stack. With at least two components, the value is `scripts/dev.sh` and the line is omitted.
 - `test_location=<phrase>`: where the user tries things, as a phrase completing a sentence ("in a terminal", "in their browser"), taken from the "Default manual test" section of the type sheet. No default provides it.
-- `deployment=<command>`: for an api or a web front end, the command that deploys a tag, written by the user. It fits on one line. GitHub does not put the repository's secrets in its environment, so it writes them as `${{ secrets.NAME }}` expressions, for example `FLY_API_TOKEN=${{ secrets.FLY_API_TOKEN }} flyctl deploy`. Without this line, or if the user does not know it, the value is `to define` and `deploy.yml` is not set up. The other types do not get this question.
+- `deployment=<command>`: for an api, a web front end or a Phaser game, the command that deploys a tag, written by the user. It fits on one line. GitHub does not put the repository's secrets in its environment, so it writes them as `${{ secrets.NAME }}` expressions, for example `FLY_API_TOKEN=${{ secrets.FLY_API_TOKEN }} flyctl deploy`. Without this line, or if the user does not know it, the value is `to define` and `deploy.yml` is not set up. The other types do not get this question.
 - `version_component=<name>`: with several components, the name of the one that carries the project's version, read by `release.yml`. Without this line, it is the first component. A name that is not a component's makes `install.sh` exit with code 1.
 - `security_domains=<names>`: the security domains the user confirmed, names of `references/security/domains/` separated by commas. Without this line, the value is `supply-chain`. An unknown name makes `install.sh` exit with code 2.
 - `sensitive_paths=<patterns>`: the paths whose every change calls for the deepest review, separated by commas (`db/migrations/*, src/auth/*`). Ask the user where the project's data, security, migrations and public API are. In an empty folder, the key stays empty: remind the user to fill it when those folders exist.

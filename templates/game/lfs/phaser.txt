@@ -1,0 +1,11 @@
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.wav
+*.ogg
+*.mp3
+*.m4a
+*.ttf
+*.otf
+*.woff2

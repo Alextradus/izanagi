@@ -240,6 +240,23 @@ if [[ ! ${valeurs[browser]:-} =~ ^(yes|no)$ ]]; then
   echo "install.sh: browser \"${valeurs[browser]:-}\" refused: yes or no" >&2
   exit 2
 fi
+# The engine (decision 223): a game only, among the sheets of
+# references/engines/ and `none`. A game without the value gets `none`.
+if [[ ${valeurs[type]:-} == game ]]; then
+  valeurs[engine]="${valeurs[engine]:-none}"
+  if [[ ${valeurs[engine]} != none && ( ! ${valeurs[engine]} =~ ^[a-z0-9-]+$ || ! -f $racine/references/engines/${valeurs[engine]}.md ) ]]; then
+    moteurs=""
+    for f in "$racine"/references/engines/*.md; do
+      f="${f##*/}"
+      moteurs+="${moteurs:+, }${f%.md}"
+    done
+    echo "install.sh: engine \"${valeurs[engine]}\" refused: none or one of $moteurs" >&2
+    exit 2
+  fi
+elif [[ -n ${valeurs[engine]:-} ]]; then
+  echo "install.sh: engine \"${valeurs[engine]}\" refused: only a game has an engine" >&2
+  exit 2
+fi
 # Version of the set-up framework: the plugin's, unless the values file gives it.
 valeurs[izanagi_version]="${valeurs[izanagi_version]:-$(plugin_version)}"
 # Sensitive paths: empty if the values file does not give them.
@@ -684,7 +701,12 @@ for entree in "${fichiers[@]}"; do
     texte="${texte%x}"
     printf '%s' "${texte//"$repere_deploiement"/"$ligne_deploiement"}" >"$rendu"
   fi
-  # The GDD (decision 208): a game gets the `gdd` key, after `spec`. Other
+  # The engine (decision 223): a game gets the `Engine` line, after `Type`.
+  if [[ $rel == docs/agents/harness.md && ${valeurs[type]:-} == game ]]; then
+    awk -v l="- **Engine**: ${valeurs[engine]}." '{ print } /^- \*\*Type\*\*/ { print l }' "$rendu" >"$rendu.moteur"
+    mv "$rendu.moteur" "$rendu"
+  fi
+  # The GDD (decision 218): a game gets the `gdd` key, after `spec`. Other
   # types do not get it.
   if [[ $rel == .izanagi/config.env && ${valeurs[type]:-} == game ]]; then
     ligne_gdd="gdd=${valeurs[gdd]:-docs/gdd.md}"
