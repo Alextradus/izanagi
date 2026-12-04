@@ -1,0 +1,6 @@
+# What doctor.sh reads for a tool line (decision 232): `command <name>`, then
+# `<system> <install command>`. From references/tools/blender.md, checked on 2026-12-04.
+command blender
+windows winget install -e --id BlenderFoundation.Blender
+macos brew install --cask blender
+linux sudo snap install blender --classic

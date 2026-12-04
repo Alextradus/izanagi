@@ -15,7 +15,7 @@ Each engine has its own sheet in `references/engines/` (stack, verification, exp
 - **Save.** What is saved, when (checkpoints, any time, never), and what happens to a save from an older version of the game.
 - **Accessibility.** Subtitles, colour-blind modes, remapping, reduced motion, text size, and which of them the first version has.
 - **Platforms and frame rate.** The target systems and devices, the frame rate aimed at, and the smallest machine the game must run on.
-- **Size of the assets.** The expected total size of the assets (models, textures, sounds, music). It decides the Git LFS setup and its cost.
+- **Size of the assets.** The expected total size of the assets (models, textures, sounds, music). It decides the Git LFS setup and its cost: GitHub Free gives 10 GiB of LFS storage and 10 GiB of LFS bandwidth per month (checked on 2026-12-04 on https://docs.github.com/en/billing/concepts/product-billing/git-lfs), and each clone or CI run that downloads the files uses bandwidth.
 
 ## Test layers
 

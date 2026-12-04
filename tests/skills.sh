@@ -237,6 +237,30 @@ for mot in project.godot .godot-version addons/gut/ test/unit/ test/integration/
   grep -qF -- "$mot" <<<"$section" || echoue "references/interview.md: the Godot paragraph does not name \"$mot\""
 done
 grep -qF '**Godot.**' skills/init/SKILL.md || echoue "skills/init does not point to the Godot paragraph"
+# Tool sheets (decision 229): the five headings in order, the LFS file of each
+# tool. The game sheet states the GitHub quota (decision 233).
+attendu=$'## Use\n## Export\n## Git LFS\n## MCP\n## Install'
+for o in blender aseprite level-and-audio; do
+  f="references/tools/$o.md"
+  [[ -f $f ]] || echoue "$f missing"
+  [[ $(grep '^## ' "$f") == "$attendu" ]] || echoue "$f: headings: $(grep '^## ' "$f" | tr '\n' ',')"
+  l="templates/game/lfs/$o.txt"
+  [[ -s $l ]] || echoue "$l missing or empty"
+  grep -vqE '^\*\.[A-Za-z0-9]+$' "$l" && echoue "$l: a line is not a *.<ext> pattern"
+  section="$(awk '/^## / { dedans = ($0 == "## Git LFS") ; next } dedans' "$f")"
+  grep -qF "templates/game/lfs/$o.txt" <<<"$section" || echoue "$f: the Git LFS section does not name $l"
+done
+grep -qF -- '--background' references/tools/blender.md || echoue "references/tools/blender.md does not name --background"
+grep -qF -- '--batch' references/tools/aseprite.md || echoue "references/tools/aseprite.md does not name --batch"
+grep -qF '10 GiB' references/types/game.md || echoue "references/types/game.md does not state the LFS quota (10 GiB)"
+# The tools at the framing, in doctor and at init (decisions 230, 232, 233).
+for mot in '## Tools' 'game.sh" lfs' 'mattpocock-skills:wizard' 'Nothing is installed without it' 'references/tools/'; do
+  grep -qF -- "$mot" skills/milestone/SKILL.md || echoue "skills/milestone does not name \"$mot\""
+done
+for mot in '`git lfs`' '`godot`, `godot (WSL)`' 'references/tools/'; do
+  grep -qF -- "$mot" skills/doctor/SKILL.md || echoue "skills/doctor does not name \"$mot\""
+done
+grep -qF 'git lfs install --local --skip-repo' skills/init/SKILL.md || echoue "skills/init does not name git lfs install --local --skip-repo"
 # New classes of the game sheet (decisions 237, 238), pointers to the sheets.
 for mot in 'Feedback missing for an action' 'Logic tied to rendering' 'Asset path the export does not produce' 'Editor code from an unknown source' 'MCP server without a pinned version' 'references/engines/' 'references/tools/'; do
   grep -qF -- "$mot" references/types/game.md || echoue "references/types/game.md does not name \"$mot\""
