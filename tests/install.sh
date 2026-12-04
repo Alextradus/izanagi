@@ -38,7 +38,7 @@ config="$tmp/p/.izanagi/config.env"
 [[ $(kv_get "$config" spec) == docs/spec.md ]] || echoue "config.env: spec"
 [[ $(kv_get "$config" test_location) == 'dans WSL' ]] || echoue "config.env: test_location"
 grep -q '{{' "$config" && echoue "config.env keeps a {{"
-[[ $(cat "$tmp/p/.izanagi/.gitignore") == $'journal/*/\nrefusals.log' ]] || echoue ".izanagi/.gitignore"
+[[ $(cat "$tmp/p/.izanagi/.gitignore") == $'journal/*/\nrefusals.log\naudit/' ]] || echoue ".izanagi/.gitignore"
 [[ $(kv_get "$config" hook_destructive) == ask ]] || echoue "config.env: hook_destructive"
 # Mutation (decision 111): `yes` when every component's stack has a template.
 [[ $(kv_get "$config" mutation) == yes ]] || echoue "config.env: mutation for rust"

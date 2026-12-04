@@ -80,6 +80,11 @@ poser_actuel() {
   if [[ -f $1/docs/agents/harness.md ]] && ! grep -q '^- \*\*Security domains\*\*' "$1/docs/agents/harness.md"; then
     sed -i '/^- \*\*Deployment\*\*: /a - **Security domains**: supply-chain.' "$1/docs/agents/harness.md"
   fi
+  # 0.12 (decision 202): the 0.12.0 migration adds audit/ to .izanagi/.gitignore.
+  if [[ -f $1/.izanagi/.gitignore ]] && ! grep -qxF 'audit/' "$1/.izanagi/.gitignore"; then
+    if [[ -n $(tail -c 1 "$1/.izanagi/.gitignore") ]]; then printf '\n' >>"$1/.izanagi/.gitignore"; fi
+    printf 'audit/\n' >>"$1/.izanagi/.gitignore"
+  fi
   "$install" "$1" "$2" || code=$?
   rm -f "$1/.izanagi/refusals.log"
   cp -a "$garde/." "$1/.izanagi/"
@@ -980,6 +985,53 @@ rm "$tmp/m11/.izanagi/state.env"
 
 code=0; bash "$migration11" "$tmp/nu" >/dev/null 2>&1 || code=$?
 [[ $code -eq 2 ]] || echoue "migration 0.11.0 without config.env: code $code"
+
+# ============ Migration 0.12.0 ============
+migration12="$racine/scripts/migrations/0.12.0.sh"
+[[ -f $migration12 ]] || echoue "scripts/migrations/0.12.0.sh missing"
+
+# --- Project in 0.11: no audit/ in .izanagi/.gitignore, no Security domains line ---
+printf 'pile=rust\nproject=Essai\nspec=s.md\ntest_location=ici\n' >"$tmp/p11v"
+mkdir -p "$tmp/p11"
+"$install" "$tmp/p11" "$tmp/p11v" >/dev/null
+sed -i 's/^izanagi_version=.*/izanagi_version=0.11.0/' "$tmp/p11/.izanagi/config.env"
+sed -i '/^audit\/$/d' "$tmp/p11/.izanagi/.gitignore"
+sed -i '/^- \*\*Security domains\*\*:/d' "$tmp/p11/docs/agents/harness.md"
+depot "$tmp/p11"
+sortie="$(bash "$migration12" "$tmp/p11")"
+[[ $sortie == $'wrote      .izanagi/.gitignore\nwrote      .izanagi/config.env\nto merge   docs/agents/harness.md' ]] || echoue "migration 0.12.0: $sortie"
+grep -qxF 'audit/' "$tmp/p11/.izanagi/.gitignore" || echoue "migration 0.12.0: audit/ missing: $(cat "$tmp/p11/.izanagi/.gitignore")"
+[[ $(kv_get "$tmp/p11/.izanagi/config.env" izanagi_version) == 0.12.0 ]] || echoue "migration 0.12.0: izanagi_version"
+git -C "$tmp/p11" add -A && git -C "$tmp/p11" commit -q -m migration
+# Run again: `to merge` stays as long as the line is missing, the rest is done.
+sortie="$(bash "$migration12" "$tmp/p11")"
+[[ $sortie == 'to merge   docs/agents/harness.md' ]] || echoue "migration 0.12.0 run again: $sortie"
+[[ -z $(git -C "$tmp/p11" status --porcelain) ]] || echoue "migration 0.12.0 run again: files changed"
+
+# doctor: the two gaps, then none once the line is back.
+sortie="$(bash "$racine/scripts/doctor.sh" "$tmp/p11" 2>&1 || true)"
+grep -qxF 'gap     security domains: line missing in docs/agents/harness.md' <<<"$sortie" || echoue "doctor: security domains line missing: $sortie"
+grep -qxF 'ok      audit ignored' <<<"$sortie" || echoue "doctor: audit ignored: $sortie"
+sed -i 's/^\(- \*\*Deployment\*\*: .*\)$/\1\n- **Security domains**: supply-chain, web./' "$tmp/p11/docs/agents/harness.md"
+sortie="$(bash "$racine/scripts/doctor.sh" "$tmp/p11" 2>&1 || true)"
+grep -qxF 'gap     security domains: unknown domain web' <<<"$sortie" || echoue "doctor: unknown domain: $sortie"
+sed -i 's/^- \*\*Security domains\*\*: .*$/- **Security domains**: supply-chain, auth-sessions./' "$tmp/p11/docs/agents/harness.md"
+sed -i '/^audit\/$/d' "$tmp/p11/.izanagi/.gitignore"
+sortie="$(bash "$racine/scripts/doctor.sh" "$tmp/p11" 2>&1 || true)"
+grep -qxF 'ok      security domains' <<<"$sortie" || echoue "doctor: known domains: $sortie"
+grep -qxF 'gap     audit ignored: .izanagi/.gitignore lacks audit/' <<<"$sortie" || echoue "doctor: audit/ missing: $sortie"
+
+# A project that has the line and audit/: already migrated; an open flow does not stop it.
+printf 'audit/\n' >>"$tmp/p11/.izanagi/.gitignore"
+printf 'flow=milestone\nname=essai\nphase=slices\n' >"$tmp/p11/.izanagi/state.env"
+sed -i 's/^izanagi_version=.*/izanagi_version=0.11.0/' "$tmp/p11/.izanagi/config.env"
+sortie="$(bash "$migration12" "$tmp/p11")" || echoue "migration 0.12.0 refused with an open flow: $sortie"
+[[ $sortie == 'wrote      .izanagi/config.env' ]] || echoue "migration 0.12.0 with the line: $sortie"
+[[ $(bash "$migration12" "$tmp/p11") == 'already migrated' ]] || echoue "migration 0.12.0 with the line, run again"
+rm "$tmp/p11/.izanagi/state.env"
+
+code=0; bash "$migration12" "$tmp/nu" >/dev/null 2>&1 || code=$?
+[[ $code -eq 2 ]] || echoue "migration 0.12.0 without config.env: code $code"
 
 # ============ check.sh: secret search ============
 # A fake gitleaks notes its arguments and returns the code of $GITLEAKS_CODE. The project

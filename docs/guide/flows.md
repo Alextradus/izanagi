@@ -6,7 +6,7 @@ A flow is a piece of work that Izanagi drives on a branch of its own, up to a me
 
 | What you want to do | Flow | Branch | Version |
 |---|---|---|---|
-| a feature, several seams, several pull requests | `/izanagi:milestone` | `milestone/<name>`, and one `milestone/<name>-tN` per slice | the minor version goes up, a tag at closing |
+| a feature, several seams, several pull requests | `/izanagi:milestone` | `milestone/<name>`, and one `milestone/<name>-tN` per slice | the minor version goes up (the major when you ask for it), a tag at closing |
 | a small change, one seam, one pull request | `/izanagi:task` | `task/<name>` | the patch version goes up, never a tag |
 | a bug to fix | `/izanagi:fix` | `fix/<name>` | the patch version goes up outside a milestone, a tag if you publish |
 
@@ -102,7 +102,7 @@ End: you approve the milestone.
 
 Everything happens on the milestone branch, before the merge:
 
-1. the minor version goes up in the version file;
+1. the minor version goes up in the version file, or the major when you answered yes to the major version question of the milestone review;
 2. the version's section is written into `CHANGELOG.md`, in the language of `language`, and you reread it;
 3. `CONTEXT.md` and the vault are updated;
 4. `/izanagi:retro` draws the lessons of the milestone;

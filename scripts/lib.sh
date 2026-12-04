@@ -227,6 +227,23 @@ security_domain_known() {
   [[ " $SECURITY_DOMAINS " == *" $1 "* ]]
 }
 
+# security_domains_line <harness.md>: prints the value of the `**Security domains**` line,
+# the names separated by commas, without the final dot. Prints nothing when the line or
+# the file is missing.
+security_domains_line() {
+  [[ -f $1 ]] || return 0
+  local ligne
+  while IFS= read -r ligne || [[ -n $ligne ]]; do
+    ligne="${ligne%$'\r'}"
+    if [[ $ligne == '- **Security domains**:'* ]]; then
+      ligne="${ligne#'- **Security domains**:'}"
+      ligne="${ligne# }"
+      printf '%s\n' "${ligne%.}"
+      return 0
+    fi
+  done <"$1"
+}
+
 # json_echappe <text>: prints the text ready to go between quotes in JSON.
 json_echappe() {
   local t=$1 bo

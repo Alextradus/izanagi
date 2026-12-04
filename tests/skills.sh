@@ -536,4 +536,23 @@ for mot in 'evidence.md' '`hunt`' '`critic`' 'Checked:'; do
   grep -qF -- "$mot" agents/security-hunter.md || echoue "agents/security-hunter.md does not name $mot"
 done
 
+# 0.12, decisions 200 and 201: the milestone proposes an audit and asks about a major version.
+for mot in "/izanagi:audit" "Major version: yes" "Deployment" "Audit: declined"; do
+  grep -qF -- "$mot" skills/milestone/SKILL.md || echoue "skills/milestone does not name $mot"
+done
+grep -qF "Major version" references/versions.md || echoue "references/versions.md does not name Major version"
+awk '/Major version and audit/ { a = NR } /Run the verification on the milestone branch/ { v = NR } END { exit !(a && v && a < v) }' skills/milestone/SKILL.md ||
+  echoue "skills/milestone: the audit is not proposed before the verification"
+# The closing's step 2 reads the journal line to bump the major version.
+grep -E '^2\. Bump the version' skills/milestone/SKILL.md | grep -qF 'Major version: yes' ||
+  echoue "skills/milestone: step 2 of the closing does not bump the major on Major version: yes"
+for mot in "git tag -l 'v*'" 'carries a command'; do
+  grep -qF -- "$mot" skills/milestone/SKILL.md || echoue "skills/milestone: the audit proposal does not name $mot"
+done
+
+# 0.12, decision 203: upgrade handles the 0.12.0 migration.
+for mot in "0.12.0" "Security domains"; do
+  grep -qF -- "$mot" skills/upgrade/SKILL.md || echoue "skills/upgrade does not name $mot"
+done
+
 echo "skills.sh: all cases pass"

@@ -160,7 +160,7 @@ A plan longer than the code it describes has written the code in the implementer
 
 ## Versions
 
-The plan writes no version number and plans no task that changes the version. The milestone's closing bumps the minor version (`${CLAUDE_PLUGIN_ROOT}/references/versions.md`).
+The plan writes no version number and plans no task that changes the version. The milestone's closing bumps the minor version, or the major when the user said so in phase 5 (`${CLAUDE_PLUGIN_ROOT}/references/versions.md`).
 
 ## Plan review
 
