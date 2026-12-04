@@ -283,6 +283,33 @@ else
   ecart "contract" "docs/agents/harness.md missing: run /izanagi:upgrade"
 fi
 
+# The audit runs stay out of git (decision 202).
+if grep -qxF 'audit/' <(tr -d '\r' <"$cible/.izanagi/.gitignore" 2>/dev/null); then
+  ok "audit ignored"
+else
+  ecart "audit ignored" ".izanagi/.gitignore lacks audit/"
+fi
+
+# The security domains of harness.md exist (decision 202).
+if [[ -f $harness ]]; then
+  domaines="$(security_domains_line "$harness")"
+  inconnus=""
+  reste="$domaines"
+  while [[ -n $reste ]]; do
+    nom="${reste%%,*}"
+    if [[ $reste == *,* ]]; then reste="${reste#*,}"; else reste=""; fi
+    nom="${nom// /}"
+    [[ -z $nom ]] || security_domain_known "$nom" || inconnus+="${inconnus:+, }$nom"
+  done
+  if [[ -z $domaines ]]; then
+    ecart "security domains" "line missing in docs/agents/harness.md"
+  elif [[ -n $inconnus ]]; then
+    ecart "security domains" "unknown domain $inconnus"
+  else
+    ok "security domains"
+  fi
+fi
+
 # Consistency of the state with git: git wins, this check reports the gap.
 etat="$cible/.izanagi/state.env"
 branche="$(git -C "$cible" rev-parse --abbrev-ref HEAD 2>/dev/null || true)"

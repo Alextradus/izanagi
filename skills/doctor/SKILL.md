@@ -1,6 +1,6 @@
 ---
 name: doctor
-description: Check the machine and the Izanagi framework of a project (tools, Playwright browsers, mutation tools, hooks, settings, framework version, verification contract, consistency of the state with git) and propose the fix of each gap. Run it when a flow behaves unexpectedly or after changing machines.
+description: Check the machine and the Izanagi framework of a project (tools, Playwright browsers, mutation tools, hooks, settings, framework version, verification contract, audit folder and security domains, consistency of the state with git) and propose the fix of each gap. Run it when a flow behaves unexpectedly or after changing machines.
 ---
 
 # Doctor
@@ -48,6 +48,8 @@ Return the script's output in a code block, then the list of gaps. For each, giv
 | `Playwright browsers`, `Playwright browsers (WSL)` | `npx playwright install chromium`, run in the TypeScript component's folder, or in WSL for the second line. The script reads `browser` in `.izanagi/config.env` and checks nothing as long as the key is missing or is `no` |
 | `cargo-mutants`, `stryker`, `mutmut` | the command the line gives: `cargo install cargo-mutants`, `npm install --save-dev @stryker-mutator/core @stryker-mutator/vitest-runner` in the component's folder, `uv add --dev mutmut` in the component's folder. The script reads `mutation` in `.izanagi/config.env` and checks nothing as long as the key is missing or is `no` |
 | `contract` | `bash "${CLAUDE_PLUGIN_ROOT}/scripts/check-contract.sh" <root>` for the detail, then the fix of each rule |
+| `audit ignored` | add the line `audit/` to `.izanagi/.gitignore`, so that the runs of `/izanagi:audit` stay out of git |
+| `security domains` | `/izanagi:upgrade`, which proposes the domains as `init` does, when the line is missing. For an unknown domain, replace it in the `**Security domains**` line of `docs/agents/harness.md` with one of the files of `${CLAUDE_PLUGIN_ROOT}/references/security/domains/` |
 | `state` | git wins. On a flow branch, `/izanagi:milestone` fixes the state. On the main branch, delete `.izanagi/state.env` through a PR |
 
 Wait for the user's agreement before running a fix.
