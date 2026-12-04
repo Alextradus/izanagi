@@ -1,0 +1,95 @@
+
+  # Export of {{component}} (decision 226): one archive per preset of
+  # export_presets.cfg whose platform is a target system ({{systems}}). The export
+  # templates come from the official release of the .godot-version version,
+  # checked against SHA512-SUMS.txt like the editor (asset
+  # Godot_v<version>-stable_export_templates.tpz, a zip archive whose `templates/`
+  # folder goes into ~/.local/share/godot/export_templates/<version>.stable/;
+  # read on 2026-12-04 on the 4.7.2-stable release and on
+  # https://docs.godotengine.org/en/stable/tutorials/io/data_paths.html).
+  deliverable:
+    name: export of {{component}}
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.ref }}
+          persist-credentials: false
+      - name: Godot and its export templates
+        working-directory: {{path}}
+        shell: bash
+        run: |
+          if [[ ! -f export_presets.cfg ]]; then
+            echo "::error::release.yml: export_presets.cfg missing"
+            exit 1
+          fi
+          version="$(tr -d '[:space:]' <.godot-version)"
+          base="https://github.com/godotengine/godot-builds/releases/download/${version}-stable"
+          editor="Godot_v${version}-stable_linux.x86_64"
+          templates="Godot_v${version}-stable_export_templates.tpz"
+          dir="$RUNNER_TEMP/godot"
+          mkdir -p "$dir/bin"
+          cd "$dir"
+          curl -fsSLO "$base/$editor.zip"
+          curl -fsSLO "$base/$templates"
+          curl -fsSLO "$base/SHA512-SUMS.txt"
+          grep -F -e "  $editor.zip" -e "  $templates" SHA512-SUMS.txt | sha512sum -c -
+          unzip -q "$editor.zip"
+          chmod +x "$editor"
+          ln -s "$dir/$editor" bin/godot
+          unzip -q "$templates"
+          mkdir -p "$HOME/.local/share/godot/export_templates/${version}.stable"
+          mv templates/* "$HOME/.local/share/godot/export_templates/${version}.stable/"
+          echo "$dir/bin" >>"$GITHUB_PATH"
+      - name: Export of {{component}}
+        working-directory: {{path}}
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
+          TARGETS: "{{systems}}"
+        # Each [preset.N] section of export_presets.cfg gives `name` and
+        # `platform`. The archives are written through a relative path.
+        run: |
+          godot --headless --path . --import
+          mkdir -p dist
+          exported=0
+          while IFS='|' read -r name platform; do
+            case "$platform" in
+              Linux | Linux/X11) system=linux file="{{component}}.x86_64" ;;
+              "Windows Desktop") system=windows file="{{component}}.exe" ;;
+              macOS | "Mac OSX") system=macos file="{{component}}.zip" ;;
+              *) continue ;;
+            esac
+            [[ ",$TARGETS," == *",$system,"* ]] || continue
+            mkdir -p "dist/$system"
+            output="$(godot --headless --path . --export-release "$name" "dist/$system/$file" 2>&1)" || {
+              printf '%s\n' "$output"
+              echo "::error::release.yml: export of the preset $name failed"
+              exit 1
+            }
+            printf '%s\n' "$output"
+            if grep -E 'SCRIPT ERROR|Parse Error' <<<"$output"; then
+              echo "::error::release.yml: script error in the export of the preset $name"
+              exit 1
+            fi
+            tar -czf "{{component}}-$TAG-$system.tar.gz" -C "dist/$system" .
+            exported=$((exported + 1))
+          done < <(awk -F= '
+            /^\[preset\.[0-9]+\]/ { if (n != "") print n "|" p; n = ""; p = ""; inside = 1; next }
+            /^\[/ { if (n != "") print n "|" p; n = ""; p = ""; inside = 0; next }
+            inside && $1 == "name" { n = substr($0, 6); gsub(/^"|"\r?$/, "", n) }
+            inside && $1 == "platform" { p = substr($0, 10); gsub(/^"|"\r?$/, "", p) }
+            END { if (n != "") print n "|" p }
+          ' export_presets.cfg)
+          if [[ $exported -eq 0 ]]; then
+            echo "::error::release.yml: no preset of export_presets.cfg exports to $TARGETS"
+            exit 1
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: export-{{component}}
+          path: {{path}}/{{component}}-*.tar.gz
+          if-no-files-found: error

@@ -452,7 +452,7 @@ for entree in "${composants[@]}"; do
   appels+="${appels:+$'\n'}  verify_$c_id"
   if [[ -z ${setup_vus[$c_pile]:-} ]]; then
     setup_vus[$c_pile]=1
-    ci_setup+="${ci_setup:+$'\n'}$(rendre_fragment "$(fragment ci-setup.yml "$c_pile")" "stack=$c_pile")"
+    ci_setup+="${ci_setup:+$'\n'}$(rendre_fragment "$(fragment ci-setup.yml "$c_pile")" "stack=$c_pile" "path=$c_chemin")"
   fi
   # Coverage: stack tools in CI (once per stack), clearing and summary per component.
   if [[ -z ${couverture_vus[$c_pile]:-} ]]; then
@@ -552,11 +552,27 @@ for entree in "${composants[@]}"; do
       ;;
   esac
 done
-case "${valeurs[type]:-}" in
-  desktop | game | mobile | data-ml)
-    ajouter_job_release deliverable "$racine/templates/core/fragments/release-deliverable.yml" "type=${valeurs[type]}"
-    ;;
-esac
+# A game with a Godot component exports it (decision 226): the first Godot
+# component gives the deliverable job.
+godot_livrable=()
+if [[ ${valeurs[type]:-} == game ]]; then
+  for entree in "${composants[@]}"; do
+    IFS='|' read -r c_nom c_chemin c_pile _ <<<"$entree"
+    if [[ $c_pile == godot ]]; then
+      godot_livrable=("component=$c_nom" "path=$c_chemin" "systems=$systemes")
+      break
+    fi
+  done
+fi
+if [[ ${#godot_livrable[@]} -gt 0 ]]; then
+  ajouter_job_release deliverable "$racine/templates/godot/fragments/release-deliverable.yml" "${godot_livrable[@]}"
+else
+  case "${valeurs[type]:-}" in
+    desktop | game | mobile | data-ml)
+      ajouter_job_release deliverable "$racine/templates/core/fragments/release-deliverable.yml" "type=${valeurs[type]}"
+      ;;
+  esac
+fi
 # dependabot.yml: one entry per component whose stack has a template; the other
 # stacks leave a comment. The path `.` is written `/`, another one `/<path>`.
 dependabot_ecosystemes=""
@@ -604,7 +620,8 @@ valeurs[launches]="$lancements"
 # (cargo-mutants, Stryker, mutmut), `no` otherwise or without a component. The
 # values file wins: running upgrade again keeps the project's choice.
 if [[ -z ${valeurs[mutation]:-} ]]; then
-  if [[ ${#composants[@]} -gt 0 && ${#a_ecrire[@]} -eq 0 ]]; then
+  # Godot has no mutation tool (decision 225).
+  if [[ ${#composants[@]} -gt 0 && ${#a_ecrire[@]} -eq 0 && " ${resume[*]} " != *"(godot) "* ]]; then
     valeurs[mutation]=yes
   else
     valeurs[mutation]=no

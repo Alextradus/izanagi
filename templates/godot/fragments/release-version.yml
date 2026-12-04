@@ -1,0 +1,12 @@
+      # The version is the `config/version="X.Y.Z"` line of project.godot.
+      - name: Version of {{component}}
+        id: version
+        working-directory: {{path}}
+        shell: bash
+        run: |
+          version="$(sed -n 's/^config\/version="\(.*\)"\r\{0,1\}$/\1/p' project.godot | head -1)"
+          if [[ -z $version ]]; then
+            echo "::error::release.yml: no config/version line in project.godot"
+            exit 1
+          fi
+          echo "version=$version" >>"$GITHUB_OUTPUT"
