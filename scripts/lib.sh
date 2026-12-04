@@ -310,3 +310,118 @@ layers_table() {
     printf '%s' "No layer without a component."
   fi
 }
+
+# ---- Publication on GitHub, shared by audit.sh and cve.sh (decisions 198, 209) ----
+# The caller sets `pub_nom` to its script name: the prefix of the messages. A failure
+# exits the script with code 1.
+
+# pub_gh <label> <gh argument>…: runs gh, prints its output. Exits with 1 and
+# `<script>: gh failed: <label>` if gh fails; gh's own message stays on the error output.
+pub_gh() {
+  local etiquette=$1 sortie
+  shift
+  if ! sortie="$(gh "$@")"; then
+    echo "$pub_nom: gh failed: $etiquette" >&2
+    exit 1
+  fi
+  [[ -z $sortie ]] || printf '%s\n' "$sortie"
+}
+
+# json_text <text>: prints the text ready to go between quotes in JSON, newlines kept.
+json_text() {
+  local t=$1 bo
+  bo=$(printf '%b' '\0134')
+  t="${t//"$bo"/"$bo$bo"}"
+  t="${t//\"/"$bo"\"}"
+  t="${t//$'\t'/"$bo"t}"
+  t="${t//$'\r'/}"
+  t="${t//$'\n'/"$bo"n}"
+  # JSON forbids the other control characters inside a string: they are dropped.
+  printf '%s' "$t" | tr -d '\000-\010\013\014\016-\037'
+}
+
+# repo_visibility: prints `public` or `private`. An INTERNAL repository counts as private.
+repo_visibility() {
+  local v
+  v="$(pub_gh "repo view" repo view --json visibility --jq .visibility)"
+  case "$v" in
+    PUBLIC) echo public ;;
+    PRIVATE | INTERNAL) echo private ;;
+    *)
+      echo "$pub_nom: unknown visibility: $v" >&2
+      exit 1
+      ;;
+  esac
+}
+
+# publish_advisory <summary> <description file> <severity> [<login>…]: creates a draft
+# security advisory of the repository and prints its GHSA id. The logins become its
+# collaborators. A refusal for lack of the admin role prints
+# `<script>: advisory refused: admin role needed`.
+publish_advisory() {
+  local resume=$1 fichier=$2 severite=$3 nom reponse ghsa login liste="" pub_corps pub_erreur
+  shift 3
+  nom="$(pub_gh "repo view" repo view --json name --jq .name)"
+  pub_corps="$(mktemp)"
+  pub_erreur="$(mktemp)"
+  printf '{"summary":"%s","description":"%s","severity":"%s","vulnerabilities":[{"package":{"ecosystem":"other","name":"%s"}}]}\n' \
+    "$(json_text "$resume")" "$(json_text "$(cat "$fichier")")" \
+    "$severite" "$(json_text "$nom")" >"$pub_corps"
+  if ! reponse="$(gh api --method POST 'repos/{owner}/{repo}/security-advisories' \
+    --input "$pub_corps" --jq .ghsa_id 2>"$pub_erreur")"; then
+    cat "$pub_erreur" >&2
+    if grep -qE 'HTTP (403|404)' "$pub_erreur"; then
+      echo "$pub_nom: advisory refused: admin role needed" >&2
+    else
+      echo "$pub_nom: gh failed: api security-advisories" >&2
+    fi
+    rm -f "$pub_corps" "$pub_erreur"
+    exit 1
+  fi
+  rm -f "$pub_erreur"
+  ghsa=$reponse
+  if [[ $# -gt 0 ]]; then
+    for login in "$@"; do liste+="${liste:+,}\"$login\""; done
+    printf '{"collaborating_users":[%s]}\n' "$liste" >"$pub_corps"
+    if ! gh api --method PATCH "repos/{owner}/{repo}/security-advisories/$ghsa" \
+      --input "$pub_corps" >/dev/null; then
+      rm -f "$pub_corps"
+      # The draft exists: its id must reach the caller, which tells the user.
+      echo "$pub_nom: gh failed: api security-advisories collaborators; draft $ghsa created without them" >&2
+      echo "$ghsa"
+      exit 1
+    fi
+  fi
+  rm -f "$pub_corps"
+  echo "$ghsa"
+}
+
+# ensure_label <name>: creates the label when the repository lacks it. `security` takes
+# the colour and description of templates/code/.github/workflows/security.yml.
+ensure_label() {
+  local noms couleur description
+  noms="$(pub_gh "label list" label list --search "$1" --json name --jq '.[].name')"
+  grep -qxF "$1" <<<"$noms" && return 0
+  case "$1" in
+    security) couleur=B60205 description="Failing security check" ;;
+    blocking) couleur=D93F0B description="Blocks a milestone closing or a release" ;;
+    *) couleur=EDEDED description="" ;;
+  esac
+  pub_gh "label create" label create "$1" --color "$couleur" --description "$description" >/dev/null
+}
+
+# publish_issue <title> <body file> <labels>: creates an issue with the labels (separated
+# by commas), each created first when missing, and prints its number. It does not check
+# the visibility of the repository: the caller does.
+publish_issue() {
+  local titre=$1 fichier=$2 etiquette url arguments=() etiquettes=()
+  local IFS_avant=$IFS
+  IFS=, read -r -a etiquettes <<<"$3"
+  IFS=$IFS_avant
+  for etiquette in "${etiquettes[@]}"; do
+    ensure_label "$etiquette"
+    arguments+=(--label "$etiquette")
+  done
+  url="$(pub_gh "issue create" issue create "${arguments[@]}" --title "$titre" --body-file "$fichier")"
+  echo "${url##*/}"
+}

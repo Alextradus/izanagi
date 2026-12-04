@@ -36,7 +36,7 @@ claude plugin validate .
 ```
 
 ```bash
-bash tests/install.sh && bash tests/check-contract.sh && bash tests/skills.sh && bash tests/state.sh && bash tests/hooks.sh && bash tests/risk.sh && bash tests/audit.sh && bash tests/tools.sh
+bash tests/install.sh && bash tests/check-contract.sh && bash tests/skills.sh && bash tests/state.sh && bash tests/hooks.sh && bash tests/risk.sh && bash tests/audit.sh && bash tests/cve.sh && bash tests/tools.sh
 ```
 
 - `tests/skills.sh` checks the plugin's structure: the skills, the seven subagents, the read-only agents' tools and the absence of a reference to a required external skill.
@@ -44,6 +44,7 @@ bash tests/install.sh && bash tests/check-contract.sh && bash tests/skills.sh &&
 - `tests/hooks.sh` tests the four hooks.
 - `tests/risk.sh` tests the computation of the risk level.
 - `tests/audit.sh` tests `scripts/audit.sh`: the run folders, `check`, `prior`, and the publication of a confirmed finding (with a fake `gh` on the `PATH`). On Windows, it takes about three minutes.
+- `tests/cve.sh` tests `scripts/cve.sh`: the sorting of the Dependabot alerts into blocking and watched, the thresholds, the KEV catalogue, `check` and `publish` (with a fake `gh` and a fake `curl` on the `PATH`).
 - `tests/install.sh` and `tests/check-contract.sh` test the setup of the templates and the verification contract.
 - `tests/tools.sh` tests the migrations, `status.sh`, `doctor.sh`, `refusals.sh`, `mutation.sh`, `history.sh`, `wait-ci.sh`, `slices.sh` (with a fake `gh` on the `PATH`), the 0.11.0 migration and the secret search of `check.sh`. On Windows, it takes more than ten minutes.
 

@@ -46,22 +46,14 @@
 set -euo pipefail
 
 plugin="$(cd "$(dirname "$0")/.." && pwd)"
+# shellcheck source=lib.sh
+. "$plugin/scripts/lib.sh"
+# The prefix of the messages of the publication helpers of lib.sh.
+pub_nom=audit.sh
 
 refuse() {
   echo "audit.sh: $*" >&2
   exit 2
-}
-
-# gh_run <label> <gh argument>…: runs gh, prints its output. Exits with 1 and a message
-# if gh fails; gh's own message stays on the error output.
-gh_run() {
-  local etiquette=$1 sortie
-  shift
-  if ! sortie="$(gh "$@")"; then
-    echo "audit.sh: gh failed: $etiquette" >&2
-    exit 1
-  fi
-  [[ -z $sortie ]] || printf '%s\n' "$sortie"
 }
 
 STATES="|planned|covered|candidate|deferred|out of scope|"
@@ -328,29 +320,7 @@ cmd_prior() {
 
 cmd_visibility() {
   [[ $# -eq 0 ]] || refuse "usage: audit.sh visibility"
-  local v
-  v="$(gh_run "repo view" repo view --json visibility --jq .visibility)"
-  case "$v" in
-    PUBLIC) echo public ;;
-    PRIVATE | INTERNAL) echo private ;;
-    *)
-      echo "audit.sh: unknown visibility: $v" >&2
-      exit 1
-      ;;
-  esac
-}
-
-# json_text <text>: prints the text ready to go between quotes in JSON, newlines kept.
-json_text() {
-  local t=$1 bo
-  bo=$(printf '%b' '\0134')
-  t="${t//"$bo"/"$bo$bo"}"
-  t="${t//\"/"$bo"\"}"
-  t="${t//$'\t'/"$bo"t}"
-  t="${t//$'\r'/}"
-  t="${t//$'\n'/"$bo"n}"
-  # JSON forbids the other control characters inside a string: they are dropped.
-  printf '%s' "$t" | tr -d '\000-\010\013\014\016-\037'
+  repo_visibility
 }
 
 # confirmed_record <run> <fingerprint>: sets REC (index), CLASSE and CHEMIN, refuses a
@@ -381,7 +351,7 @@ description() {
 
 cmd_advisory() {
   [[ $# -ge 2 ]] || refuse "usage: audit.sh advisory <run> <fingerprint> [<login>…]"
-  local run=${1%/} fp=$2 login severite nom reponse ghsa liste=""
+  local run=${1%/} fp=$2 login severite
   shift 2
   for login in "$@"; do
     [[ $login =~ ^[A-Za-z0-9-]+$ ]] || refuse "login refused: $login"
@@ -389,57 +359,23 @@ cmd_advisory() {
   confirmed_record "$run" "$fp"
   severite="$(field "$REC" Severity || true)"
   [[ -n $severite && $SEVERITIES == *" $severite "* ]] || refuse "$fp: unknown severity: $severite"
-  nom="$(gh_run "repo view" repo view --json name --jq .name)"
   corps="$(mktemp)"
-  erreur="$(mktemp)"
-  trap 'rm -f "$corps" "$erreur"' EXIT
-  printf '{"summary":"%s","description":"%s","severity":"%s","vulnerabilities":[{"package":{"ecosystem":"other","name":"%s"}}]}\n' \
-    "$(json_text "$CLASSE: $CHEMIN")" "$(json_text "$(description "$REC")")" \
-    "$severite" "$(json_text "$nom")" >"$corps"
-  if ! reponse="$(gh api --method POST 'repos/{owner}/{repo}/security-advisories' \
-    --input "$corps" --jq .ghsa_id 2>"$erreur")"; then
-    cat "$erreur" >&2
-    if grep -qE 'HTTP (403|404)' "$erreur"; then
-      echo "audit.sh: advisory refused: admin role needed" >&2
-    else
-      echo "audit.sh: gh failed: api security-advisories" >&2
-    fi
-    exit 1
-  fi
-  ghsa=$reponse
-  if [[ $# -gt 0 ]]; then
-    for login in "$@"; do liste+="${liste:+,}\"$login\""; done
-    printf '{"collaborating_users":[%s]}\n' "$liste" >"$corps"
-    if ! gh api --method PATCH "repos/{owner}/{repo}/security-advisories/$ghsa" \
-      --input "$corps" >/dev/null; then
-      # The draft exists: its id must reach the skill, which tells the user.
-      echo "audit.sh: gh failed: api security-advisories collaborators; draft $ghsa created without them" >&2
-      echo "$ghsa"
-      exit 1
-    fi
-  fi
-  echo "$ghsa"
+  trap 'rm -f "$corps"' EXIT
+  description "$REC" >"$corps"
+  publish_advisory "$CLASSE: $CHEMIN" "$corps" "$severite" "$@"
 }
 
 cmd_issue() {
   [[ $# -eq 2 ]] || refuse "usage: audit.sh issue <run> <fingerprint>"
-  local run=${1%/} fp=$2 etiquettes url
+  local run=${1%/} fp=$2 visibilite
   confirmed_record "$run" "$fp"
-  local visibilite
   # A gh failure stops the script here with code 1, before any write.
-  visibilite="$(cmd_visibility)"
+  visibilite="$(repo_visibility)"
   [[ $visibilite == private ]] || refuse "issue refused: the repository is public"
-  etiquettes="$(gh_run "label list" label list --search security --json name --jq '.[].name')"
-  if ! grep -qxF security <<<"$etiquettes"; then
-    gh_run "label create" label create security --color B60205 \
-      --description "Failing security check" >/dev/null
-  fi
   corps="$(mktemp)"
   trap 'rm -f "$corps"' EXIT
   description "$REC" >"$corps"
-  url="$(gh_run "issue create" issue create --label security \
-    --title "Security: $CLASSE in $CHEMIN" --body-file "$corps")"
-  echo "${url##*/}"
+  publish_issue "Security: $CLASSE in $CHEMIN" "$corps" security
 }
 
 commande="${1:-}"
