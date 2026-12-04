@@ -1060,7 +1060,7 @@ controle_release "$rl"
 for mot in '# TO WRITE: deliverable of game' 'echo "::error::release.yml: the deliverable of game is to write"' 'exit 1' 'contents: read'; do
   job_release "$rl" deliverable | grep -qF -- "$mot" || echoue "game: deliverable without \"$mot\""
 done
-# The GDD (decision 208): the `gdd` key, after `spec`, for a game only.
+# The GDD (decision 218): the `gdd` key, after `spec`, for a game only.
 [[ $(kv_get "$tmp/rl6/.izanagi/config.env" gdd) == docs/gdd.md ]] || echoue "game: gdd key missing or wrong"
 [[ $(grep -A1 '^spec=' "$tmp/rl6/.izanagi/config.env" | tail -1) == gdd=docs/gdd.md ]] || echoue "game: gdd key not after spec"
 mkdir "$tmp/gd1"
@@ -1070,7 +1070,7 @@ printf '%s\n' 'component=jeu|.|rust|' type=game gdd=design/gdd.md "${base[@]}" >
 sortie="$("$install" "$tmp/gd1" "$tmp/gd1v")"
 grep -qxF 'identical  .izanagi/config.env' <<<"$sortie" || echoue "game: rerun changes config.env"
 grep -q '^gdd=' "$tmp/rl5/.izanagi/config.env" && echoue "api: gdd key set up"
-# The engine (decision 213): a line after `Type` in harness.md, game only.
+# The engine (decision 223): a line after `Type` in harness.md, game only.
 [[ $(grep -A1 '^- \*\*Type\*\*' "$tmp/rl6/docs/agents/harness.md" | tail -1) == '- **Engine**: none.' ]] || echoue "game without engine: no Engine none line after Type"
 grep -qxF -- '- **Engine**: none.' "$tmp/gd1/docs/agents/harness.md" || echoue "game: Engine line missing"
 mkdir "$tmp/en1"

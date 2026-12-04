@@ -240,7 +240,7 @@ if [[ ! ${valeurs[browser]:-} =~ ^(yes|no)$ ]]; then
   echo "install.sh: browser \"${valeurs[browser]:-}\" refused: yes or no" >&2
   exit 2
 fi
-# The engine (decision 213): a game only, among the sheets of
+# The engine (decision 223): a game only, among the sheets of
 # references/engines/ and `none`. A game without the value gets `none`.
 if [[ ${valeurs[type]:-} == game ]]; then
   valeurs[engine]="${valeurs[engine]:-none}"
@@ -701,12 +701,12 @@ for entree in "${fichiers[@]}"; do
     texte="${texte%x}"
     printf '%s' "${texte//"$repere_deploiement"/"$ligne_deploiement"}" >"$rendu"
   fi
-  # The engine (decision 213): a game gets the `Engine` line, after `Type`.
+  # The engine (decision 223): a game gets the `Engine` line, after `Type`.
   if [[ $rel == docs/agents/harness.md && ${valeurs[type]:-} == game ]]; then
     awk -v l="- **Engine**: ${valeurs[engine]}." '{ print } /^- \*\*Type\*\*/ { print l }' "$rendu" >"$rendu.moteur"
     mv "$rendu.moteur" "$rendu"
   fi
-  # The GDD (decision 208): a game gets the `gdd` key, after `spec`. Other
+  # The GDD (decision 218): a game gets the `gdd` key, after `spec`. Other
   # types do not get it.
   if [[ $rel == .izanagi/config.env && ${valeurs[type]:-} == game ]]; then
     ligne_gdd="gdd=${valeurs[gdd]:-docs/gdd.md}"
