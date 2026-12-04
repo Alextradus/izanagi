@@ -1,6 +1,6 @@
 ---
 name: audit
-description: Run a read-only security audit of a project, or of the files changed since a reference, with a coverage registry, one hunter per unit and a verifier per candidate, then propose to publish each confirmed finding privately and to fix it. Start it when the user asks with /izanagi:audit, or from izanagi:milestone when the user accepts the audit it proposes.
+description: Run a read-only security audit of a project, or of the files changed since a reference, with a coverage registry, one hunter per unit and a verifier per candidate, then propose to publish each confirmed finding privately and to fix it. Start it only when the user asks with /izanagi:audit.
 argument-hint: "[--since <ref> | <path>…]"
 ---
 
@@ -18,7 +18,7 @@ You audit the security of the current project by reading its source. You find fl
 
 ## 1. Setup
 
-1. **Scope.** No argument: the whole project. `--since <ref>`: the files of `git diff --name-only <ref>...HEAD`. Paths: those files and folders. Refuse a reference git does not know, and say so.
+1. **Scope.** No argument: the whole project. `--since <ref>`: the files of `git diff --name-only <ref>...HEAD`, the committed changes since the common ancestor, as `risk.sh` reads a diff. Paths: those files and folders. Refuse a reference git does not know, and say so.
 2. **Audit folder.** `.izanagi/audit/` when `.izanagi/config.env` exists, otherwise `.git/izanagi-audit/` (the path `git rev-parse --git-dir` gives, followed by `izanagi-audit/`), so that nothing lands in the project's files.
 3. **Type and domains.** In an Izanagi project, the type is the one of `docs/agents/harness.md` and the domains are its `**Security domains**` line, `supply-chain` without the line. Otherwise, ask the user the type among the sheets of `${CLAUDE_PLUGIN_ROOT}/references/types/`, then the domains among the seven files of `${CLAUDE_PLUGIN_ROOT}/references/security/domains/`, with the "When it applies" section of each as the reason to propose it.
 4. Run `audit.sh new <audit folder>` and keep the path it prints: it is the run. Write in it a `report.md` holding the scope and the line `Partial: yes`, and an empty `findings.md` with its title. The line stays `yes` until section 9, so that a cut run says it.
@@ -35,7 +35,7 @@ From their reports, write `architecture.md`: the components, the entry points, t
 
 ## 3. Registry
 
-Write `ledger.md`, one Markdown table with the header `| Id | Surface | Boundary | Class | State | Note |`. A unit is a surface (paths) crossed with a boundary and a class. The classes are the lines of the "Security" section of the type sheet and of each domain file, each with its slug.
+Write `ledger.md`, one Markdown table with the header `| Id | Surface | Boundary | Class | State | Note |`. A unit is a surface (paths) crossed with a boundary and a class. The classes are the lines of the "Security" section of the type sheet and of the "Classes" section of each domain file, each with its slug.
 
 - One row per unit worth hunting, state `planned`, ids `U1`, `U2`, and so on.
 - A class that cannot apply to the project gets no row. Name it in the report's "not covered" part with its reason.
@@ -45,7 +45,7 @@ Run `audit.sh check <run>` and fix what it reports. Only you write the registry.
 
 ## 4. Count
 
-Before any hunter starts, announce the count in one line: `<h> hunters, 1 critic, <v> verifiers in reserve`. `<h>` is the number of `planned` units; `<v>` is the number of candidates you expect, at least three. Then wait for the user, who can:
+Before any hunter starts, announce the count in one line: `<h> hunters, 1 critic, <v> verifiers in reserve`. `<h>` is the number of `planned` units; `<v>` is your estimate of the candidates to come, three when you expect fewer. If section 8 needs more verifiers than announced, announce the new count before starting them. Then wait for the user, who can:
 
 - approve;
 - cut units by priority: each cut unit becomes `deferred`, with the reason in its note;
@@ -56,7 +56,7 @@ Before any hunter starts, announce the count in one line: `<h> hunters, 1 critic
 Run `audit.sh prior <audit folder>`. Each line is `<fingerprint>\t<verdict>\t<run>`, for a record whose files have not changed since that run.
 
 - A `rejected` fingerprint goes to the hunters as excluded.
-- A `confirmed` fingerprint is not hunted again: it goes straight to section 8.
+- A `confirmed` fingerprint is not hunted again. It goes straight to section 8, where a verifier says whether it still holds, and this run writes its own record for it, with the current hashes.
 - Anything else, and every changed file, is current work.
 
 When the audit folder holds no run besides this one, the report says that no earlier run exists.
@@ -76,7 +76,7 @@ Update the ledger from each answer: a unit with candidates becomes `candidate`, 
 
 Start one `izanagi:security-hunter` in mode `critic`, once per run. Pass it the absolute paths of `evidence.md`, `architecture.md`, `ledger.md`, the type sheet and the domain files, and the `Outside the unit:` items of section 6.
 
-Add its rows to the ledger. If there are any, announce the count of a second wave as in section 4. With the user's agreement, run section 6 for these rows only. Otherwise they stay `deferred`, with the reason "second wave declined". There is no second critic.
+Add its rows to the ledger, numbered after the last id. If there are any, announce the count of a second wave as in section 4. With the user's agreement, run section 6 for these rows only. Otherwise they stay `deferred`, with the reason "second wave declined". There is no second critic.
 
 ## 8. Verification
 
