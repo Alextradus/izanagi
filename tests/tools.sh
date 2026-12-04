@@ -80,11 +80,17 @@ poser_actuel() {
   if [[ -f $1/docs/agents/harness.md ]] && ! grep -q '^- \*\*Security domains\*\*' "$1/docs/agents/harness.md"; then
     sed -i '/^- \*\*Deployment\*\*: /a - **Security domains**: supply-chain.' "$1/docs/agents/harness.md"
   fi
-  # 0.12 (decision 202): the 0.12.0 migration adds audit/ to .izanagi/.gitignore.
-  if [[ -f $1/.izanagi/.gitignore ]] && ! grep -qxF 'audit/' "$1/.izanagi/.gitignore"; then
-    if [[ -n $(tail -c 1 "$1/.izanagi/.gitignore") ]]; then printf '\n' >>"$1/.izanagi/.gitignore"; fi
-    printf 'audit/\n' >>"$1/.izanagi/.gitignore"
-  fi
+  # 0.12 (decisions 202, 214): the 0.12.0 migration adds audit/ and cache/ to
+  # .izanagi/.gitignore, and the CVE thresholds to config.env.
+  local motif
+  for motif in audit/ cache/; do
+    if [[ -f $1/.izanagi/.gitignore ]] && ! grep -qxF "$motif" "$1/.izanagi/.gitignore"; then
+      if [[ -n $(tail -c 1 "$1/.izanagi/.gitignore") ]]; then printf '\n' >>"$1/.izanagi/.gitignore"; fi
+      printf '%s\n' "$motif" >>"$1/.izanagi/.gitignore"
+    fi
+  done
+  grep -q '^cve_score=' "$1/.izanagi/config.env" || printf 'cve_score=8.0\n' >>"$1/.izanagi/config.env"
+  grep -q '^cve_epss=' "$1/.izanagi/config.env" || printf 'cve_epss=0.10\n' >>"$1/.izanagi/config.env"
   "$install" "$1" "$2" || code=$?
   rm -f "$1/.izanagi/refusals.log"
   cp -a "$garde/." "$1/.izanagi/"
@@ -995,13 +1001,20 @@ printf 'pile=rust\nproject=Essai\nspec=s.md\ntest_location=ici\n' >"$tmp/p11v"
 mkdir -p "$tmp/p11"
 "$install" "$tmp/p11" "$tmp/p11v" >/dev/null
 sed -i 's/^izanagi_version=.*/izanagi_version=0.11.0/' "$tmp/p11/.izanagi/config.env"
-sed -i '/^audit\/$/d' "$tmp/p11/.izanagi/.gitignore"
+sed -i -e '/^audit\/$/d' -e '/^cache\/$/d' "$tmp/p11/.izanagi/.gitignore"
+sed -i '/^cve_/d' "$tmp/p11/.izanagi/config.env"
 sed -i '/^- \*\*Security domains\*\*:/d' "$tmp/p11/docs/agents/harness.md"
 depot "$tmp/p11"
 sortie="$(bash "$migration12" "$tmp/p11")"
 [[ $sortie == $'wrote      .izanagi/.gitignore\nwrote      .izanagi/config.env\nto merge   docs/agents/harness.md' ]] || echoue "migration 0.12.0: $sortie"
-grep -qxF 'audit/' "$tmp/p11/.izanagi/.gitignore" || echoue "migration 0.12.0: audit/ missing: $(cat "$tmp/p11/.izanagi/.gitignore")"
+[[ $(tail -2 "$tmp/p11/.izanagi/.gitignore") == $'audit/\ncache/' ]] || echoue "migration 0.12.0: audit/ or cache/ missing: $(cat "$tmp/p11/.izanagi/.gitignore")"
 [[ $(kv_get "$tmp/p11/.izanagi/config.env" izanagi_version) == 0.12.0 ]] || echoue "migration 0.12.0: izanagi_version"
+[[ $(tail -2 "$tmp/p11/.izanagi/config.env") == $'cve_score=8.0\ncve_epss=0.10' ]] || echoue "migration 0.12.0: CVE thresholds: $(tail -3 "$tmp/p11/.izanagi/config.env")"
+# A threshold the user changed stays.
+sed -i 's/^cve_score=.*/cve_score=7.0/' "$tmp/p11/.izanagi/config.env"
+bash "$migration12" "$tmp/p11" >/dev/null
+[[ $(kv_get "$tmp/p11/.izanagi/config.env" cve_score) == 7.0 ]] || echoue "migration 0.12.0 rewrote cve_score"
+sed -i 's/^cve_score=.*/cve_score=8.0/' "$tmp/p11/.izanagi/config.env"
 git -C "$tmp/p11" add -A && git -C "$tmp/p11" commit -q -m migration
 # Run again: `to merge` stays as long as the line is missing, the rest is done.
 sortie="$(bash "$migration12" "$tmp/p11")"
@@ -1020,6 +1033,13 @@ sed -i '/^audit\/$/d' "$tmp/p11/.izanagi/.gitignore"
 sortie="$(bash "$racine/scripts/doctor.sh" "$tmp/p11" 2>&1 || true)"
 grep -qxF 'ok      security domains' <<<"$sortie" || echoue "doctor: known domains: $sortie"
 grep -qxF 'gap     audit ignored: .izanagi/.gitignore lacks audit/' <<<"$sortie" || echoue "doctor: audit/ missing: $sortie"
+# The CVE thresholds (decision 210).
+grep -qxF 'ok      cve thresholds' <<<"$sortie" || echoue "doctor: cve thresholds: $sortie"
+sed -i -e 's/^cve_score=.*/cve_score=12/' -e 's/^cve_epss=.*/cve_epss=0,1/' "$tmp/p11/.izanagi/config.env"
+sortie="$(bash "$racine/scripts/doctor.sh" "$tmp/p11" 2>&1 || true)"
+grep -qxF 'gap     cve thresholds: cve_score must be between 0 and 10 (12); cve_epss must be between 0 and 1 (0,1)' <<<"$sortie" ||
+  echoue "doctor: cve thresholds out of range: $sortie"
+sed -i -e 's/^cve_score=.*/cve_score=8.0/' -e 's/^cve_epss=.*/cve_epss=0.10/' "$tmp/p11/.izanagi/config.env"
 
 # A project that has the line and audit/: already migrated; an open flow does not stop it.
 printf 'audit/\n' >>"$tmp/p11/.izanagi/.gitignore"
@@ -1282,6 +1302,19 @@ cp "$tmp/stg/config.solo" .izanagi/config.env
 mkdir "$tmp/hors" && git -C "$tmp/hors" init -q -b main
 if (cd "$tmp/hors" && bash "$status" >/dev/null 2>&1); then echoue "status outside an Izanagi project accepted"; fi
 
+# --- status.sh --cve: the count of the CVE alerts, code 0 even unreadable (decision 211) ---
+cat >"$tmp/faux-cve.sh" <<'FAUX'
+case "${FAUX_CVE:-ok}" in
+  ok) printf 'blocking\t1\tCVE-1\t9.1\t0.5\ta\tm\tmaturity\nblocking\t4\tCVE-4\t8.1\t0.2\tb\tm\tepss\nwatched\t2\tCVE-2\t8.4\t0\tc\tm\tremote\n' ;;
+  vide) ;;
+  *) echo 'cve.sh: alerts unreadable: Dependabot alerts are disabled for this repository' >&2; exit 3 ;;
+esac
+FAUX
+[[ $(IZANAGI_CVE="$tmp/faux-cve.sh" bash "$status" --cve) == 'CVE alerts: 2 blocking, 1 watched' ]] || echoue "status --cve: $(IZANAGI_CVE="$tmp/faux-cve.sh" bash "$status" --cve)"
+[[ $(FAUX_CVE=vide IZANAGI_CVE="$tmp/faux-cve.sh" bash "$status" --cve) == 'CVE alerts: 0 blocking, 0 watched' ]] || echoue "status --cve without alerts"
+sortie="$(FAUX_CVE=off IZANAGI_CVE="$tmp/faux-cve.sh" bash "$status" --cve)" || echoue "status --cve unreadable: code $?"
+[[ $sortie == 'CVE alerts: unreadable (Dependabot alerts are disabled for this repository)' ]] || echoue "status --cve unreadable: $sortie"
+
 # ============ doctor.sh ============
 doctor="$racine/scripts/doctor.sh"
 [[ -f $doctor ]] || echoue "scripts/doctor.sh missing"
@@ -1383,12 +1416,27 @@ case "$*" in
   'api user --jq .login') echo alice ;;
   'repo view --json nameWithOwner --jq .nameWithOwner') echo acme/essai ;;
   'api repos/acme/essai --jq .permissions.push') echo "${FAUX_PUSH:-true}" ;;
+  'api repos/{owner}/{repo}/dependabot/alerts?per_page=1')
+    case "${FAUX_DEP:-on}" in
+      on) echo '[]' ;;
+      off) echo 'gh: Dependabot alerts are disabled for this repository. (HTTP 403)' >&2; exit 1 ;;
+      *) echo 'gh: Must have admin rights to Repository. (HTTP 403)' >&2; exit 1 ;;
+    esac
+    ;;
   *) echo "fake gh: $*" >&2; exit 1 ;;
 esac
 FAUX
 chmod +x "$tmp/fgd/gh"
 path_dr="$PATH"
 export PATH="$tmp/fgd:$PATH"
+# Dependabot alerts (decision 210).
+diagnostic
+grep -qxF 'ok      dependabot alerts' <<<"$sortie" || echoue "doctor: dependabot alerts on: $sortie"
+export FAUX_DEP=off
+ecart 'dependabot alerts' 'disabled, enable them in the repository settings or run gh api -X PUT repos/\{owner\}/\{repo\}/vulnerability-alerts'
+export FAUX_DEP=other
+ecart 'dependabot alerts' 'cannot read them: gh: Must have admin rights to Repository. \(HTTP 403\)'
+unset FAUX_DEP
 diagnostic
 grep -q 'gh write access' <<<"$sortie" && echoue "doctor: gh write access checked in solo: $sortie"
 sed -i 's/^team=.*/team=group/' "$config"

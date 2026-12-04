@@ -33,6 +33,8 @@ Run `state.sh get`:
 - **It carries another flow.** Say which and stop: a change does not start on a milestone's or a fix's branch.
 - **No state.** Check that the working tree is clean (`git status --porcelain`) and that the repository has a remote, then go back to the up-to-date main branch.
 
+Then run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/cve.sh" list` and handle its answer per "At the start of a flow" in `${CLAUDE_PLUGIN_ROOT}/references/cve-alerts.md`.
+
 End: you know whether you resume a change or start one, and you announce it in one line.
 
 ## 2. Issue and branch

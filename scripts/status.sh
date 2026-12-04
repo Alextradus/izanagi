@@ -15,10 +15,32 @@
 # `-t<N>`) gets none of these lines, even when its state was restored from the milestone's
 # and has no `slice` field.
 # Without a flow branch, prints `no open flow`.
+#
+#   status.sh --cve
+#
+# Prints only the count of the CVE alerts (decision 211): `CVE alerts: <n> blocking, <m>
+# watched`, or `CVE alerts: unreadable (<reason>)`, with code 0 in both cases. It reads
+# GitHub through cve.sh; IZANAGI_CVE, when set, names the script to run instead, for the
+# tests. The listing of the flows stays without it, so that solo calls no `gh`.
 set -euo pipefail
 
 # shellcheck source=lib.sh
 . "$(dirname "$0")/lib.sh"
+
+if [[ ${1:-} == --cve ]]; then
+  err_cve="$(mktemp)"
+  trap 'rm -f "$err_cve"' EXIT
+  if liste="$(bash "${IZANAGI_CVE:-$(dirname "$0")/cve.sh}" list 2>"$err_cve")"; then
+    bloquantes="$(grep -c "^blocking" <<<"$liste" || true)"
+    surveillees="$(grep -c "^watched" <<<"$liste" || true)"
+    echo "CVE alerts: $bloquantes blocking, $surveillees watched"
+  else
+    raison="$(sed -n "s/^cve.sh: alerts unreadable: //p" "$err_cve" | tail -1)"
+    [[ -n $raison ]] || raison="$(tail -1 "$err_cve")"
+    echo "CVE alerts: unreadable (${raison:-cve.sh failed})"
+  fi
+  exit 0
+fi
 
 racine="$(izanagi_root)" || {
   echo "status.sh: not an Izanagi project" >&2
