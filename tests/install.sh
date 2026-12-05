@@ -1283,6 +1283,122 @@ db="$tmp/db3/.github/dependabot.yml"
 grep -qxF '  # srv (go): no Dependabot template, to add by hand.' "$db" || echoue "dependabot: comment of the stack without a template"
 grep -qxF '  - package-ecosystem: github-actions' "$db" || echoue "dependabot: github-actions missing (go)"
 
+# --- Git LFS and the tools of a game (decisions 229, 233) ---
+# A game gets the LFS lines of its engine in .gitattributes and a `## Tools`
+# section; another type gets neither. In a git repository with git-lfs, the
+# setup writes the LFS filters in the repository's config and no hook: the
+# game's pre-push hook calls `git lfs pre-push` itself.
+for p in $(tr -d '\r' <"$racine/templates/game/lfs/bevy.txt"); do
+  grep -qxF -- "$p filter=lfs diff=lfs merge=lfs -text" "$tmp/en1/.gitattributes" || echoue "game: $p missing from .gitattributes"
+done
+grep -qxF '## Tools' "$tmp/en1/docs/agents/harness.md" || echoue "game: no ## Tools section in harness.md"
+grep -qxF 'No tool yet.' "$tmp/en1/docs/agents/harness.md" || echoue "game: the ## Tools section is not empty"
+grep -qF 'filter=lfs' "$tmp/rl5/.gitattributes" && echoue "api: LFS lines in .gitattributes"
+grep -qxF '*.sh text eol=lf' "$tmp/en1/.gitattributes" || echoue "game: the template lines of .gitattributes are missing"
+grep -qF '## Tools' "$tmp/rl5/docs/agents/harness.md" && echoue "api: ## Tools section set up"
+grep -qF 'git lfs' "$tmp/en1/.githooks/pre-push" || echoue "game: the pre-push hook does not call git lfs"
+grep -qF 'lfs' "$tmp/rl5/.githooks/pre-push" && echoue "api: the pre-push hook names lfs"
+sortie="$("$install" "$tmp/en1" "$tmp/en1v")"
+grep -qxF 'identical  .githooks/pre-push' <<<"$sortie" || echoue "game: rerun changes the pre-push hook: $sortie"
+grep -qxF 'lfs: up to date' <<<"$sortie" || echoue "game: rerun adds LFS lines: $sortie"
+grep -qxF 'identical  .gitattributes' <<<"$sortie" || echoue "game: rerun finds .gitattributes different: $sortie"
+# A tool line added later: its LFS lines, and a rerun still finds the file identical.
+printf '%s\n' '- tool: blender | 4.2 | assets/src/*.blend -> assets/' >>"$tmp/en1/docs/agents/harness.md"
+bash "$racine/scripts/game.sh" lfs "$tmp/en1" >/dev/null
+sortie="$("$install" "$tmp/en1" "$tmp/en1v")"
+grep -qxF 'identical  .gitattributes' <<<"$sortie" || echoue "game with a tool: rerun finds .gitattributes different: $sortie"
+sed -i '/^- tool: /d' "$tmp/en1/docs/agents/harness.md"
+# The CI of a game (decision 234): the LFS files from a cache keyed on
+# `git lfs ls-files --long`, in the check and coverage jobs; the Godot export
+# checks out the LFS files. Another type has none of it.
+ci_en="$tmp/en1/.github/workflows/ci.yml"
+[[ $(grep -c 'git lfs ls-files --long | sort' "$ci_en") -eq 2 ]] || echoue "game: ci.yml does not compute the LFS key in check and coverage"
+for mot in 'path: .git/lfs' 'key: lfs-${{ runner.os }}-${{ steps.lfs.outputs.key }}' 'lfs pull' 'actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9'; do
+  grep -qF -- "$mot" "$ci_en" || echoue "game: ci.yml does not hold \"$mot\""
+done
+grep -qF 'lfs' "$tmp/rl5/.github/workflows/ci.yml" && echoue "api: ci.yml names lfs"
+awk '/^  deliverable:/ { d = 1 } d && /lfs: true/ { t = 1 } END { exit !t }' "$tmp/gt/.github/workflows/release.yml" ||
+  echoue "godot: the export does not check out the LFS files"
+if git lfs version >/dev/null 2>&1; then
+  git -C "$tmp/gt" config --local filter.lfs.clean >/dev/null || echoue "game in a git repository: git lfs not installed in the repository"
+  [[ ! -e $tmp/gt/.git/hooks/pre-push ]] || echoue "game: git lfs installed its own pre-push hook"
+fi
+
+# --- Asset export and check (decision 231) ---
+# A fake `aseprite` writes the `--save-as` file and logs its calls in
+# `journal-aseprite`. `check` compares hashes, not dates.
+[[ -f $tmp/gt/scripts/assets.sh ]] || echoue "game: scripts/assets.sh not set up"
+[[ ! -e $tmp/rl5/scripts/assets.sh ]] || echoue "api: scripts/assets.sh set up"
+grep -qF 'verify_assets' "$tmp/rl5/scripts/check.sh" && echoue "api: check.sh has an assets step"
+cat >"$tmp/gt/bin/aseprite" <<EOF
+#!/usr/bin/env bash
+echo "\$*" >>"$tmp/gt/journal-aseprite"
+[[ \$1 == --batch && \$3 == --save-as ]] || exit 3
+mkdir -p "\$(dirname "\$4")"
+echo "png of \$(cat "\$2")" >"\$4"
+EOF
+chmod +x "$tmp/gt/bin/aseprite"
+printf '%s\n' '- tool: aseprite | 1.3 | assets/src/sprites/*.aseprite -> assets/sprites/' >>"$tmp/gt/docs/agents/harness.md"
+mkdir -p "$tmp/gt/assets/src/sprites"
+echo heros >"$tmp/gt/assets/src/sprites/heros.aseprite"
+# assets <command>: runs scripts/assets.sh <command> in gt; `code_as`, `sortie_as`.
+assets() {
+  set +e
+  sortie_as="$(cd "$tmp/gt" && PATH="$tmp/gt/bin:$PATH" bash scripts/assets.sh "$@" 2>&1)"
+  code_as=$?
+  set -e
+}
+assets check
+[[ $code_as -eq 1 ]] || echoue "assets: a source never exported passes: $sortie_as"
+grep -qxF 'assets.sh: assets/src/sprites/heros.aseprite never exported' <<<"$sortie_as" || echoue "assets: never exported message: $sortie_as"
+assets export
+[[ $code_as -eq 0 ]] || echoue "assets: export: code $code_as: $sortie_as"
+grep -qxF -- "--batch assets/src/sprites/heros.aseprite --save-as assets/sprites/heros.png" "$tmp/gt/journal-aseprite" || echoue "assets: aseprite call: $(cat "$tmp/gt/journal-aseprite")"
+[[ $(cat "$tmp/gt/assets/sprites/heros.png") == 'png of heros' ]] || echoue "assets: export not written"
+grep -qE '^[0-9a-f]{64}  assets/src/sprites/heros\.aseprite$' "$tmp/gt/assets/.exports" || echoue "assets: .exports: $(cat "$tmp/gt/assets/.exports")"
+assets check
+[[ $code_as -eq 0 && $sortie_as == 'assets.sh: exports up to date' ]] || echoue "assets: check after export: $code_as: $sortie_as"
+# A fresh clone: new dates, same content.
+touch -d '2001-01-01' "$tmp/gt/assets/sprites/heros.png"
+touch "$tmp/gt/assets/src/sprites/heros.aseprite"
+assets check
+[[ $code_as -eq 0 ]] || echoue "assets: a touched source fails: $sortie_as"
+# check.sh: the assets step before the first component, without aseprite.
+rm -f "$tmp/gt/journal-aseprite"
+lancer_gt
+[[ $code_gt -eq 0 ]] || echoue "assets: check.sh fails with up-to-date exports: $sortie_gt"
+grep -qxF -- '-- assets' <<<"$sortie_gt" || echoue "assets: no -- assets step in check.sh: $sortie_gt"
+[[ $(grep -nxF -- '-- assets' <<<"$sortie_gt" | head -1 | cut -d: -f1) -lt $(grep -nF -- '-- jeu' <<<"$sortie_gt" | head -1 | cut -d: -f1) ]] ||
+  echoue "assets: the assets step comes after the component: $sortie_gt"
+[[ ! -e $tmp/gt/journal-aseprite ]] || echoue "assets: check.sh called aseprite"
+# A changed source, a new source, a missing export: check and check.sh fail.
+echo heros2 >"$tmp/gt/assets/src/sprites/heros.aseprite"
+echo ennemi >"$tmp/gt/assets/src/sprites/ennemi.aseprite"
+assets check
+[[ $code_as -eq 1 ]] || echoue "assets: a changed source passes: $sortie_as"
+grep -qxF 'assets.sh: assets/src/sprites/heros.aseprite changed since its export' <<<"$sortie_as" || echoue "assets: changed message: $sortie_as"
+grep -qxF 'assets.sh: assets/src/sprites/ennemi.aseprite never exported' <<<"$sortie_as" || echoue "assets: new source message: $sortie_as"
+lancer_gt
+[[ $code_gt -ne 0 ]] || echoue "assets: check.sh passes with a changed source"
+assets export
+assets check
+[[ $code_as -eq 0 ]] || echoue "assets: check after the second export: $sortie_as"
+rm "$tmp/gt/assets/sprites/ennemi.png"
+assets check
+[[ $code_as -eq 1 ]] || echoue "assets: a missing export passes: $sortie_as"
+grep -qxF 'assets.sh: assets/sprites/ennemi.png missing, run scripts/assets.sh export' <<<"$sortie_as" || echoue "assets: missing export message: $sortie_as"
+# A failed export: code 1, the source stays out of .exports.
+assets export
+echo casse >"$tmp/gt/assets/src/sprites/ennemi.aseprite"
+printf '#!/bin/sh\nexit 4\n' >"$tmp/gt/bin/aseprite"
+assets export
+[[ $code_as -eq 1 ]] || echoue "assets: a failed export passes: $sortie_as"
+grep -qF 'assets.sh: aseprite failed on assets/src/sprites/ennemi.aseprite' <<<"$sortie_as" || echoue "assets: failed export message: $sortie_as"
+assets check
+[[ $code_as -eq 1 ]] || echoue "assets: check passes after a failed export: $sortie_as"
+rm -rf "$tmp/gt/assets" "$tmp/gt/bin/aseprite"
+sed -i '/^- tool: /d' "$tmp/gt/docs/agents/harness.md"
+
 # The upgrade of a project set up before 0.4 is tested in tests/tools.sh,
 # with the migration.
 

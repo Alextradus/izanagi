@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Before each `git push`: the CI's checks on the current machine, then the
+# upload of the Git LFS files.
+# The CI runs everything again on Linux and Windows; `git push --no-verify` skips it.
+# Enable it once per clone: git config core.hooksPath .githooks
+# Git LFS uploads its files from its own pre-push hook. This repository keeps
+# its hooks in .githooks, so Git LFS is set up without hooks
+# (`git lfs install --local --skip-repo`) and this hook calls `git lfs pre-push`:
+# without it, the push sends the pointers and not the files.
+set -euo pipefail
+references="$(cat)"
+"$(git rev-parse --show-toplevel)/scripts/check.sh" --host
+printf '%s\n' "$references" | git lfs pre-push "$@"

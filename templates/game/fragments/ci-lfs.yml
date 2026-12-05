@@ -1,0 +1,22 @@
+      # Git LFS (decision 234): the LFS files come from a cache keyed on the
+      # list of LFS objects (`git lfs ls-files --long`), so only a changed file
+      # uses LFS bandwidth again. The checkout keeps no credentials: the pull
+      # passes the job's token in its own command, as actions/checkout does.
+      - name: Git LFS list
+        id: lfs
+        shell: bash
+        run: |
+          if command -v sha256sum >/dev/null; then sum=(sha256sum); else sum=(shasum -a 256); fi
+          echo "key=$(git lfs ls-files --long | sort | "${sum[@]}" | cut -c1-64)" >>"$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .git/lfs
+          key: lfs-${{ runner.os }}-${{ steps.lfs.outputs.key }}
+          restore-keys: lfs-${{ runner.os }}-
+      - name: Git LFS files
+        shell: bash
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          auth="$(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" lfs pull

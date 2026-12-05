@@ -1,0 +1,5 @@
+*.wav
+*.ogg
+*.mp3
+*.flac
+*.aup3

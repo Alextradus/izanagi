@@ -66,9 +66,73 @@ for pile in $piles; do
       outil node
       outil npm
       ;;
-    python) outil uv ;;
+    python | godot) outil uv ;;
   esac
 done
+
+# --- A game (decision 232): Git LFS, the `tool:` lines of harness.md, and the
+# Godot version of each godot component against its .godot-version.
+racine_plugin="$(cd "$(dirname "$0")/.." && pwd)"
+case "$(uname -s)" in
+  MINGW* | MSYS* | CYGWIN*) systeme_ici=windows ;;
+  Darwin*) systeme_ici=macos ;;
+  *) systeme_ici=linux ;;
+esac
+# version_conforme <found> <wanted>: <found> starts with <wanted>, then a dot or nothing.
+version_conforme() { [[ $1 == "$2" || $1 == "$2".* ]]; }
+# godot_conforme <label> <found> <wanted>: the check of one Godot binary.
+godot_conforme() {
+  if [[ -z $2 ]]; then
+    ecart "$1" "missing from the PATH"
+  elif [[ $2 == "$3".stable* ]]; then
+    ok "$1 $3"
+  else
+    ecart "$1" "$2 does not match .godot-version $3"
+  fi
+}
+if [[ -f $harness ]] && tr -d '\r' <"$harness" | grep -qxF -- '- **Type**: game.'; then
+  if git lfs version >/dev/null 2>&1; then ok "git lfs"; else ecart "git lfs" "missing, install it from https://git-lfs.com"; fi
+  while IFS='|' read -r nom version _; do
+    nom="$(echo "$nom" | tr -d ' ')"
+    version="$(echo "$version" | tr -d ' ')"
+    donnees="$racine_plugin/templates/game/tools/$nom.txt"
+    if [[ ! $nom =~ ^[a-z0-9-]+$ || ! -f $donnees ]]; then
+      ecart "tool $nom" "no sheet in references/tools/"
+      continue
+    fi
+    commande="$(sed -n 's/^command //p' "$donnees" | tr -d '\r')"
+    installation="$(sed -n "s/^$systeme_ici //p" "$donnees" | tr -d '\r')"
+    if [[ -z $commande ]]; then
+      ok "tool $nom (no single command, not checked)"
+    elif ! command -v "$commande" >/dev/null 2>&1; then
+      ecart "tool $nom" "missing from the PATH, install with $installation"
+    else
+      trouvee="$("$commande" --version 2>/dev/null | head -1 | grep -oE '[0-9]+(\.[0-9]+)+' | head -1)"
+      if version_conforme "$trouvee" "$version"; then
+        ok "tool $nom $trouvee"
+      else
+        ecart "tool $nom" "version ${trouvee:-unknown}, harness.md wants $version, install with $installation"
+      fi
+    fi
+  done < <(tr -d '\r' <"$harness" | sed -n 's/^- tool: *//p')
+  while IFS='|' read -r _ chemin pile _; do
+    chemin="$(echo "$chemin" | sed 's/^ *//; s/ *$//')"
+    [[ $(echo "$pile" | tr -d ' ') == godot ]] || continue
+    fichier="$cible/$chemin/.godot-version"
+    if [[ ! -f $fichier ]]; then
+      ecart "godot" "$chemin/.godot-version missing"
+      continue
+    fi
+    voulue="$(head -1 "$fichier" | tr -d '\r ')"
+    trouvee=""
+    command -v godot >/dev/null 2>&1 && trouvee="$(godot --version 2>/dev/null | head -1 | tr -d '\r')"
+    godot_conforme godot "$trouvee" "$voulue"
+    if [[ $systeme_ici == windows && ,$systemes, == *,linux,* ]]; then
+      trouvee="$(wsl.exe --exec bash -lc 'godot --version 2>/dev/null | head -1' 2>/dev/null | tr -d '\r')"
+      godot_conforme "godot (WSL)" "$trouvee" "$voulue"
+    fi
+  done < <(tr -d '\r' <"$harness" | sed -n 's/^- component: *//p')
+fi
 
 # Playwright browsers and mutation tools. `browser` and `mutation` are read in
 # config.env; a missing key means `no`, without a check or a gap.

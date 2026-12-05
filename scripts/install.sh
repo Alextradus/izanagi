@@ -596,6 +596,12 @@ valeurs[layers_table]="$(layers_table "$tableau_couches")"
 valeurs[layer_lines]="$lignes_couches"
 valeurs[components_table]="$tableau"
 valeurs[component_lines]="$lignes_composants"
+# The assets of a game (decision 231): scripts/assets.sh, and its check in
+# check.sh before the components.
+if [[ ${valeurs[type]:-} == game && ${#composants[@]} -gt 0 ]]; then
+  sections="$(cat "$racine/templates/game/fragments/check-assets.sh")${sections:+$'\n\n'}$sections"
+  appels="  verify_assets${appels:+$'\n'}$appels"
+fi
 valeurs[sections]="$sections"
 valeurs[calls]="$appels"
 valeurs[full_calls]="${appels_complets:-  :}"
@@ -603,6 +609,11 @@ valeurs[ci_setup]="$ci_setup"
 valeurs[ci_audit]="$ci_audit"
 valeurs[ci_analysis]="$(cat "$racine/templates/core/fragments/ci-analysis.yml")"
 valeurs[ci_gitleaks]="$(cat "$racine/templates/core/fragments/ci-gitleaks.yml")"
+# Git LFS (decision 234): a game fetches its LFS files, from a cache, before the
+# steps of the jobs that run check.sh.
+if [[ ${valeurs[type]:-} == game ]]; then
+  valeurs[ci_gitleaks]="$(cat "$racine/templates/game/fragments/ci-lfs.yml")"$'\n'"${valeurs[ci_gitleaks]}"
+fi
 valeurs[coverage_preparations]="${preparations_couverture:-  :}"
 valeurs[coverage_summaries]="${resumes_couverture:-  :}"
 valeurs[ci_coverage]="$ci_couverture"
@@ -660,6 +671,7 @@ for source in "${sources[@]}"; do
   done < <(find "$source" -type f -print0 | sort -z)
 done
 $manque && exit 1
+[[ ${valeurs[type]:-} == game && ${#composants[@]} -gt 0 ]] && fichiers+=("$racine/templates/game|scripts/assets.sh")
 
 # Deployment: `deployment` carries the command, written by the project. The
 # harness.md line keeps a marker, replaced after rendering: the command can contain
@@ -722,6 +734,27 @@ for entree in "${fichiers[@]}"; do
   if [[ $rel == docs/agents/harness.md && ${valeurs[type]:-} == game ]]; then
     awk -v l="- **Engine**: ${valeurs[engine]}." '{ print } /^- \*\*Type\*\*/ { print l }' "$rendu" >"$rendu.moteur"
     mv "$rendu.moteur" "$rendu"
+    # The tools (decisions 229, 230): the `## Tools` section, filled in by
+    # `milestone`.
+    printf '\n## Tools\n\nThe third-party tools of the game, one line each, written by `/izanagi:milestone`: `- tool: <name> | <version> | <sources> -> <exports>`. `scripts/assets.sh` exports the sources, `scripts/game.sh lfs` of the plugin adds the Git LFS lines of each tool, and `doctor` checks the version.\n\nNo tool yet.\n' >>"$rendu"
+  fi
+  # Git LFS (decision 233): the .gitattributes of a game also has the LFS lines
+  # of its engine and of the tools of the project's harness.md, written by
+  # game.sh on a copy, so that a rerun finds the file identical.
+  if [[ $rel == .gitattributes && ${valeurs[type]:-} == game ]]; then
+    copie="$rapport/lfs"
+    mkdir -p "$copie/docs/agents"
+    {
+      printf '%s\n' '- **Type**: game.' "- **Engine**: ${valeurs[engine]}."
+      [[ -f $cible/docs/agents/harness.md ]] && tr -d '\r' <"$cible/docs/agents/harness.md" | grep '^- tool: ' || true
+    } >"$copie/docs/agents/harness.md"
+    cp "$rendu" "$copie/.gitattributes"
+    bash "$racine/scripts/game.sh" lfs "$copie" >/dev/null
+    cp "$copie/.gitattributes" "$rendu"
+  fi
+  # Git LFS (decision 233): the pre-push hook of a game also uploads the LFS files.
+  if [[ $rel == .githooks/pre-push && ${valeurs[type]:-} == game ]]; then
+    cp "$racine/templates/game/fragments/pre-push" "$rendu"
   fi
   # The GDD (decision 218): a game gets the `gdd` key, after `spec`. Other
   # types do not get it.
@@ -748,6 +781,22 @@ done
 for e in "${a_ecrire[@]}"; do
   echo "to write   $e"
 done
+
+# Git LFS (decision 233): the LFS lines of the engine and of the tools in
+# .gitattributes, then the LFS filters in the repository's config. No LFS hook:
+# the game's .githooks/pre-push calls `git lfs pre-push`.
+if [[ ${valeurs[type]:-} == game ]]; then
+  bash "$racine/scripts/game.sh" lfs "$cible" | sed 's/^/lfs: /'
+  if ! git -C "$cible" rev-parse --git-dir >/dev/null 2>&1; then
+    echo "lfs: not a git repository: after git init, run git lfs install --local --skip-repo"
+  elif ! git lfs version >/dev/null 2>&1; then
+    echo "lfs: git lfs missing: install it, then run git lfs install --local --skip-repo"
+  elif git -C "$cible" lfs install --local --skip-repo >/dev/null; then
+    echo "lfs: filters set in the repository"
+  else
+    echo "lfs: git lfs install --local --skip-repo failed"
+  fi
+fi
 if [[ ${#resume[@]} -eq 0 ]]; then
   echo "components: none"
 else
