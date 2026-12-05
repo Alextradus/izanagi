@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests scripts/audit.sh: run folders, check, prior, visibility and publication.
+# Tests scripts/audit.sh: run folders, check, prior, rejected, earlier, visibility and publication.
 # The runs are written by the test in a trial git repository; a fake gh on the PATH
 # logs its calls and the JSON it receives.
 set -euo pipefail
@@ -191,6 +191,65 @@ grep -q '^missing-authorization:src/auth.rs' <<<"$sortie" && echoue "prior: dele
 lancer check "$dossier/2026-11-02-1"
 grep -qxF 'audit.sh: findings.md: missing-authorization:src/auth.rs:crate::auth::login: traced file not found: src/auth.rs' <<<"$sortie" || echoue "check: deleted file not named: $sortie"
 git reset -q --hard
+
+# --- rejected and earlier (#99) ---------------------------------------------------
+# `rejected` lists the rejected records with their Reason, for the hunters.
+lancer rejected "$dossier"
+[[ $code -eq 0 ]] || echoue "rejected: code $code ($erreur)"
+[[ $(grep -c . <<<"$sortie") -eq 1 ]] || echoue "rejected: expected one record: $sortie"
+[[ $(cut -f1,2,3 <<<"$sortie") == "$(printf 'sql-injection:src/db.js:find	2026-11-02-1	same')" ]] || echoue "rejected: fields: $sortie"
+[[ -n $(cut -f4 <<<"$sortie") && $(cut -f4 <<<"$sortie") != - ]] || echoue "rejected: Reason absent: $sortie"
+
+# With paths: a path of another file gives nothing, the file or its folder gives the record.
+lancer rejected "$dossier" src/auth.rs
+[[ $code -eq 0 && -z $sortie ]] || echoue "rejected: another path: \"$sortie\""
+lancer rejected "$dossier" docs src/
+grep -q '^sql-injection:src/db.js:find' <<<"$sortie" || echoue "rejected: folder path: $sortie"
+
+# A sibling of a rejected cause, under another symbol, is not an exact fingerprint: prior
+# does not exclude it, rejected still shows the Reason of the root cause on that path.
+lancer prior "$dossier"
+grep -q 'sql-injection:src/db.js:findAll' <<<"$sortie" && echoue "prior: a sibling symbol matched: $sortie"
+lancer rejected "$dossier" src/db.js
+grep -q 'find' <<<"$sortie" || echoue "rejected: root cause not shown for the sibling's path: $sortie"
+
+# A record whose files changed is listed too, marked changed.
+echo '// changed' >>src/db.js
+lancer rejected "$dossier" src/db.js
+[[ $(cut -f3 <<<"$sortie") == changed ]] || echoue "rejected: changed file not marked: $sortie"
+lancer earlier "$dossier" sql-injection:src/db.js:find
+[[ $(cut -f1,2,4 <<<"$sortie") == "$(printf '2026-11-02-1	rejected	changed')" ]] || echoue "earlier: changed file: $sortie"
+git checkout -q src/db.js
+
+# A record that a newer run turned into `confirmed` is no longer rejected.
+mkdir -p "$dossier/2026-11-03-1"
+sed 's/^\*\*Verdict:\*\* rejected/**Verdict:** confirmed/' "$dossier/2026-11-02-1/findings.md" >"$dossier/2026-11-03-1/findings.md"
+lancer rejected "$dossier"
+[[ -z $sortie ]] || echoue "rejected: newest run ignored: $sortie"
+rm -rf "$dossier/2026-11-03-1"
+
+# `earlier`: the newest record of one fingerprint, run, verdict, severity, files, note.
+lancer earlier "$dossier" missing-authorization:src/auth.rs:crate::auth::login
+[[ $code -eq 0 ]] || echoue "earlier: code $code ($erreur)"
+[[ $(cut -f1,2,3,4 <<<"$sortie") == "$(printf '2026-11-02-1	confirmed	high	same')" ]] || echoue "earlier: confirmed record: $sortie"
+[[ $(cut -f5 <<<"$sortie") != - && -n $(cut -f5 <<<"$sortie") ]] || echoue "earlier: Result absent: $sortie"
+lancer earlier "$dossier" sql-injection:src/db.js:find
+[[ $(cut -f1,2,3,4 <<<"$sortie") == "$(printf '2026-11-02-1	rejected	-	same')" ]] || echoue "earlier: rejected record: $sortie"
+lancer earlier "$dossier" sql-injection:src/db.js:unknown
+[[ $code -eq 0 && -z $sortie ]] || echoue "earlier: unknown fingerprint: code $code \"$sortie\""
+lancer earlier "$tmp/aucun" sql-injection:src/db.js:find
+[[ $code -eq 0 && -z $sortie ]] || echoue "earlier: no run: \"$sortie\""
+lancer earlier "$dossier"
+[[ $code -eq 2 ]] || echoue "earlier without fingerprint: code $code"
+lancer rejected
+[[ $code -eq 2 ]] || echoue "rejected without folder: code $code"
+
+# The newest record decides for `earlier` too.
+mkdir -p "$dossier/2026-11-02-10"
+sed 's/^\*\*Verdict:\*\* rejected/**Verdict:** to validate/' "$dossier/2026-11-02-1/findings.md" >"$dossier/2026-11-02-10/findings.md"
+lancer earlier "$dossier" sql-injection:src/db.js:find
+[[ $(cut -f1,2 <<<"$sortie") == "$(printf '2026-11-02-10	to validate')" ]] || echoue "earlier: newest run: $sortie"
+rm -rf "$dossier/2026-11-02-10"
 
 # --- publication, with a fake gh -------------------------------------------------
 # The fake gh logs each call in $FAUX/calls and each JSON input in $FAUX/inputs.
