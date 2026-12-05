@@ -2,6 +2,24 @@
 
 This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project follows [semantic versioning](https://semver.org/spec/v2.0.0.html). Each entry names the commands, scripts and keys as they were in that version.
 
+## [0.13.0] - 2026-12-05
+
+### Added
+
+- The `game` type gets a living game design document: `docs/gdd.md`, from `templates/game/gdd.md`, whose path the new `gdd` key of `.izanagi/config.env` holds. The first framing of a game writes it with you before the spec, each spec of a game has a `**GDD:**` line naming the sections it delivers or changes, `grilling` says when a decision goes against a pillar, the milestone review passes those sections to the Spec reviewer, and the closing checks the GDD against the merged game.
+- A type sheet may have a `## Framing questions` section, which `brainstorming` and `grilling` cover. The game sheet asks about feedback to the player, controls, camera, difficulty, save, accessibility, platforms and frame rate, and the size of the assets.
+- In a game, a slice that can only be seen by playing has a `**Playtest:**` line instead of `**Acceptance:**`: the actions to perform and the feedback expected for each, from the GDD. The slice PR copies it and the targeted test goes through it.
+- Engine sheets in `references/engines/` (`godot`, `bevy`, `phaser`, `unity`, `unreal`). `init` asks for the engine of a game, writes `- **Engine**: <engine>.` in `docs/agents/harness.md`, and takes the component's stack from it: Godot gives `godot`, Bevy `rust`, Phaser `typescript`, Unity and Unreal a `# TO WRITE` section with the commands of their sheet.
+- The `godot` stack, in GDScript, in `templates/godot/`: `check.sh` checks the Godot version against `.godot-version`, runs gdtoolkit's format and lint and the GUT tests of each layer, and fails on `SCRIPT ERROR` or `Parse Error` even when Godot exits with 0. The CI downloads the pinned Godot from the official releases and checks its SHA-512. The release's `deliverable` job exports each preset. `init` creates a Godot project in an empty folder.
+- Tool sheets in `references/tools/` (`blender`, `aseprite`, `level-and-audio`). The framing of a game proposes the tools a milestone needs, writes each accepted one in the new `## Tools` section of `harness.md` (`- tool: <name> | <version> | <sources> -> <exports>`), and installs it only with your agreement. A paid tool goes to `mattpocock-skills:wizard`.
+- `scripts/assets.sh` in a game: `export` runs Blender or Aseprite without a window on the changed sources, and `check`, run by `check.sh`, fails on a source never exported, changed since its export, or whose export is missing. It compares hashes kept in `assets/.exports`.
+- Git LFS in a game. `scripts/game.sh lfs <project>` appends to `.gitattributes` the Git LFS lines of the engine and of each tool, and keeps the other lines. `init` runs it and `git lfs install --local --skip-repo`; the game's `.githooks/pre-push` calls `git lfs pre-push` after `check.sh`. The CI restores the LFS files from a cache keyed on the list of LFS objects, and the Godot export checks them out.
+- MCP servers: each engine and tool sheet has a `## MCP` section. The framing of a game proposes the servers; a shared one goes in `.mcp.json` with a pinned version, a personal one stays in your local configuration. No check, CI job or flow depends on a server.
+- `/izanagi:doctor` checks, in a game, Git LFS, each tool line and its version, and the Godot version of each Godot component (in WSL too when Linux is a target on Windows). In any project, it checks the command of each server of `.mcp.json`.
+- New failure classes in the game sheet: feedback missing for an action, logic tied to rendering, an asset path the export does not produce, editor code from an unknown source, an MCP server without a pinned version.
+- `docs/guide/games.md` describes the game type.
+- The 0.13.0 migration, run by `/izanagi:upgrade`, sets the version, adds the `gdd` key to a game, and prints `to merge` for `docs/agents/harness.md` when the `Engine` line or the `## Tools` section is missing, and for `.gitattributes` when Git LFS lines are missing. `upgrade` then asks for the engine and runs `game.sh lfs`. The component's stack does not change. It runs while a flow is open.
+
 ## [0.12.0] - 2026-12-05
 
 ### Added

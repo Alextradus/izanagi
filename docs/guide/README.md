@@ -9,6 +9,7 @@ The [README](../../README.md) gives the basics: installing the plugin, setting u
 | [Tests](tests.md) | the three test layers, the double loop, mutation testing, the rules per language |
 | [Guardrails](guardrails.md) | the four hooks, the security set up in the project, the security domains and the CVE alerts |
 | [Release](release.md) | the changelog, the GitHub release, the deliverable per application type, the deployment |
+| [Games](games.md) | the `game` type: the GDD and its `**Playtest:**` lines, the engines and the Godot stack, the tools and the asset export, Git LFS and its quota, the MCP servers |
 
 ## Vocabulary
 

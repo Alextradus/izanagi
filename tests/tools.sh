@@ -1053,6 +1053,58 @@ rm "$tmp/p11/.izanagi/state.env"
 code=0; bash "$migration12" "$tmp/nu" >/dev/null 2>&1 || code=$?
 [[ $code -eq 2 ]] || echoue "migration 0.12.0 without config.env: code $code"
 
+# ============ Migration 0.13.0 (decision 240) ============
+migration13="$racine/scripts/migrations/0.13.0.sh"
+[[ -f $migration13 ]] || echoue "scripts/migrations/0.13.0.sh missing"
+
+# --- A project that is not a game: only izanagi_version ---
+sed -i 's/^izanagi_version=.*/izanagi_version=0.12.0/' "$tmp/p11/.izanagi/config.env"
+git -C "$tmp/p11" add -A && git -C "$tmp/p11" commit -q -m v12
+sortie="$(bash "$migration13" "$tmp/p11")"
+[[ $sortie == 'wrote      .izanagi/config.env' ]] || echoue "migration 0.13.0 on a rust cli: $sortie"
+[[ $(git -C "$tmp/p11" diff --stat | tail -1) == *'1 file changed, 1 insertion(+), 1 deletion(-)'* ]] ||
+  echoue "migration 0.13.0 on a rust cli changed more than the version: $(git -C "$tmp/p11" diff)"
+[[ $(kv_get "$tmp/p11/.izanagi/config.env" izanagi_version) == 0.13.0 ]] || echoue "migration 0.13.0: izanagi_version"
+grep -q '^gdd=' "$tmp/p11/.izanagi/config.env" && echoue "migration 0.13.0 gave a gdd key to a cli"
+[[ $(bash "$migration13" "$tmp/p11") == 'already migrated' ]] || echoue "migration 0.13.0 on a cli, run again"
+
+# --- A game from 0.11: no gdd key, no Engine line, no Tools section, no LFS line ---
+printf '%s\n' 'component=jeu|.|rust|' type=game engine=bevy project=essai spec=s.md test_location=ici manual_test=x version_file=y >"$tmp/g11v"
+mkdir -p "$tmp/g11"
+"$install" "$tmp/g11" "$tmp/g11v" >/dev/null
+sed -i -e 's/^izanagi_version=.*/izanagi_version=0.12.0/' -e '/^gdd=/d' "$tmp/g11/.izanagi/config.env"
+sed -i -e '/^- \*\*Engine\*\*:/d' -e '/^## Tools$/,/^No tool yet\.$/d' "$tmp/g11/docs/agents/harness.md"
+sed -i '/filter=lfs/d' "$tmp/g11/.gitattributes"
+depot "$tmp/g11"
+sortie="$(bash "$migration13" "$tmp/g11")"
+[[ $sortie == $'wrote      .izanagi/config.env\nto merge   docs/agents/harness.md' ]] || echoue "migration 0.13.0 on a game: $sortie"
+[[ $(kv_get "$tmp/g11/.izanagi/config.env" gdd) == docs/gdd.md ]] || echoue "migration 0.13.0: gdd key"
+[[ $(kv_get "$tmp/g11/.izanagi/config.env" izanagi_version) == 0.13.0 ]] || echoue "migration 0.13.0 on a game: izanagi_version"
+grep -q 'filter=lfs' "$tmp/g11/.gitattributes" && echoue "migration 0.13.0 wrote .gitattributes"
+# A gdd path the user chose stays.
+sed -i 's/^gdd=.*/gdd=design\/gdd.md/' "$tmp/g11/.izanagi/config.env"
+bash "$migration13" "$tmp/g11" >/dev/null
+[[ $(kv_get "$tmp/g11/.izanagi/config.env" gdd) == design/gdd.md ]] || echoue "migration 0.13.0 rewrote the gdd key"
+# upgrade writes the Engine line and the Tools section: the LFS lines of the
+# engine are now missing.
+sed -i 's/^\(- \*\*Type\*\*: game\.\)$/\1\n- **Engine**: bevy./' "$tmp/g11/docs/agents/harness.md"
+printf '\n## Tools\n\nNo tool yet.\n' >>"$tmp/g11/docs/agents/harness.md"
+sortie="$(bash "$migration13" "$tmp/g11")"
+[[ $sortie == 'to merge   .gitattributes' ]] || echoue "migration 0.13.0 with the Engine line: $sortie"
+grep -q 'filter=lfs' "$tmp/g11/.gitattributes" && echoue "migration 0.13.0 wrote .gitattributes"
+bash "$racine/scripts/game.sh" lfs "$tmp/g11" >/dev/null
+sortie="$(bash "$migration13" "$tmp/g11")"
+[[ $sortie == 'already migrated' ]] || echoue "migration 0.13.0 after game.sh lfs: $sortie"
+# An open flow does not stop it.
+printf 'flow=milestone\nname=essai\nphase=slices\n' >"$tmp/g11/.izanagi/state.env"
+sed -i 's/^izanagi_version=.*/izanagi_version=0.12.0/' "$tmp/g11/.izanagi/config.env"
+sortie="$(bash "$migration13" "$tmp/g11")" || echoue "migration 0.13.0 refused with an open flow: $sortie"
+[[ $sortie == 'wrote      .izanagi/config.env' ]] || echoue "migration 0.13.0 with an open flow: $sortie"
+rm "$tmp/g11/.izanagi/state.env"
+
+code=0; bash "$migration13" "$tmp/nu" >/dev/null 2>&1 || code=$?
+[[ $code -eq 2 ]] || echoue "migration 0.13.0 without config.env: code $code"
+
 # ============ check.sh: secret search ============
 # A fake gitleaks notes its arguments and returns the code of $GITLEAKS_CODE. The project
 # only has a component without a template, whose section runs nothing, and as its only
