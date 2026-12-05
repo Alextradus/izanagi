@@ -132,8 +132,12 @@ grep -qF 'set fix=<short name> --commit' skills/fix/SKILL.md || echoue "skills/f
 grep -qF 'set fix= --commit' skills/fix/SKILL.md || echoue "skills/fix does not remove the fix key"
 grep -qF 'git add -u -- .izanagi' skills/fix/SKILL.md || echoue "the fix closing does not remove state.env from the index"
 # `upgrade` creates its branch before the migrations section, which an up-to-date framework skips.
-awk '/^## 2\. Migrate/ { exit } /create `task\/izanagi-upgrade`/ { vu = 1 } END { exit !vu }' skills/upgrade/SKILL.md ||
+awk '/^## 2\. Migrate/ { exit } /create `task\/izanagi-upgrade-/ { vu = 1 } END { exit !vu }' skills/upgrade/SKILL.md ||
   echoue "upgrade does not create its branch before the Migrate section"
+# #98: the open flows are listed before the branch exists, and a taken branch name has a rule.
+awk '/create `task\/izanagi-upgrade-/ { exit !vu } /0\.10\.0\.sh" --check/ { vu = 1 } END { exit !vu }' skills/upgrade/SKILL.md ||
+  echoue "upgrade does not run the 0.10.0 guard before creating its branch"
+grep -qF 'already exists' skills/upgrade/SKILL.md || echoue "upgrade has no rule for a branch name already taken"
 
 # Security reviewer: each type sheet has its section, and `review` starts it at the
 # high level.

@@ -116,7 +116,7 @@ On Windows, when `linux` is a target system, `check.sh` copies the working tree 
 
 ## Keeping the framework up to date
 
-- `/izanagi:upgrade` updates the framework of a project already set up, and applies a change of the `team` key. It applies the migrations one by one on a `task/izanagi-upgrade` branch, shows the gaps with the template, only overwrites a changed file with your approval and opens a pull request. The start hook warns you when the framework lags behind the plugin.
+- `/izanagi:upgrade` updates the framework of a project already set up, and applies a change of the `team` key. It applies the migrations one by one on a `task/izanagi-upgrade-<version>` branch, shows the gaps with the template, only overwrites a changed file with your approval and opens a pull request. The start hook warns you when the framework lags behind the plugin.
 - `/izanagi:doctor` checks the machine and the framework: tools, hooks, settings, framework version, verification contract, consistency of the state with git, the `team` key, the plugin declaration, the audit folder and the security domains, the CVE thresholds and the Dependabot alerts and, in `group`, the write access to the repository. It suggests a fix for each gap.
 - `/izanagi:status` lists the open flows, from the `milestone/*`, `task/*` and `fix/*` branches, with the phase, slice and review round of each. In `group`, it adds the slice issues of each milestone. It ends with the count of blocking and watched CVE alerts.
 
