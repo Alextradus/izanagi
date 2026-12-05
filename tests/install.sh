@@ -144,6 +144,16 @@ mkdir "$tmp/md"
 printf 'pile=rust\nproject=Essai\nspec=s.md\ntest_location=ici\nmutation_timeout=30\n' >"$tmp/mdv"
 "$install" "$tmp/md" "$tmp/mdv" >/dev/null
 [[ $(kv_get "$tmp/md/.izanagi/config.env" mutation_timeout) == 30 ]] || echoue "mutation_timeout of the values ignored"
+# `mutation=no` of the values (the user refused the mutation tool in `init`) wins over the `yes` of a stack with a template.
+mkdir "$tmp/mn"
+printf 'pile=rust
+project=Essai
+spec=s.md
+test_location=ici
+mutation=no
+' >"$tmp/mnv"
+"$install" "$tmp/mn" "$tmp/mnv" >/dev/null
+[[ $(kv_get "$tmp/mn/.izanagi/config.env" mutation) == no ]] || echoue "mutation=no of the values ignored"
 
 # Hook value refused before any write.
 mkdir "$tmp/hk"

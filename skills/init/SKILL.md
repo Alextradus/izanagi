@@ -55,9 +55,18 @@ This section only concerns the empty folder.
 4. Check that the root `.gitignore` ignores `node_modules/`, `.venv/`, `target/` and `dist/`. Add the missing lines, without removing any. Written without a leading `/`, these patterns cover the folders of every component. In an existing git repository, `cargo init <folder>` and `npm init -y` do not write a `.gitignore`. Without these lines, the WSL copy of `check.sh` would carry Windows' dependencies and the framework commit would take them.
 5. Add the tools and scripts `interview.md` lists for the stack ("What `init` adds after creation"), then a first real test per declared layer of each component, in the layer's folder, per the "first test" rule of `interview.md`. For the functional layer, this test runs `--help` for a cli, calls a health route for an api and loads the page for a front end. Without these tests, the first verification fails on an empty folder. With a `functional_project` line, also write a first scenario in its folder.
 6. Produce the lock file: `cargo generate-lockfile`, `npm install` or `uv lock`. Godot has none: the committed `addons/` stand in for it.
-7. If the user wanted the GitHub repository, propose `gh repo create <name> --private --source . --remote origin` and only run it with their agreement. Once the repository exists, propose to enable its Dependabot alerts, which the CVE gate of the flows reads (`${CLAUDE_PLUGIN_ROOT}/references/cve-alerts.md`): `gh api -X PUT repos/{owner}/{repo}/vulnerability-alerts`. It needs the admin role of the repository. Run it only with the user's agreement.
+7. **Mutation tool.** `install.sh` sets `mutation=yes` when every component's stack has a template (Rust, TypeScript, Python). In that case, check each component's mutation tool now, from its folder, with the same commands as `scripts/doctor.sh`:
 
-End: each component exists on disk with its lock file and one test per declared layer, and the root `.gitignore` ignores its dependencies.
+   | Stack | Probe | Install |
+   |---|---|---|
+   | rust | `cargo mutants --version` | `cargo install cargo-mutants` |
+   | typescript | `npx --no-install stryker --version`, and `node_modules/@stryker-mutator/vitest-runner` present (in the component or at the root) | `npm install --save-dev @stryker-mutator/core @stryker-mutator/vitest-runner` |
+   | python | `uv run mutmut --version` | `uv add --dev mutmut` |
+
+   For each missing tool, give the install command and say that the high-risk review runs no mutation pass without it. Run the command only with the user's agreement: a TypeScript or Python one changes the component's development dependencies and its lock file. If the user refuses for at least one component, write `mutation=no` in the values file of section 4, and tell them that `/izanagi:doctor` reports the tool as soon as they install it and set `mutation=yes` in `.izanagi/config.env`. Skip this step for a stack without a template and for Godot: `mutation` is then `no`.
+8. If the user wanted the GitHub repository, propose `gh repo create <name> --private --source . --remote origin` and only run it with their agreement. Once the repository exists, propose to enable its Dependabot alerts, which the CVE gate of the flows reads (`${CLAUDE_PLUGIN_ROOT}/references/cve-alerts.md`): `gh api -X PUT repos/{owner}/{repo}/vulnerability-alerts`. It needs the admin role of the repository. Run it only with the user's agreement.
+
+End: each component exists on disk with its lock file and one test per declared layer, its mutation tool is installed or `mutation=no` is decided, and the root `.gitignore` ignores its dependencies.
 
 ## 4. Write the values
 
@@ -86,7 +95,7 @@ Write the values in a scratchpad file with the Write tool, one per line (`key=va
 | `version_component` | name of the component that carries the project's version, read by `release.yml` | only with several components: answer, otherwise leave it out (the first component) |
 | `version_file` | file that carries the version | only if the stacks differ or a stack has no template |
 
-Do not write the `stack=` line (`pile=` in 0.1), because the `component=` lines replace it. Do not write `mutation` either: `install.sh` sets `yes` when every component's stack has a template (Rust, TypeScript, Python), `no` otherwise. The other keys have a default in `templates/core/defaults.env` and `templates/<stack>/defaults.env`, and a line of your file replaces it. `decisions` is read after "in", so give it with its article.
+Do not write the `stack=` line (`pile=` in 0.1), because the `component=` lines replace it. Do not write `mutation` either, except `mutation=no` when the user refused to install a mutation tool in section 3: `install.sh` sets `yes` when every component's stack has a template (Rust, TypeScript, Python), `no` otherwise. The other keys have a default in `templates/core/defaults.env` and `templates/<stack>/defaults.env`, and a line of your file replaces it. `decisions` is read after "in", so give it with its article.
 
 **Manual test from the sheet.** The "Default manual test" section of the type sheet gives both values. `manual_test` is the command between backticks that matches the component's stack. `test_location` is the place of the sentence, written as a phrase ("in a terminal", "in their browser"), in the project's language. Write them for a single component, whatever its stack. With at least two components, `manual_test` is `scripts/dev.sh`. Then leave the key out and keep `test_location`. If none of these components has a launch, `dev.sh` exits with code 1. Then write `manual_test` in the values file, with the sheet's command.
 
