@@ -114,7 +114,8 @@ The [guide](docs/guide/README.md) goes into the details:
 - [Flows](docs/guide/flows.md): the milestone phase by phase, working as a group, `task`, `fix`, the convergent review, the risk levels, the retrospective;
 - [Tests](docs/guide/tests.md): the test layers, the double loop, mutation testing, the rules per language;
 - [Guardrails](docs/guide/guardrails.md): the hooks, the project's security, the security domains and the CVE alerts;
-- [Release](docs/guide/release.md): changelog, release, deliverable and deployment.
+- [Release](docs/guide/release.md): changelog, release, deliverable and deployment;
+- [Games](docs/guide/games.md): the GDD, the engines, the tools and assets, Git LFS and the MCP servers of a game.
 
 The decisions behind each behaviour are in `docs/specs/`, and the plans of each version in `docs/plans/`.
 
