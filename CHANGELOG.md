@@ -4,6 +4,10 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and t
 
 ## [Unreleased]
 
+### Changed
+
+- A flow step makes one `chore(izanagi)` commit, not one for the state and one for the journal. `state.sh` takes `--with <path>` (repeatable, with `--commit`): the journal's pending lines go in the same commit as the state, or alone when the state did not change. `task`, `fix`, `milestone` and `review` write their journal lines without committing and let the next state commit carry them, and a review round commits its round and journal lines together. A state write with no change still makes no commit (#55, #57).
+
 ### Fixed
 
 - `/izanagi:upgrade` lists the flows in progress on other branches before it creates its branch, through `0.10.0.sh --check`, instead of meeting the refusal of the 0.10.0 migration once the branch exists (#98).

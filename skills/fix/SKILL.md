@@ -31,6 +31,8 @@ A fix is born outside a milestone or inside a milestone. The whole skill depends
 | Version | the patch goes up | the version does not move |
 | PR | to the main branch | to the base |
 
+**Tracking commits.** A step makes one `chore(izanagi)` commit. Outside a milestone, write the journal lines as you go, leave them uncommitted, and let the next `state.sh set … --commit --with .izanagi/journal/fix-<short name>.md` carry them, with the state. The state is never committed alone for a change of review round: `review` commits the round with its journal lines. In a milestone, the journal lines go in the next commit that touches the journal (`state.sh set fix= --commit --with <journal>` at the end, or the review's round).
+
 **Corrections.** When the user corrects an instruction, takes back a piece of work or recalls a rule, add a line `Correction: <what they took back, in one sentence>` to the table's journal, and commit it with the next journal line. The retrospective and the closing question use it.
 
 ## 1. Locate
@@ -68,7 +70,7 @@ Start the `izanagi:diagnostician` subagent, with the action, the expected, the o
 
 Read its report:
 
-- **Cause proven.** Write in the journal the action that showed the bug and the cause in one sentence, then commit it (`chore(izanagi): journal, diagnosis`). Outside a milestone, this commit creates the fix's journal.
+- **Cause proven.** Write in the journal the action that showed the bug and the cause in one sentence, then leave it for the next tracking commit. Outside a milestone, that commit creates the fix's journal.
 - **No cause.** Present to the user what the diagnosis ruled out, and ask them what is missing to reproduce the bug.
 - **The behaviour was never framed.** It is not a bug. Stop the fix:
   1. remove the state: `state.sh clear --commit` outside a milestone, `state.sh set fix= --commit` in a milestone;
@@ -79,7 +81,7 @@ End: the cause is proven by a committed red test.
 
 ## 4. Fix
 
-1. Propose the risk level from `references/risk.md`, normal by default, and have the user confirm it. If you come back here after a test that still shows the bug, keep the level already confirmed, without asking again. Outside a milestone, run `state.sh set phase=work risk=<level> --commit`, on resume too, so the state says the current phase. In a milestone, write nothing in the state, which is the milestone's: add the line `Fix <short name>: level <level>` to the journal of the table above and commit it, once per fix.
+1. Propose the risk level from `references/risk.md`, normal by default, and have the user confirm it. If you come back here after a test that still shows the bug, keep the level already confirmed, without asking again. Outside a milestone, run `state.sh set phase=work risk=<level> --commit --with .izanagi/journal/fix-<short name>.md`, on resume too, so the state says the current phase. In a milestone, write nothing in the state, which is the milestone's: add the line `Fix <short name>: level <level>` to the journal of the table above, once per fix; the next tracking commit carries it.
 2. Start an `izanagi:implementer` subagent. Its brief: the diagnosis report, the regression test to make pass, the instruction to fix only this cause, and the absolute path of `${CLAUDE_PLUGIN_ROOT}/references/languages/index.md`. A plugin hook runs the verification again when it stops.
 3. Read its report. With the status "question" or "blocked", answer or ask the user, then start an implementer again with the answer.
 
@@ -89,7 +91,7 @@ End: the regression test passes, the full verification is green, the fix is comm
 
 ## 5. Review
 
-Outside a milestone, run `state.sh set phase=review round=0 --commit`. In a milestone, do not change the phase.
+Outside a milestone, run `state.sh set phase=review round=0 --commit --with .izanagi/journal/fix-<short name>.md`. In a milestone, do not change the phase.
 
 First compute the retained level with `bash "${CLAUDE_PLUGIN_ROOT}/scripts/risk.sh" <base> <declared level>`. A sensitive path can raise the diff to `high`. `review` computes this level again in turn, which costs nothing.
 
@@ -105,7 +107,7 @@ End: the review is over, and at the high level the user has read the diff.
 
 1. **Version.** Outside a milestone, bump the patch in the version file (`${CLAUDE_PLUGIN_ROOT}/references/versions.md`) and commit. If the branch's version is already ahead of the main branch, you bumped it on an earlier pass: do not bump it again. In a milestone, do not touch the version.
 2. **PR.** Push the branch. If the PR already exists (`gh pr view` succeeds), update its body with `gh pr edit --body-file`. Otherwise, open it: `gh pr create --base <base>`, body passed through `--body-file`. The body follows the four headings of the project's `.github/pull_request_template.md`: the first says the action that showed the bug and the fix, the second says the cause, the third pastes the full verification output, the fourth gives the retained level. It ends with `Closes #<n>` if an issue exists.
-3. Outside a milestone, run `state.sh set phase=test --commit` and push.
+3. Outside a milestone, run `state.sh set phase=test --commit --with .izanagi/journal/fix-<short name>.md` and push.
 4. **Test.** The user repeats the action that showed the bug, from the branch. If the review retained the low level, there is no test: go to the closing.
 
 If the bug is still there, resume at section 3 with what the user saw.
@@ -116,7 +118,7 @@ End: the PR is open and the user confirms the bug is gone.
 
 **Outside a milestone.**
 
-1. Run `state.sh set phase=closing --commit`.
+1. Run `state.sh set phase=closing --commit --with .izanagi/journal/fix-<short name>.md`.
 2. **Lesson.** If the state's review round is 2 or more, or if `bash "${CLAUDE_PLUGIN_ROOT}/scripts/refusals.sh" fix/<short name>` prints a line, ask the user: "a lesson to keep?", citing what was costly. On a yes, start `izanagi:retro` with the Skill tool for that lesson only: it writes it and commits it on the branch. Otherwise, ask nothing.
 3. **Publishing.** Ask the user: "publish this fix?". On a no, change nothing. The fix has no tag, and step 8 is skipped, as is the changelog writing that follows. On a yes, first pass the CVE gate: run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/cve.sh" check` and follow "The gate" of `${CLAUDE_PLUGIN_ROOT}/references/cve-alerts.md`, since no tag goes out while it stops the flow. Then write the patch's section in `CHANGELOG.md`: `## [X.Y.Z] - <today's date>`, with the version section 6 bumped, one line under the Fixed category (`### Fixed` in English, its translation in the language of the `language` key, `### Corrigé` in French), which says what the project's user no longer sees. If `CHANGELOG.md` does not exist, create it with its header as `izanagi:milestone` does. Commit the section (`docs: changelog <version>`). `release.yml` fails without it, and it must be on the merge commit before the tag.
 4. Run `state.sh clear`, without `--commit`, and delete the journal with `git rm -f --ignore-unmatch`, which works even if a journal line is not committed or if the journal does not exist. Then run `git add -u -- .izanagi`, which stages the deletion of the state. Check that `git ls-files .izanagi` lists neither `state.env` nor the journal, then make a single commit `chore(izanagi): end of fix <short name>` and push.
@@ -127,8 +129,8 @@ End: the PR is open and the user confirms the bug is gone.
 
 **In a milestone.**
 
-1. Add the line `Fix <short name>: <cause in one sentence>` to the journal of the table above, and commit it. Do not ask the lesson question: the milestone retrospective will read this journal.
-2. Run `state.sh set fix= --commit`, which removes the key. Check with `git diff <base> -- .izanagi/state.env` that the state no longer differs from the base's except by its date, then push.
+1. Add the line `Fix <short name>: <cause in one sentence>` to the journal of the table above. Do not ask the lesson question: the milestone retrospective will read this journal.
+2. Run `state.sh set fix= --commit --with <the journal of the table above>`, which removes the key and commits the pending journal lines in the same commit. Check with `git diff <base> -- .izanagi/state.env` that the state no longer differs from the base's except by its date, then push.
 3. Merge the PR into the base, with the user's agreement, once its CI is finished and green ("Waiting for the CI", outside steps).
 4. Go back to the up-to-date base, then delete the `fix/<short name>` branch, locally and on the remote.
 5. Hand back to the `izanagi:milestone` phase that started the fix.
