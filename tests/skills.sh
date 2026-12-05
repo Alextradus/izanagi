@@ -416,6 +416,13 @@ grep -E '^- \*\*the seam\*\*' skills/task/SKILL.md | grep -qF 'its layer' || ech
 grep -E "^2\. Write the implementer's brief" skills/task/SKILL.md | grep -qF 'the seam and its layer' || echoue "the task brief does not give the layer of the seam"
 
 # Mutation in the review (0.7).
+# `init` checks the mutation tool with the commands of doctor.sh, and falls back to `mutation=no`.
+for c in 'cargo install cargo-mutants' 'npm install --save-dev @stryker-mutator/core @stryker-mutator/vitest-runner' 'uv add --dev mutmut'; do
+  grep -qF "$c" scripts/doctor.sh || echoue "doctor.sh lost the install command: $c"
+  grep -qF "$c" skills/init/SKILL.md || echoue "skills/init does not give the install command of doctor.sh: $c"
+done
+grep -qF 'mutation=no' skills/init/SKILL.md || echoue "skills/init does not fall back to mutation=no"
+grep -qF 'cargo mutants --version' skills/init/SKILL.md || echoue "skills/init does not probe the mutation tool"
 grep -qF 'mutation.txt' skills/review/SKILL.md || echoue "review does not name mutation.txt"
 grep -qF 'Stryker' skills/review/SKILL.md || echoue "review does not say that Stryker runs the whole Vitest configuration"
 for s in milestone task fix; do

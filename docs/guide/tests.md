@@ -40,7 +40,7 @@ The `reviewer-spec` reviewer checks that each test is at the layer its seam asks
 
 The plugin's `scripts/mutation.sh` mutates the code of the diff and lists the mutants that the tests of the unit and integration layers let survive, with `cargo-mutants`, Stryker or `mutmut` depending on the stack. The pass runs before the milestone review, and before the review of `task` and `fix` at the high risk level only. `reviewer-standards` classifies each survivor: Important if it touches an agreed seam, Minor otherwise. The pass never fails the verification or the CI.
 
-Two keys of `.izanagi/config.env` set it. `mutation=yes` turns it on, and `init` writes it when every component's stack has a template. `mutation_timeout` bounds its duration, in minutes (15 by default). Its report names what was not mutated, for lack of a tool or of time. `/izanagi:doctor` checks each stack's tool and gives its install command.
+Two keys of `.izanagi/config.env` set it. `mutation=yes` turns it on, and `init` writes it when every component's stack has a template. `init` also checks the tool, gives its install command and installs it with your agreement; if you refuse, it writes `mutation=no`. `mutation_timeout` bounds its duration, in minutes (15 by default). Its report names what was not mutated, for lack of a tool or of time. `/izanagi:doctor` checks each stack's tool and gives its install command.
 
 ## Rules per language
 
