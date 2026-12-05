@@ -113,14 +113,14 @@ The [guide](docs/guide/README.md) goes into the details:
 - [Getting started](docs/guide/getting-started.md): prerequisites, `init`, the team, joining a project from another machine, the files set up, the stacks, `upgrade`, `doctor` and `status`;
 - [Flows](docs/guide/flows.md): the milestone phase by phase, working as a group, `task`, `fix`, the convergent review, the risk levels, the retrospective;
 - [Tests](docs/guide/tests.md): the test layers, the double loop, mutation testing, the rules per language;
-- [Guardrails](docs/guide/guardrails.md): the hooks and the project's security;
+- [Guardrails](docs/guide/guardrails.md): the hooks, the project's security, the security domains and the CVE alerts;
 - [Release](docs/guide/release.md): changelog, release, deliverable and deployment.
 
 The decisions behind each behaviour are in `docs/specs/`, and the plans of each version in `docs/plans/`.
 
 ## Roadmap
 
-0.5 closes the work set by `docs/specs/2026-11-12-izanagi-harness-design.md`. 0.6 adds security and self-improvement, 0.7 the test layers, coverage and mutation testing, 0.8 the changelog, release, deliverable, deployment, Dependabot and Semgrep analysis. 0.9 sets the 1.0 criterion, makes the flows wait for the CI before a merge and has the retrospective read the git history. 0.10 makes English the plugin's source language, with the `language` setting for the language of each project. 0.11 adds the `team` setting for work shared between several people, one journal per slice, and the plugin declared in the project's `.claude/settings.json`; it removes the `jalon` and `contribuer` aliases. Each version has its spec in `docs/specs/`.
+0.5 closes the work set by `docs/specs/2026-11-12-izanagi-harness-design.md`. 0.6 adds security and self-improvement, 0.7 the test layers, coverage and mutation testing, 0.8 the changelog, release, deliverable, deployment, Dependabot and Semgrep analysis. 0.9 sets the 1.0 criterion, makes the flows wait for the CI before a merge and has the retrospective read the git history. 0.10 makes English the plugin's source language, with the `language` setting for the language of each project. 0.11 adds the `team` setting for work shared between several people, one journal per slice, and the plugin declared in the project's `.claude/settings.json`; it removes the `jalon` and `contribuer` aliases. 0.12 strengthens the security review with a verifier per finding and the security domains, adds `/izanagi:audit`, and has the Dependabot alerts with a known exploitation block the closing of a milestone and the tag of a fix. Each version has its spec in `docs/specs/`.
 
 1.0 is the version where the harness takes a project from its framing to a published, delivered release. It ships when a real reference project, set up in 0.8.0 or later on the Rust stack, has run with the plugin a full milestone, a `task`, a `fix` and a first release whose deliverable ran on a system without the toolchain. Fifteen of the nineteen reception issues are required, as well as the fix of #13 and #49 to #52. The list, and the reason for each choice, is in [`docs/specs/2026-11-26-izanagi-1.0-criterion.md`](docs/specs/2026-11-26-izanagi-1.0-criterion.md).
 
@@ -133,5 +133,7 @@ Questions and ideas go to [Discussions](https://github.com/Alextradus/izanagi/di
 ## License
 
 Izanagi is distributed under the GNU GPL, version 3 or later ([LICENSE](LICENSE)). A modified version that you redistribute stays under this license.
+
+The security references, the security parts of the type sheets, the `security-hunter` subagent and `/izanagi:audit` adapt content of [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill), under the MIT license. [references/security/NOTICE.md](references/security/NOTICE.md) lists the files adapted and gives that license.
 
 The skills and subagents derive from Matt Pocock's skills and from Superpowers, both under the MIT license. `NOTICE` credits both sources and their license.

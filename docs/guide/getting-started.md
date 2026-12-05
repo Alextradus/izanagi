@@ -117,8 +117,12 @@ On Windows, when `linux` is a target system, `check.sh` copies the working tree 
 ## Keeping the framework up to date
 
 - `/izanagi:upgrade` updates the framework of a project already set up, and applies a change of the `team` key. It applies the migrations one by one on a `task/izanagi-upgrade` branch, shows the gaps with the template, only overwrites a changed file with your approval and opens a pull request. The start hook warns you when the framework lags behind the plugin.
-- `/izanagi:doctor` checks the machine and the framework: tools, hooks, settings, framework version, verification contract, consistency of the state with git, the `team` key, the plugin declaration and, in `group`, the write access to the repository. It suggests a fix for each gap.
-- `/izanagi:status` lists the open flows, from the `milestone/*`, `task/*` and `fix/*` branches, with the phase, slice and review round of each. In `group`, it adds the slice issues of each milestone.
+- `/izanagi:doctor` checks the machine and the framework: tools, hooks, settings, framework version, verification contract, consistency of the state with git, the `team` key, the plugin declaration, the audit folder and the security domains, the CVE thresholds and the Dependabot alerts and, in `group`, the write access to the repository. It suggests a fix for each gap.
+- `/izanagi:status` lists the open flows, from the `milestone/*`, `task/*` and `fix/*` branches, with the phase, slice and review round of each. In `group`, it adds the slice issues of each milestone. It ends with the count of blocking and watched CVE alerts.
+
+### Moving to 0.12
+
+0.12 adds `/izanagi:audit`, the security domains and the CVE alerts. `/izanagi:upgrade` runs the 0.12.0 migration, which adds `audit/` and `cache/` to `.izanagi/.gitignore` and the thresholds `cve_score=8.0` and `cve_epss=0.10` to `config.env` when they are missing. It runs while a flow is open. When `docs/agents/harness.md` has no `**Security domains**` line, the migration prints `to merge   docs/agents/harness.md`, and `upgrade` proposes the domains as `init` does, then adds the line. From then on, a blocking Dependabot alert stops the closing of a milestone and the tag of a fix ([CVE alerts](guardrails.md#cve-alerts)). If `/izanagi:doctor` reports the alerts disabled, enable them in the repository settings.
 
 ### Moving to 0.11
 
