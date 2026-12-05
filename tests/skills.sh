@@ -393,6 +393,12 @@ done < <(grep -rhoE 'izanagi:[a-z][a-z-]*' skills agents references templates RE
 for mot in '- layer:' '<interface> (<layer>)' '**Acceptance:**' 'functional' 'harness.md'; do
   grep -qF -- "$mot" skills/planning/SKILL.md || echoue "skills/planning does not name \"$mot\""
 done
+# The plan review checks the signatures against the language rules, and the test data that git does not carry.
+grep -qF 'references/languages/index.md' skills/planning/SKILL.md || echoue "the plan review does not read the language rules"
+grep -qF '**Language rules.**' skills/planning/SKILL.md || echoue "the plan review has no language rules check"
+grep -qF '**Test data:**' skills/planning/SKILL.md || echoue "the plan has no Test data line"
+grep -qF '**Test data:**' skills/milestone/SKILL.md || echoue "the slices phase does not check the test data"
+grep -F '5. **Targeted test**' skills/milestone/SKILL.md | grep -qF 'check that the data exists (`test -e <path>`), before the user runs anything' || echoue "the test data is not checked before the targeted test"
 grep -qF 'layer of each seam' skills/planning/SKILL.md || echoue "the plan review does not check the layer of each seam"
 grep -qF 'layer at each seam' skills/milestone/SKILL.md || echoue "the milestone plan phase does not require a layer for each seam"
 for titre in '## Layers' '## Double loop' '## Properties'; do
