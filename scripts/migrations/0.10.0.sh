@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # Migrates a project set up in 0.9 to 0.10 (decisions 152 to 155 and 159).
 #
-#   0.10.0.sh <project>
+#   0.10.0.sh [--check] <project>
+#
+# --check runs the open-flow guard alone and writes nothing: upgrade calls it
+# before creating its branch (#98). Exit 0 when no flow is open, 2 otherwise.
 #
 # - Refuses to run as long as a flow is open: a local or remote branch of the
 #   project, or the working tree, carries .izanagi/state.env. The state of an open
@@ -38,8 +41,13 @@ set -euo pipefail
 # shellcheck source=../lib.sh
 . "$(dirname "$0")/../lib.sh"
 
+verifier=0
+if [[ ${1:-} == --check ]]; then
+  verifier=1
+  shift
+fi
 if [[ $# -ne 1 ]]; then
-  echo "usage: 0.10.0.sh <project>" >&2
+  echo "usage: 0.10.0.sh [--check] <project>" >&2
   exit 2
 fi
 cible="$(cd "$1" && pwd)"
@@ -66,6 +74,7 @@ if [[ ${#ouverts[@]} -gt 0 ]]; then
   } >&2
   exit 2
 fi
+[[ $verifier -eq 1 ]] && exit 0
 
 # --- config.env ---
 declare -A cles=(

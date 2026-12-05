@@ -2,6 +2,13 @@
 
 This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project follows [semantic versioning](https://semver.org/spec/v2.0.0.html). Each entry names the commands, scripts and keys as they were in that version.
 
+## [Unreleased]
+
+### Fixed
+
+- `/izanagi:upgrade` lists the flows in progress on other branches before it creates its branch, through `0.10.0.sh --check`, instead of meeting the refusal of the 0.10.0 migration once the branch exists (#98).
+- `/izanagi:upgrade` works on `task/izanagi-upgrade-<version>`. A branch of that name not merged into the main branch is an update left halfway, and `upgrade` resumes it. A merged one gets a suffix, `-2` then `-3` (#98).
+
 ## [0.13.0] - 2026-12-05
 
 ### Added
