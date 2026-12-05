@@ -909,12 +909,22 @@ git -C "$tmp/f09" switch -q -c jalon/essai
 printf 'flux=jalon\nnom=essai\nphase=tranches\n' >"$tmp/f09/.izanagi/state.env"
 git -C "$tmp/f09" add -A && git -C "$tmp/f09" commit -q -m état
 git -C "$tmp/f09" switch -q main
+# --check runs the open-flow guard alone, before upgrade creates its branch (#98).
+code=0
+erreur="$(bash "$migration10" --check "$tmp/f09" 2>&1 >/dev/null)" || code=$?
+[[ $code -eq 2 ]] || echoue "migration 0.10.0 --check with an open flow: code $code"
+grep -qxF '  jalon/essai' <<<"$erreur" || echoue "migration 0.10.0 --check: branch of the flow not named: $erreur"
+[[ $(kv_get "$tmp/f09/.izanagi/config.env" branche) == main ]] || echoue "migration 0.10.0 --check: config.env written"
 code=0
 erreur="$(bash "$migration10" "$tmp/f09" 2>&1 >/dev/null)" || code=$?
 [[ $code -eq 2 ]] || echoue "migration 0.10.0 with an open flow: code $code"
 grep -qxF '  jalon/essai' <<<"$erreur" || echoue "migration 0.10.0: branch of the flow not named: $erreur"
 [[ $(kv_get "$tmp/f09/.izanagi/config.env" branche) == main ]] || echoue "migration 0.10.0 refused: config.env written"
 git -C "$tmp/f09" branch -q -D jalon/essai
+code=0
+sortie="$(bash "$migration10" --check "$tmp/f09" 2>&1)" || code=$?
+[[ $code -eq 0 && -z $sortie ]] || echoue "migration 0.10.0 --check without an open flow: code $code, $sortie"
+[[ $(kv_get "$tmp/f09/.izanagi/config.env" branche) == main ]] || echoue "migration 0.10.0 --check without a flow: config.env written"
 [[ $(bash "$migration10" "$tmp/f09") == 'wrote      .izanagi/config.env' ]] || echoue "migration 0.10.0 after the end of the flow"
 
 # ============ Migration 0.11.0 ============

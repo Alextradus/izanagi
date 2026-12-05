@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 You update the framework of a project that already has Izanagi. The scripts of `${CLAUDE_PLUGIN_ROOT}/scripts/migrations/` do the migrations, `install.sh` compares the project to the template. You chain the steps, read the gaps and report. You only overwrite a file the project changed with the user's agreement.
 
-Everything happens on a `task/izanagi-upgrade` branch and ends with a PR. You push nothing to the main branch.
+Everything happens on a `task/izanagi-upgrade-<version>` branch and ends with a PR. You push nothing to the main branch.
 
 **Language.** Speak to the user, and write the commits and the PR, in the language of the `language` key of `.izanagi/config.env` (`langue_publique` before 0.10), `en` when the key is missing. The scripts' output lines (`wrote`, `to merge`, `created`, `different`…) are quoted as they are.
 
@@ -28,11 +28,21 @@ Stop, saying why, if:
 
 - the working tree has uncommitted changes (`git status --porcelain`), apart from the untracked journals of `.izanagi/journal/`;
 - the current branch carries a flow in progress (`bash "${CLAUDE_PLUGIN_ROOT}/scripts/state.sh" get` prints a state);
-- the repository has no remote, since the update ends with a PR.
+- the repository has no remote, since the update ends with a PR;
+- the framework is at 0.4 or later and before 0.10, and another branch carries a flow in progress. The 0.10.0 migration would refuse to run in section 2, after the branch exists. Check it now, after `git fetch`:
 
-Then go back to the up-to-date main branch and create `task/izanagi-upgrade`. Each commit of the update goes on this branch, even when there is no migration to run.
+  ```bash
+  bash "${CLAUDE_PLUGIN_ROOT}/scripts/migrations/0.10.0.sh" --check <project root>
+  ```
 
-End: you are on `task/izanagi-upgrade`, and you announce in one line the framework's version, the plugin's and the migrations to run.
+  Exit 2 lists, on its error output, the branches (local or `origin/…`) that carry `.izanagi/state.env`. Show the list, and tell the user to finish or abandon each of these flows before the update. Change none of these branches yourself.
+
+Then go back to the up-to-date main branch and create `task/izanagi-upgrade-<plugin version>` (`task/izanagi-upgrade-0.12.0`). Each commit of the update goes on this branch, even when there is no migration to run. If the branch already exists, locally or on `origin`:
+
+- not merged into the main branch (`git merge-base --is-ancestor <branch> <main>` fails): it is an update left halfway. Tell the user, switch to it and resume from the first step not committed;
+- merged: add `-2`, then `-3`, to the name until it is free. Delete no branch.
+
+End: you are on the update branch, and you announce in one line its name, the framework's version, the plugin's and the migrations to run.
 
 ## 2. Migrate
 
@@ -48,7 +58,7 @@ If the framework's version equals the plugin's, there is no migration to run: go
    Read its output. A line `to merge   <file>` names a project file the script did not rewrite: section 3 handles it. A line `unrecognised: …` quotes a line of the old `docs/agents/jalon.md` the script could not read, and a line `to fill: <key>` a key left empty in `.izanagi/config.env`. A line `to file    <path>` quotes a test file the 0.7.0 migration put in no layer. Keep the list for section 3. Show the `unrecognised` and `to fill` lines to the user, fill the key with their answer, then delete `docs/agents/jalon.md` with `git rm`, with their agreement. Then commit (`chore(izanagi): migration <version>`), naming to `git add` the files of the `wrote` lines, never with `git add -A`. The files of the `deleted` lines are already staged, and naming them to `git add` would make the command fail. Check with `git status --short` that the index contains no journal before committing.
 3. If `izanagi_version` of `.izanagi/config.env` still lags behind the plugin after the last migration, write the plugin's version in it and commit.
 
-**Journals.** The 0.4.0 migration stops making git ignore `.izanagi/journal/*.md`, and can move a journal from before 0.3 there (`moved` line). These journals then show as untracked files. Do not commit them on `task/izanagi-upgrade`: the main branch never carries a journal. Each belongs to its milestone's branch, where it is committed after the update.
+**Journals.** The 0.4.0 migration stops making git ignore `.izanagi/journal/*.md`, and can move a journal from before 0.3 there (`moved` line). These journals then show as untracked files. Do not commit them on the update branch: the main branch never carries a journal. Each belongs to its milestone's branch, where it is committed after the update.
 
 End: each migration has its commit, `izanagi_version` equals the plugin's version, and no journal is committed.
 
@@ -146,7 +156,7 @@ End: you know the result of the contract check and of `check.sh --host --full`.
 
 ## 5. Open the PR
 
-Push `task/izanagi-upgrade` and open the PR to the main branch (`gh pr create`, body passed through `--body-file`). The body lists the migrations run, the files taken, the gaps left with their reason, and pastes the output of `check.sh --host --full`.
+Push the update branch and open the PR to the main branch (`gh pr create`, body passed through `--body-file`). The body lists the migrations run, the files taken, the gaps left with their reason, and pastes the output of `check.sh --host --full`.
 
 Report to the user:
 
