@@ -21,7 +21,7 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and t
 
 - `scripts/lib.sh` holds the GitHub publishing helpers that `audit.sh` and `cve.sh` share.
 
-The first three slices of the 0.13 milestone (the `game` type: framing questions and GDD, engine sheets, the Godot stack) are already on the main branch and ship in this version. The `[0.13.0]` entry will describe them once the milestone is complete.
+The first four slices of the 0.13 milestone (the `game` type: framing questions and GDD, engine sheets, the Godot stack, tool sheets with asset export and Git LFS) are already on the main branch and ship in this version. The `[0.13.0]` entry will describe them once the milestone is complete.
 
 ## [0.11.0] - 2026-12-03
 
