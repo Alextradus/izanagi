@@ -256,6 +256,39 @@ demande "$p" 'rm -rf .' 'rm -rf .'
 demande "$p" 'rm -rf *'
 demande "$p" "rm -rf $p"
 demande "$p" 'rm -Rf src/../..'
+# A folder made by `mktemp` in the same command, or below the system temporary
+# folder, is removable. The roots, `..`, other variables and a variable the command
+# did not set from `mktemp` still ask.
+laisse "$p" 'T=$(mktemp -d) && touch "$T/x" && rm -rf "$T"'
+laisse "$p" 'T="$(mktemp -d)"; rm -rf "$T"'
+laisse "$p" 'export S=`mktemp -d`; rm -rf $S'
+laisse "$p" 'T=$(mktemp -d); rm -rf "${T}"'
+laisse "$p" 'T=$(mktemp -d); rm -rf "$T/out" "$T"/build'
+laisse "$p" 'cd src && T=$(mktemp -d) && rm -rf "$T"'
+laisse "$p" 'rm -rf "$TMPDIR/essai"'
+laisse "$p" 'rm -rf ${TMPDIR}/a/b/*'
+laisse "$p" "rm -rf $TMPDIR/essai"
+laisse "$p" "rm -rf $TMPDIR/a/b/*"
+# The system's /tmp counts unless it holds the repository, as it does here.
+case "$p" in
+  /tmp/* | /var/tmp/* | /private/tmp/*) demande "$p" 'rm -rf /tmp/essai' ;;
+  *) laisse "$p" 'rm -rf /tmp/essai' ;;
+esac
+demande "$p" 'T=$(mktemp -d); rm -rf "$T/../.."'
+demande "$p" 'T=$(mktemp -d); rm -rf "$U"' 'rm -rf $U'
+demande "$p" 'T=$(mktemp -d); rm -rf "$T/$X"'
+demande "$p" 'U=$(pwd); rm -rf "$U"' 'rm -rf $U'
+demande "$p" 'rm -rf "$T"' 'rm -rf $T'
+demande "$p" 'T=$(mktemp -d); rm -rf "$T" ..' 'rm -rf ..'
+demande "$p" 'rm -rf /tmp'
+demande "$p" 'rm -rf /tmp/*'
+demande "$p" 'rm -rf /tmp/../etc'
+demande "$p" 'rm -rf /tmpx/essai'
+demande "$p" 'rm -rf "$TMPDIR"'
+demande "$p" "rm -rf $TMPDIR"
+demande "$p" "rm -rf $TMPDIR/*"
+demande "$p" "rm -rf $TMPDIR/../x"
+demande "$p" 'echo $(mktemp -d); T=x; rm -rf "$T"' 'rm -rf $T'
 demande "$p" 'cat .env' 'reading .env'
 demande "$p" 'source .env.local' 'reading .env.local'
 demande "$p" '. .env'
