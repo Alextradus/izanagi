@@ -555,4 +555,29 @@ for mot in "0.12.0" "Security domains"; do
   grep -qF -- "$mot" skills/upgrade/SKILL.md || echoue "skills/upgrade does not name $mot"
 done
 
+# 0.12, decisions 210 to 213: the flows read the CVE alerts.
+[[ -f references/cve-alerts.md ]] || echoue "references/cve-alerts.md missing"
+for mot in 'cve.sh" list' 'cve.sh" check' 'dismissed_reason=' 'tolerable_risk' 'not_used' 'CVE gate: skipped'; do
+  grep -qF -- "$mot" references/cve-alerts.md || echoue "references/cve-alerts.md does not name $mot"
+done
+for s in milestone task fix; do
+  grep -qF 'cve.sh" list' "skills/$s/SKILL.md" || echoue "skills/$s does not run cve.sh list"
+  grep -qF 'references/cve-alerts.md' "skills/$s/SKILL.md" || echoue "skills/$s does not point to references/cve-alerts.md"
+done
+for s in milestone fix; do
+  grep -qF 'cve.sh" check' "skills/$s/SKILL.md" || echoue "skills/$s does not run cve.sh check"
+done
+# The gate is in step 1 of the closing, and in phase 5 next to the audit.
+grep -E '^1\. Run `state.sh set phase=closing' skills/milestone/SKILL.md | grep -qF 'cve.sh" check' ||
+  echoue "skills/milestone: the CVE gate is not in step 1 of the closing"
+awk '/Major version and audit/ { a = NR } /cve.sh" check/ && !c { c = NR } /Run the verification on the milestone branch/ { v = NR } END { exit !(a && c && a < c && c < v) }' skills/milestone/SKILL.md ||
+  echoue "skills/milestone: cve.sh check is not next to the audit proposal"
+# The fix passes the gate before its tag.
+grep -E '^3\. \*\*Publishing' skills/fix/SKILL.md | grep -qF 'cve.sh" check' || echoue "skills/fix: the CVE gate is not before the tag"
+grep -qF 'vulnerability-alerts' skills/init/SKILL.md || echoue "skills/init does not propose the Dependabot alerts"
+grep -qF 'status.sh" --cve' skills/status/SKILL.md || echoue "skills/status does not run status.sh --cve"
+for mot in 'cve thresholds' 'dependabot alerts'; do
+  grep -qF -- "| \`$mot\` |" skills/doctor/SKILL.md || echoue "skills/doctor has no row $mot"
+done
+
 echo "skills.sh: all cases pass"

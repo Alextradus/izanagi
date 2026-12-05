@@ -47,6 +47,8 @@ Run `state.sh get`, the first line that applies:
 | the state says `flow=task` | say so and stop: test feedback on a small change is handled in `/izanagi:task` |
 | no state | a fix **outside a milestone** starts. Check that the working tree is clean and that the repository has a remote, then go back to the up-to-date main branch, which is the base |
 
+Outside a milestone, then run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/cve.sh" list` and handle its answer per "At the start of a flow" in `${CLAUDE_PLUGIN_ROOT}/references/cve-alerts.md`. In a milestone, the milestone already did it.
+
 End: you announce in one line the case, the base and whether you resume or start.
 
 ## 2. Branch and state
@@ -116,12 +118,12 @@ End: the PR is open and the user confirms the bug is gone.
 
 1. Run `state.sh set phase=closing --commit`.
 2. **Lesson.** If the state's review round is 2 or more, or if `bash "${CLAUDE_PLUGIN_ROOT}/scripts/refusals.sh" fix/<short name>` prints a line, ask the user: "a lesson to keep?", citing what was costly. On a yes, start `izanagi:retro` with the Skill tool for that lesson only: it writes it and commits it on the branch. Otherwise, ask nothing.
-3. **Publishing.** Ask the user: "publish this fix?". On a no, change nothing. The fix has no tag, and step 8 is skipped, as is the changelog writing that follows. On a yes, write the patch's section in `CHANGELOG.md`: `## [X.Y.Z] - <today's date>`, with the version section 6 bumped, one line under the Fixed category (`### Fixed` in English, its translation in the language of the `language` key, `### Corrigé` in French), which says what the project's user no longer sees. If `CHANGELOG.md` does not exist, create it with its header as `izanagi:milestone` does. Commit the section (`docs: changelog <version>`). `release.yml` fails without it, and it must be on the merge commit before the tag.
+3. **Publishing.** Ask the user: "publish this fix?". On a no, change nothing. The fix has no tag, and step 8 is skipped, as is the changelog writing that follows. On a yes, first pass the CVE gate: run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/cve.sh" check` and follow "The gate" of `${CLAUDE_PLUGIN_ROOT}/references/cve-alerts.md`, since no tag goes out while it stops the flow. Then write the patch's section in `CHANGELOG.md`: `## [X.Y.Z] - <today's date>`, with the version section 6 bumped, one line under the Fixed category (`### Fixed` in English, its translation in the language of the `language` key, `### Corrigé` in French), which says what the project's user no longer sees. If `CHANGELOG.md` does not exist, create it with its header as `izanagi:milestone` does. Commit the section (`docs: changelog <version>`). `release.yml` fails without it, and it must be on the merge commit before the tag.
 4. Run `state.sh clear`, without `--commit`, and delete the journal with `git rm -f --ignore-unmatch`, which works even if a journal line is not committed or if the journal does not exist. Then run `git add -u -- .izanagi`, which stages the deletion of the state. Check that `git ls-files .izanagi` lists neither `state.env` nor the journal, then make a single commit `chore(izanagi): end of fix <short name>` and push.
 5. Read the version of the up-to-date main branch again (`references/versions.md`): if another PR took the same patch, bump it again before merging, and carry the number into the changelog section's title if you wrote it.
 6. Merge the PR into the main branch, with the user's agreement, once its CI is finished and green on the commit of step 4 ("Waiting for the CI", outside steps).
 7. Go back to the up-to-date main branch, then delete the `fix/<short name>` branch, locally and on the remote.
-8. If the user wanted to publish, set the tag `vX.Y.Z` on the merge commit, then ask for their agreement before pushing it. After the push, say that `release.yml` publishes the release. If the `Deployment` line of `docs/agents/harness.md` carries a command (and not "to define"), propose `gh workflow run deploy.yml -f tag=vX.Y.Z` and only run it with the user's agreement.
+8. If the user wanted to publish, set the tag `vX.Y.Z` on the merge commit once `bash "${CLAUDE_PLUGIN_ROOT}/scripts/cve.sh" check` passes again, since an alert may have come in since step 3 ("The gate" of `${CLAUDE_PLUGIN_ROOT}/references/cve-alerts.md`), then ask for their agreement before pushing it. After the push, say that `release.yml` publishes the release. If the `Deployment` line of `docs/agents/harness.md` carries a command (and not "to define"), propose `gh workflow run deploy.yml -f tag=vX.Y.Z` and only run it with the user's agreement.
 
 **In a milestone.**
 

@@ -310,6 +310,34 @@ if [[ -f $harness ]]; then
   fi
 fi
 
+# The thresholds of cve.sh (decision 210): cve_score between 0 and 10, cve_epss between
+# 0 and 1.
+seuils=""
+for cle_cve in cve_score:10 cve_epss:1; do
+  valeur="$(kv_get "$cible/.izanagi/config.env" "${cle_cve%%:*}" || true)"
+  if [[ ! $valeur =~ ^[0-9]+(\.[0-9]+)?$ ]] ||
+    ! LC_ALL=C awk -v v="$valeur" -v m="${cle_cve#*:}" 'BEGIN { exit !(v + 0 <= m + 0) }'; then
+    seuils+="${seuils:+; }${cle_cve%%:*} must be between 0 and ${cle_cve#*:} (${valeur:-missing})"
+  fi
+done
+if [[ -z $seuils ]]; then ok "cve thresholds"; else ecart "cve thresholds" "$seuils"; fi
+
+# Dependabot alerts enabled (decision 210). The alerts endpoint says when they are
+# disabled; `GET repos/{owner}/{repo}/vulnerability-alerts` answers 404 both when they
+# are disabled and when the token lacks the admin:repo_hook scope (read on github.com,
+# 2026-12-04), so doctor does not rely on it.
+if ! command -v gh >/dev/null 2>&1; then
+  ecart "dependabot alerts" "gh is missing from the PATH"
+elif ! gh auth status >/dev/null 2>&1; then
+  ecart "dependabot alerts" "gh is not logged in: run gh auth login"
+elif erreur_dep="$(cd "$cible" && gh api 'repos/{owner}/{repo}/dependabot/alerts?per_page=1' 2>&1 >/dev/null)"; then
+  ok "dependabot alerts"
+elif grep -qi 'disabled' <<<"$erreur_dep"; then
+  ecart "dependabot alerts" "disabled, enable them in the repository settings or run gh api -X PUT repos/{owner}/{repo}/vulnerability-alerts"
+else
+  ecart "dependabot alerts" "cannot read them: $(tr -d '\r' <<<"$erreur_dep" | grep -v '^[[:space:]]*$' | tail -1)"
+fi
+
 # Consistency of the state with git: git wins, this check reports the gap.
 etat="$cible/.izanagi/state.env"
 branche="$(git -C "$cible" rev-parse --abbrev-ref HEAD 2>/dev/null || true)"

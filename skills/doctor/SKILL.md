@@ -1,6 +1,6 @@
 ---
 name: doctor
-description: Check the machine and the Izanagi framework of a project (tools, Playwright browsers, mutation tools, hooks, settings, framework version, verification contract, audit folder and security domains, consistency of the state with git) and propose the fix of each gap. Run it when a flow behaves unexpectedly or after changing machines.
+description: Check the machine and the Izanagi framework of a project (tools, Playwright browsers, mutation tools, hooks, settings, framework version, verification contract, audit folder and security domains, CVE thresholds and Dependabot alerts, consistency of the state with git) and propose the fix of each gap. Run it when a flow behaves unexpectedly or after changing machines.
 ---
 
 # Doctor
@@ -50,6 +50,8 @@ Return the script's output in a code block, then the list of gaps. For each, giv
 | `contract` | `bash "${CLAUDE_PLUGIN_ROOT}/scripts/check-contract.sh" <root>` for the detail, then the fix of each rule |
 | `audit ignored` | add the line `audit/` to `.izanagi/.gitignore`, so that the runs of `/izanagi:audit` stay out of git |
 | `security domains` | `/izanagi:upgrade`, which proposes the domains as `init` does, when the line is missing. For an unknown domain, replace it in the `**Security domains**` line of `docs/agents/harness.md` with one of the files of `${CLAUDE_PLUGIN_ROOT}/references/security/domains/` |
+| `cve thresholds` | set `cve_score` to a number between 0 and 10 and `cve_epss` to a number between 0 and 1 in `.izanagi/config.env`, written with a dot (8.0 and 0.10 by default) |
+| `dependabot alerts` | when they are disabled, propose `gh api -X PUT repos/{owner}/{repo}/vulnerability-alerts` (admin role of the repository) or the repository's settings, and run it only with the user's agreement. When they cannot be read, check that `gh` is logged in with access to the repository's alerts (`security_events` scope); without a GitHub repository, the check stays a gap until the remote exists |
 | `state` | git wins. On a flow branch, `/izanagi:milestone` fixes the state. On the main branch, delete `.izanagi/state.env` through a PR |
 
 Wait for the user's agreement before running a fix.

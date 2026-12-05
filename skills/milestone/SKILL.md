@@ -47,6 +47,7 @@ Read the state before acting:
 - `git remote -v`. Without a remote, PRs are impossible: before the slices phase, have the remote repository created. With `mattpocock-skills:wizard`, start it. Otherwise, propose `gh repo create <name> --private --source . --remote origin` and run it with the user's agreement;
 - the current branch and `git log` of the main branch;
 - the milestone plan in the plans and its journals (the milestone journal and the slice journals), if they exist.
+- the CVE alerts of the repository: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/cve.sh" list`, handled per "At the start of a flow" in `${CLAUDE_PLUGIN_ROOT}/references/cve-alerts.md`.
 
 Deduce the phase from git, the first line that applies:
 
@@ -142,6 +143,8 @@ In `group`, only the owner carries this phase (section 1): for anyone else, say 
    - otherwise with `--since <main branch>` as scope, the milestone's changes. On a refusal, note `Audit: declined`.
 
    The audit never blocks the milestone. Each confirmed finding goes through section 8 as broken behaviour, before the verification.
+
+   Next to the audit proposal, run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/cve.sh" check`, so that a blocking alert shows before the PR and not at the closing only. On code 1, show the blocking alerts and propose their ways out as "The gate" of `${CLAUDE_PLUGIN_ROOT}/references/cve-alerts.md` says. The review goes on, since the gate itself is at the closing.
 4. Run the verification on the milestone branch. It must pass before the PR.
 5. Push the milestone branch, then open the PR: `gh pr create --base <main branch>`, body passed through `--body-file`. The body follows the four headings of the project's `.github/pull_request_template.md`: the first summarises the milestone slice by slice, the second points to the spec, the third says how to try it and pastes the verification output, the fourth gives the retained level.
 6. Run `state.sh set phase=test --commit` and push.
@@ -158,7 +161,7 @@ End of phase: the user explicitly accepts the milestone.
 
 In `group`, only the owner carries the closing, the tag and the retrospective (section 1): for anyone else, say so and stop. Once the acceptance is received, everything that changes a file happens on the milestone branch, before the merge. The main branch only receives the PR's merge and the tag.
 
-1. Run `state.sh set phase=closing --commit`. In a game, then read the GDD (`gdd` key of `.izanagi/config.env`) with the user: it must describe the game as merged, including what the test feedback changed. Commit its changes on the milestone branch (`docs: gdd`).
+1. Run `state.sh set phase=closing --commit`. In a game, then read the GDD (`gdd` key of `.izanagi/config.env`) with the user: it must describe the game as merged, including what the test feedback changed. Commit its changes on the milestone branch (`docs: gdd`). Then pass the CVE gate: run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/cve.sh" check` and follow "The gate" of `${CLAUDE_PLUGIN_ROOT}/references/cve-alerts.md`. No step of the closing runs while it stops the flow.
 2. Bump the version and commit (`${CLAUDE_PLUGIN_ROOT}/references/versions.md`): the next major, with minor and patch at zero (0.11.0 gives 1.0.0, 1.4.0 gives 2.0.0), when the milestone journal has the line `Major version: yes`; the next minor otherwise.
 3. Write the version section in `CHANGELOG.md`. Title: `## [X.Y.Z] - <today's date>`, where `X.Y.Z` is the version step 2 just bumped. Write the categories and the lines in the language of the `language` key: `### Added`, `### Changed`, `### Fixed` and `### Removed` in English, their translation in another language (`### Ajouté`, `### Modifié`, `### Corrigé`, `### Retiré` in French). Take the material from the PRs merged into the main branch since the last tag (`gh pr list --state merged --limit 1000 --base <main branch> --search "merged:>=<tag date>"`, the tag date coming from `git log -1 --format=%cs <last tag>`). Leave out those the tag already contains, merged the same day before it. If there is no tag yet, first release, take all merged PRs. Also take the slice PRs, which target the milestone branch (`gh pr list --state merged --limit 1000 --base <milestone branch>`). Write one line per change visible to the project's user, under the category that fits it, without copying a commit title. Leave out empty categories. If `CHANGELOG.md` does not exist, create it with its header (`# Changelog`, or its translation, then a sentence saying the file follows Keep a Changelog). Show the section to the user, fix it per their remarks, then commit it on the milestone branch (`docs: changelog <version>`). `release.yml` fails without this section, and it must be on the merge commit before the tag.
 4. Read `CONTEXT.md` again: each term the milestone introduced is in it, defined by its meaning for the user. Commit if it changes.
