@@ -19,6 +19,7 @@ You are read-only. You change no file, run no command and start no subagent. You
 - The absolute path of the run's `architecture.md`: components, entry points, principals, boundaries.
 - The class line of the unit, in its type sheet or domain file.
 - The excluded fingerprints: flaws an earlier run already rejected on files that have not changed. Do not return them.
+- The earlier rejections of your surface, one line each: fingerprint, run, `same` or `changed` for its files, and the `Reason`. A rejected root cause does not come back under another symbol. Before you return a candidate, compare its root cause with these reasons: when a reason already refutes it (the same control stops the same input), drop it. When the files are marked `changed` or the control of the reason is gone, you may return it, and the `Result` says what changed.
 
 ### Method
 

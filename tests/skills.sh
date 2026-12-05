@@ -607,6 +607,15 @@ for mot in 'evidence.md' '`hunt`' '`critic`' 'Checked:'; do
   grep -qF -- "$mot" agents/security-hunter.md || echoue "agents/security-hunter.md does not name $mot"
 done
 
+# 0.13.1, #99: the hunters see the earlier rejections, the verifiers the earlier record.
+for mot in 'audit.sh rejected' 'audit.sh earlier' 'drift'; do
+  grep -qF -- "$mot" skills/audit/SKILL.md || echoue "skills/audit does not name $mot"
+done
+grep -qF -- 'earlier rejections' agents/security-hunter.md || echoue "agents/security-hunter.md does not take the earlier rejections"
+for mot in 'Changed because:' 'Earlier:'; do
+  grep -qF -- "$mot" agents/security-verifier.md || echoue "agents/security-verifier.md does not name $mot"
+done
+
 # 0.12, decisions 200 and 201: the milestone proposes an audit and asks about a major version.
 for mot in "/izanagi:audit" "Major version: yes" "Deployment" "Audit: declined"; do
   grep -qF -- "$mot" skills/milestone/SKILL.md || echoue "skills/milestone does not name $mot"

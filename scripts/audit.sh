@@ -10,6 +10,13 @@
 #   audit.sh prior <audit folder>           one line per fingerprint of earlier runs whose
 #                                           Files hashes all match the working tree:
 #                                           <fingerprint>\t<verdict>\t<run name>
+#   audit.sh rejected <audit folder> [<path>…]   the rejected records of earlier runs, for the
+#                                           hunters: <fingerprint>	<run>	<same|changed>	<Reason>;
+#                                           with paths, those whose fingerprint path is, or is
+#                                           under, one of them
+#   audit.sh earlier <audit folder> <fingerprint>   the newest earlier record of a fingerprint,
+#                                           for its verifier: <run>	<verdict>	<severity>	
+#                                           <same|changed>	<note>, `-` for a missing value
 #   audit.sh visibility                     `public` or `private`
 #   audit.sh advisory <run> <fingerprint> [<login>…]   draft security advisory; prints its GHSA id
 #   audit.sh issue <run> <fingerprint>      issue labelled `security`; prints its number
@@ -274,11 +281,33 @@ cmd_check() {
   echo "audit.sh: ok"
 }
 
-cmd_prior() {
-  [[ $# -eq 1 ]] || refuse "usage: audit.sh prior <audit folder>"
-  local dossier=${1%/} racine run nom i fp fichiers entree chemin hash ok
-  declare -A decision=()
-  racine="$(repo_root)"
+# files_unchanged <record index>: returns 0 when the `Files` line is not empty and every
+# file of it still exists in the working tree with its recorded hash.
+files_unchanged() {
+  local fichiers entree chemin hash
+  fichiers="$(field "$1" Files || true)"
+  [[ -n $fichiers ]] || return 1
+  while IFS= read -r entree; do
+    [[ -n $entree ]] || continue
+    chemin="${entree%@*}"
+    if [[ $entree != *@* ]] || ! inside_repo "$chemin" || [[ ! -f $racine/$chemin ]]; then
+      return 1
+    fi
+    hash="$(git -C "$racine" hash-object -- "$chemin")"
+    [[ $hash == "${entree##*@}" ]] || return 1
+  done < <(split_list "$fichiers")
+}
+
+# load_history <audit folder>: reads every run of the folder, the oldest first, so that
+# the record of the newest run decides. Fills, by fingerprint: H_VERDICT, H_SEVERITY,
+# H_NOTE (the Reason of a rejected record, the Missing fact of a record to validate, the
+# Result of a confirmed one, on one line), H_RUN, H_SAME (`same` when the Files hashes all
+# match the working tree, `changed` otherwise), and H_ORDER (the fingerprints). Needs
+# $racine.
+load_history() {
+  local dossier=$1 run nom i fp note
+  declare -gA H_VERDICT=() H_SEVERITY=() H_NOTE=() H_RUN=() H_SAME=()
+  H_ORDER=()
   [[ -d $dossier ]] || return 0
   # Oldest first: by date, then by number.
   while IFS= read -r nom; do
@@ -287,35 +316,77 @@ cmd_prior() {
     read_findings "$run/findings.md"
     for i in "${!REC_FP[@]}"; do
       fp="${REC_FP[i]}"
-      fichiers="$(field "$i" Files || true)"
-      ok=1
-      [[ -n $fichiers ]] || ok=0
-      while IFS= read -r entree; do
-        [[ -n $entree ]] || continue
-        chemin="${entree%@*}"
-        if [[ $entree != *@* ]] || ! inside_repo "$chemin" || [[ ! -f $racine/$chemin ]]; then
-          ok=0
-          break
-        fi
-        hash="$(git -C "$racine" hash-object -- "$chemin")"
-        if [[ $hash != "${entree##*@}" ]]; then
-          ok=0
-          break
-        fi
-      done < <(split_list "$fichiers")
-      if ((ok)); then
-        decision[$fp]="$(field "$i" Verdict || true)"$'\t'"$nom"
-      else
-        decision[$fp]=""
-      fi
+      [[ -n ${H_VERDICT[$fp]:-} ]] || H_ORDER+=("$fp")
+      H_VERDICT[$fp]="$(field "$i" Verdict || true)"
+      H_SEVERITY[$fp]="$(field "$i" Severity || true)"
+      note="$(field "$i" Reason || field "$i" Missing-fact || field "$i" Result || true)"
+      H_NOTE[$fp]="${note//$'	'/ }"
+      H_RUN[$fp]="$nom"
+      if files_unchanged "$i"; then H_SAME[$fp]=same; else H_SAME[$fp]=changed; fi
     done
   done < <(for run in "$dossier"/*/; do
     run="${run%/}"
-    printf '%s\n' "${run##*/}"
+    printf '%s
+' "${run##*/}"
   done | grep -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]+$' | sort -t- -k1,1n -k2,2n -k3,3n -k4,4n)
-  for fp in "${!decision[@]}"; do
-    [[ -z ${decision[$fp]} ]] || printf '%s\t%s\n' "$fp" "${decision[$fp]}"
+}
+
+cmd_prior() {
+  [[ $# -eq 1 ]] || refuse "usage: audit.sh prior <audit folder>"
+  local racine fp
+  racine="$(repo_root)"
+  load_history "${1%/}"
+  for fp in "${H_ORDER[@]}"; do
+    [[ ${H_SAME[$fp]} == same ]] || continue
+    printf '%s	%s	%s
+' "$fp" "${H_VERDICT[$fp]}" "${H_RUN[$fp]}"
   done | sort
+}
+
+# rejected <audit folder> [<path>…]: the rejected records of earlier runs, to show a
+# hunter the reasons of a rejection so that it does not return a sibling of the same root
+# cause under another symbol (#99). A record is rejected when the newest record of its
+# fingerprint is. With paths, only the records whose fingerprint path is one of them or
+# lies under one of them. Unlike `prior`, a record whose files changed is listed too, so
+# that the hunter checks whether the change removed the reason.
+cmd_rejected() {
+  [[ $# -ge 1 ]] || refuse "usage: audit.sh rejected <audit folder> [<path>…]"
+  local racine fp chemin p garde
+  racine="$(repo_root)"
+  local dossier=${1%/}
+  shift
+  load_history "$dossier"
+  for fp in "${H_ORDER[@]}"; do
+    [[ ${H_VERDICT[$fp]} == rejected ]] || continue
+    chemin="${fp#*:}"
+    chemin="${chemin%%:*}"
+    garde=1
+    if (($# > 0)); then
+      garde=0
+      for p in "$@"; do
+        p="${p%/}"
+        if [[ $chemin == "$p" || $chemin == "$p"/* ]]; then garde=1; break; fi
+      done
+    fi
+    ((garde)) || continue
+    printf '%s	%s	%s	%s
+' "$fp" "${H_RUN[$fp]}" "${H_SAME[$fp]}" "${H_NOTE[$fp]:--}"
+  done | sort
+}
+
+# earlier <audit folder> <fingerprint>: the newest earlier record of the fingerprint, on
+# one line `<run>	<verdict>	<severity>	<files>	<note>`, to give a verifier the
+# record it must justify any change against (#99). `severity` and `note` are `-` when
+# the record has none. Nothing when no earlier run holds the fingerprint. The record is
+# given whether or not its files changed: `files` says `same` or `changed`.
+cmd_earlier() {
+  [[ $# -eq 2 ]] || refuse "usage: audit.sh earlier <audit folder> <fingerprint>"
+  local racine fp=$2
+  racine="$(repo_root)"
+  load_history "${1%/}"
+  [[ -n ${H_VERDICT[$fp]:-} ]] || return 0
+  printf '%s	%s	%s	%s	%s
+' "${H_RUN[$fp]}" "${H_VERDICT[$fp]}" "${H_SEVERITY[$fp]:--}" "${H_SAME[$fp]}" "${H_NOTE[$fp]:--}"
 }
 
 cmd_visibility() {
@@ -392,8 +463,10 @@ case "$commande" in
     ;;
   check) cmd_check "$@" ;;
   prior) cmd_prior "$@" ;;
+  rejected) cmd_rejected "$@" ;;
+  earlier) cmd_earlier "$@" ;;
   visibility) cmd_visibility "$@" ;;
   advisory) cmd_advisory "$@" ;;
   issue) cmd_issue "$@" ;;
-  *) refuse "usage: audit.sh new|slugs|check|prior|visibility|advisory|issue …" ;;
+  *) refuse "usage: audit.sh new|slugs|check|prior|rejected|earlier|visibility|advisory|issue …" ;;
 esac

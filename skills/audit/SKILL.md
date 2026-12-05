@@ -59,6 +59,11 @@ Run `audit.sh prior <audit folder>`. Each line is `<fingerprint>\t<verdict>\t<ru
 - A `confirmed` fingerprint is not hunted again. It goes straight to section 8, where a verifier says whether it still holds, and this run writes its own record for it, with the current hashes.
 - Anything else, and every changed file, is current work.
 
+`prior` matches a fingerprint exactly, so it does not stop a hunter from returning a sibling of a rejected root cause under another symbol (#99). Two more calls cover that and the drift of verdicts between runs:
+
+- `audit.sh rejected <audit folder> <surface path>…` lists, for the surface of a unit, the rejected records of earlier runs: `<fingerprint>	<run>	<same|changed>	<Reason>`. It lists a record whose files changed too, marked `changed`. Section 6 passes these lines to the hunter of that unit. A path under a surface matches.
+- `audit.sh earlier <audit folder> <fingerprint>` prints the newest earlier record of one fingerprint: `<run>	<verdict>	<severity>	<same|changed>	<note>`, where the note is the `Reason`, the `Missing fact` or the `Result` according to the verdict. Section 8 passes it to the verifier of that fingerprint. It prints nothing when no earlier run holds the fingerprint.
+
 When the audit folder holds no run besides this one, the report says that no earlier run exists.
 
 ## 6. Hunting
@@ -68,7 +73,8 @@ Start one `izanagi:security-hunter` subagent per `planned` unit, mode `hunt`, al
 - its unit: id, surface, boundary, class slug;
 - the absolute paths of `evidence.md` and of the run's `architecture.md`;
 - the class line of its unit, copied from its type sheet or domain file;
-- the excluded fingerprints of section 5.
+- the excluded fingerprints of section 5;
+- the earlier rejections of its surface: the lines of `audit.sh rejected <audit folder> <surface paths>`, each with its `Reason`, or the words `none` when the call prints nothing.
 
 Update the ledger from each answer: a unit with candidates becomes `candidate`, a unit without becomes `covered`, with the `Checked:` items summed up in its note. An answer without a `Checked:` line leaves the unit `planned`: start one more hunter for it, and if that one fails too, make it `deferred` with the reason. Keep the `Outside the unit:` items for section 7.
 
@@ -80,7 +86,9 @@ Add its rows to the ledger, numbered after the last id. If there are any, announ
 
 ## 8. Verification
 
-Merge the candidates that share a fingerprint, keeping the strongest trace. Add the `confirmed` fingerprints of section 5, with their earlier record. Start one `izanagi:security-verifier` subagent per candidate, all in parallel, and announce it in one line (`<n> security verifiers started`). Pass each one the candidate alone, the absolute paths of `evidence.md`, the type sheet and the domain files, and nothing of the other candidates. There is no second verification.
+Merge the candidates that share a fingerprint, keeping the strongest trace. Add the `confirmed` fingerprints of section 5, with their earlier record. Start one `izanagi:security-verifier` subagent per candidate, all in parallel, and announce it in one line (`<n> security verifiers started`). Pass each one the candidate alone, the absolute paths of `evidence.md`, the type sheet and the domain files, and nothing of the other candidates. Add the line of `audit.sh earlier <audit folder> <fingerprint>` for its fingerprint, or `no earlier record` when the call prints nothing. A candidate that a hunter returned as a sibling of an earlier rejection has no earlier record of its own: pass it the lines of `audit.sh rejected` for its path as well. There is no second verification.
+
+When the verifier's verdict or severity differs from the earlier record, the verifier must have named the fact in the code that explains it. If its answer names none, send the candidate back to that verifier once with the earlier record and the question, and keep the earlier verdict and severity when the answer still names no fact. A verdict that moves with no change in the code is drift, not information.
 
 Write each verified record into `findings.md`: the `### <fingerprint>` heading, then `**Verdict:**` and the fields the verifier returned for that verdict. Add the line `**Files:**`, each traced file followed by `@` and its `git hash-object`, separated by `, `. Run `audit.sh check <run>` and fix what it reports.
 
