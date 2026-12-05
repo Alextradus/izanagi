@@ -261,6 +261,19 @@ for mot in '`git lfs`' '`godot`, `godot (WSL)`' 'references/tools/'; do
   grep -qF -- "$mot" skills/doctor/SKILL.md || echoue "skills/doctor does not name \"$mot\""
 done
 grep -qF 'git lfs install --local --skip-repo' skills/init/SKILL.md || echoue "skills/init does not name git lfs install --local --skip-repo"
+# MCP servers (decisions 235, 236): a non-empty `## MCP` section in each
+# engine and tool sheet; the framing proposes them; doctor checks them; no
+# check, CI job or template depends on one.
+for f in references/engines/*.md references/tools/*.md; do
+  awk '/^## / { dedans = ($0 == "## MCP"); next } dedans && NF { trouve = 1 } END { exit !trouve }' "$f" ||
+    echoue "$f: the ## MCP section is missing or empty"
+done
+for mot in '.mcp.json' 'pinned version' 'local configuration' 'No verification step depends on an MCP server'; do
+  grep -qF -- "$mot" skills/milestone/SKILL.md || echoue "skills/milestone does not name \"$mot\""
+done
+grep -qF '`mcp <name>`' skills/doctor/SKILL.md || echoue "skills/doctor does not name mcp <name>"
+grep -qF 'No check depends on an MCP server' references/types/game.md || echoue "references/types/game.md does not say no check depends on an MCP server"
+grep -rliF 'mcp' templates/ && echoue "a file of templates/ names mcp"
 # New classes of the game sheet (decisions 237, 238), pointers to the sheets.
 for mot in 'Feedback missing for an action' 'Logic tied to rendering' 'Asset path the export does not produce' 'Editor code from an unknown source' 'MCP server without a pinned version' 'references/engines/' 'references/tools/'; do
   grep -qF -- "$mot" references/types/game.md || echoue "references/types/game.md does not name \"$mot\""

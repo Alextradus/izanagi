@@ -2140,4 +2140,31 @@ docteur_jeu
 grep -qE '^(ok|gap) +(git lfs|tool blender|godot)' <<<"$sortie" && echoue "doctor cli: game checks: $sortie"
 rm -rf "$tmp/dg-bin/git"
 
+# ============ doctor.sh and the MCP servers of .mcp.json (decision 236) ============
+# One line per server, read without jq: the command of a local server is on
+# the PATH or not; a remote server has no command to check. A fake `npx`.
+printf '#!/bin/sh\nexit 0\n' >"$tmp/dg-bin/npx"
+chmod +x "$tmp/dg-bin/npx"
+cat >"$tmp/dg/.mcp.json" <<'EOF'
+{
+  "mcpServers": {
+    "godot": {
+      "command": "npx",
+      "args": ["@coding-solo/godot-mcp@0.1.0", "{not a server}"],
+      "env": { "GODOT_PATH": "C:\\Godot \"4\"" }
+    },
+    "blender": { "command": "missing-tool", "args": [] },
+    "docs": { "type": "http", "url": "https://example.com/mcp" }
+  }
+}
+EOF
+docteur_jeu
+for l in 'ok      mcp godot' 'gap     mcp blender: command missing-tool missing' 'ok      mcp docs (remote, not checked)'; do
+  grep -qxF "$l" <<<"$sortie" || echoue "doctor mcp: \"$l\" missing: $sortie"
+done
+[[ $(grep -c ' mcp ' <<<"$sortie") -eq 3 ]] || echoue "doctor mcp: not one line per server: $sortie"
+rm "$tmp/dg/.mcp.json"
+docteur_jeu
+grep -q ' mcp ' <<<"$sortie" && echoue "doctor without .mcp.json: mcp lines: $sortie"
+
 echo "tools.sh: all cases pass"

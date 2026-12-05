@@ -98,6 +98,13 @@ If the spec does not exist yet, first start `izanagi:brainstorming`: it writes i
 
 `bash "${CLAUDE_PLUGIN_ROOT}/scripts/doctor.sh" .` then checks each tool and its version. A tool already in `## Tools` is not proposed again; a later milestone adds a tool the same way.
 
+**MCP servers of a game.** Then read the `## MCP` section of the engine sheet (`${CLAUDE_PLUGIN_ROOT}/references/engines/<engine>.md`) and of the sheet of each tool in `## Tools`, and propose their servers: what each lets an agent do, whether it is official or community, and what it can touch (an editor addon runs code in the editor and writes to the project). The user decides, server by server:
+
+- A server the whole team uses goes in the project's `.mcp.json`, with a pinned version in its command (`npx @coding-solo/godot-mcp@<version>`, `uvx mcp-for-blender@<version>`). Write it only with the user's agreement, and commit it with the framing.
+- A server only this user wants stays in their local configuration (`claude mcp add` without `--scope project`), outside the repository.
+
+No verification step depends on an MCP server: `check.sh`, the CI and the flows never call one, so a project without its servers still passes its checks. A server already in `.mcp.json` is not proposed again. `doctor.sh` checks that the command of each server of `.mcp.json` exists.
+
 The framing is written on a `milestone/<short name>-framing` branch, because the main branch receives no direct push. Open a PR to the main branch with the spec, `CONTEXT.md` and, in a game, the GDD, and merge it with the user's agreement. If the plan follows in the same session, the same branch and the same PR also carry the plan.
 
 End of phase: the frontier is empty, the user confirms the agreement, each decision is in the spec, and the spec and `CONTEXT.md` (if it received a term) are committed (`docs:`).

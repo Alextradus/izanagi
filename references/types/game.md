@@ -23,6 +23,7 @@ Each engine has its own sheet in `references/engines/` (stack, verification, exp
 - Integration: the game loop without a window for N frames, with a fixed random seed. The test checks the final state, with the same tools.
 - Functional: the game binary run by the test, through its inputs outside play: `--version`, `--help`, a level, a song or a save passed as an argument, valid or not. The test checks the exit code, stdout, stderr and the written files, without opening a window (`assert_cmd` in Rust, `execa` with vitest, `subprocess` with pytest). In Rust, these tests go in `tests/functional_*.rs`, with the `functional` feature: a test in `tests/` that runs the binary belongs to this layer, not to integration. A game with a headless mode driven by an input file (`--headless --inputs game.txt`, which writes the final state) also writes its acceptance scenarios there.
 - What the functional layer does not cross, actual play, rendering and game feel, stays with the manual test. A slice whose visible behaviour can only be seen by playing has no `**Acceptance:**` line, and the plan says why.
+- No check depends on an MCP server, nor on Blender or Aseprite: `check.sh` and the CI never start one. An agent may use a server to look at the game while it works, but a test it writes runs without it.
 
 ## Default manual test
 
