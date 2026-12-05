@@ -134,6 +134,52 @@ if [[ -f $harness ]] && tr -d '\r' <"$harness" | grep -qxF -- '- **Type**: game.
   done < <(tr -d '\r' <"$harness" | sed -n 's/^- component: *//p')
 fi
 
+# --- MCP servers of the project's .mcp.json (decision 236): one line per
+# server. A local server's "command" must be on the PATH; a remote one (no
+# "command") is not checked. Read without jq: awk follows the nesting depth of
+# objects and arrays, skips what is inside strings, and prints each server of
+# "mcpServers" with its command, separated by a tab.
+if [[ -f $cible/.mcp.json ]]; then
+  while IFS=$'\t' read -r nom commande; do
+    if [[ -z $commande ]]; then
+      ok "mcp $nom (remote, not checked)"
+    elif command -v "$commande" >/dev/null 2>&1; then
+      ok "mcp $nom"
+    else
+      ecart "mcp $nom" "command $commande missing"
+    fi
+  done < <(tr -d '\r' <"$cible/.mcp.json" | awk '
+    { s = s $0 "\n" }
+    END {
+      n = length(s); prof = 0; chaine = 0; valeur = 0
+      for (i = 1; i <= n; i++) {
+        c = substr(s, i, 1)
+        if (chaine) {
+          if (c == "\\") { i++; mot = mot substr(s, i, 1) }
+          else if (c == "\"") {
+            chaine = 0
+            if (valeur) { if (prof == 3 && serveur != "" && cle == "command") commande = mot; valeur = 0 }
+            else attente = mot
+          } else mot = mot c
+        }
+        else if (c == "\"") { chaine = 1; mot = "" }
+        else if (c == ":") { cle = attente; valeur = 1 }
+        else if (c == ",") valeur = 0
+        else if (c == "{" || c == "[") {
+          prof++
+          if (c == "{" && prof == 2) dans = (cle == "mcpServers")
+          if (c == "{" && prof == 3 && dans) { serveur = cle; commande = "" }
+          valeur = 0
+        }
+        else if (c == "}" || c == "]") {
+          if (c == "}" && prof == 3 && serveur != "") { print serveur "\t" commande; serveur = "" }
+          if (c == "}" && prof == 2) dans = 0
+          prof--
+        }
+      }
+    }')
+fi
+
 # Playwright browsers and mutation tools. `browser` and `mutation` are read in
 # config.env; a missing key means `no`, without a check or a gap.
 # Facts read on 2026-11-19:
