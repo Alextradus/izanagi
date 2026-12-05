@@ -4,23 +4,7 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and t
 
 ## [Unreleased]
 
-### Changed
-
-- A flow step makes one `chore(izanagi)` commit, not one for the state and one for the journal. `state.sh` takes `--with <path>` (repeatable, with `--commit`): the journal's pending lines go in the same commit as the state, or alone when the state did not change. `task`, `fix`, `milestone` and `review` write their journal lines without committing and let the next state commit carry them, and a review round commits its round and journal lines together. A state write with no change still makes no commit (#55, #57).
-
-### Fixed
-
-- The destructive-command hook no longer asks before `rm -rf` of a folder under the system temporary folder (`/tmp`, `/var/tmp`, `$TMPDIR`), or of a variable the same command sets from `mktemp` (`T=$(mktemp -d)`, then `rm -rf "$T"`). The temporary folder itself, a `..` in the path, a variable not set from `mktemp` and everything else outside the repository still ask (#49).
-- `/izanagi:init` checks each component's mutation tool (`cargo-mutants`, Stryker with its Vitest runner, `mutmut`) when `mutation` is going to be `yes`, after the lock file. It gives the install command of `doctor.sh` and runs it with your agreement. If you refuse, it writes `mutation=no`, instead of leaving `mutation=yes` on a project where no mutation pass can run (#60).
-- The plan review of `planning` checks each signature of the plan against the rules of the languages the plan touches (`references/languages/`, and the project's `docs/standards/`), before you approve the plan. A bare `f64` for a duration no longer reaches the first slice review and forces a rewrite of the later tasks (#50).
-- When a command of a slice (`**Try it:**`, a step, `manual_test`) cites data that git does not carry, the plan gives the slice a `**Test data:**` line saying where the data comes from. The slices phase checks that the data exists before the targeted test, and asks you to provide it if not (#52).
-- `/izanagi:upgrade` lists the flows in progress on other branches before it creates its branch, through `0.10.0.sh --check`, instead of meeting the refusal of the 0.10.0 migration once the branch exists (#98).
-- `/izanagi:upgrade` works on `task/izanagi-upgrade-<version>`. A branch of that name not merged into the main branch is an update left halfway, and `upgrade` resumes it. A merged one gets a suffix, `-2` then `-3` (#98).
-- `/izanagi:audit` no longer lets a hunter return a sibling of an already rejected root cause under another symbol. The new `audit.sh rejected <audit folder> [<path>…]` lists the rejected records of earlier runs with their `Reason`, `same` or `changed` for their files, and section 6 passes the lines for a unit's surface to its hunter, who drops a candidate that a reason already refutes (#99).
-- `/izanagi:audit` no longer lets the verdict or the severity of a fingerprint move between two runs on unchanged code. The new `audit.sh earlier <audit folder> <fingerprint>` prints the newest earlier record, and section 8 passes it to the verifier, who must name the `path:line` fact that explains a change in a `Changed because:` line. Without one, the audit keeps the earlier verdict and severity (#99).
-- `audit.sh advisory` refuses a private repository before any call to GitHub, and points to `audit.sh issue`. A 404 from the security advisories endpoint no longer reads `admin role needed`: it says that advisories are not available on the repository, or that the role is missing (#100).
-
-## [0.13.0] - 2026-12-05
+## [0.13.0] - 2026-12-06
 
 ### Added
 
@@ -37,6 +21,22 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and t
 - New failure classes in the game sheet: feedback missing for an action, logic tied to rendering, an asset path the export does not produce, editor code from an unknown source, an MCP server without a pinned version.
 - `docs/guide/games.md` describes the game type.
 - The 0.13.0 migration, run by `/izanagi:upgrade`, sets the version, adds the `gdd` key to a game, and prints `to merge` for `docs/agents/harness.md` when the `Engine` line or the `## Tools` section is missing, and for `.gitattributes` when Git LFS lines are missing. `upgrade` then asks for the engine and runs `game.sh lfs`. The component's stack does not change. It runs while a flow is open.
+
+### Changed
+
+- A flow step makes one `chore(izanagi)` commit, not one for the state and one for the journal. `state.sh` takes `--with <path>` (repeatable, with `--commit`): the journal's pending lines go in the same commit as the state, or alone when the state did not change. `task`, `fix`, `milestone` and `review` write their journal lines without committing and let the next state commit carry them, and a review round commits its round and journal lines together. A state write with no change still makes no commit (#55, #57).
+
+### Fixed
+
+- The destructive-command hook no longer asks before `rm -rf` of a folder under the system temporary folder (`/tmp`, `/var/tmp`, `$TMPDIR`), or of a variable the same command sets from `mktemp` (`T=$(mktemp -d)`, then `rm -rf "$T"`). The temporary folder itself, a `..` in the path, a variable not set from `mktemp` and everything else outside the repository still ask (#49).
+- `/izanagi:init` checks each component's mutation tool (`cargo-mutants`, Stryker with its Vitest runner, `mutmut`) when `mutation` is going to be `yes`, after the lock file. It gives the install command of `doctor.sh` and runs it with your agreement. If you refuse, it writes `mutation=no`, instead of leaving `mutation=yes` on a project where no mutation pass can run (#60).
+- The plan review of `planning` checks each signature of the plan against the rules of the languages the plan touches (`references/languages/`, and the project's `docs/standards/`), before you approve the plan. A bare `f64` for a duration no longer reaches the first slice review and forces a rewrite of the later tasks (#50).
+- When a command of a slice (`**Try it:**`, a step, `manual_test`) cites data that git does not carry, the plan gives the slice a `**Test data:**` line saying where the data comes from. The slices phase checks that the data exists before the targeted test, and asks you to provide it if not (#52).
+- `/izanagi:upgrade` lists the flows in progress on other branches before it creates its branch, through `0.10.0.sh --check`, instead of meeting the refusal of the 0.10.0 migration once the branch exists (#98).
+- `/izanagi:upgrade` works on `task/izanagi-upgrade-<version>`. A branch of that name not merged into the main branch is an update left halfway, and `upgrade` resumes it. A merged one gets a suffix, `-2` then `-3` (#98).
+- `/izanagi:audit` no longer lets a hunter return a sibling of an already rejected root cause under another symbol. The new `audit.sh rejected <audit folder> [<path>…]` lists the rejected records of earlier runs with their `Reason`, `same` or `changed` for their files, and section 6 passes the lines for a unit's surface to its hunter, who drops a candidate that a reason already refutes (#99).
+- `/izanagi:audit` no longer lets the verdict or the severity of a fingerprint move between two runs on unchanged code. The new `audit.sh earlier <audit folder> <fingerprint>` prints the newest earlier record, and section 8 passes it to the verifier, who must name the `path:line` fact that explains a change in a `Changed because:` line. Without one, the audit keeps the earlier verdict and severity (#99).
+- `audit.sh advisory` refuses a private repository before any call to GitHub, and points to `audit.sh issue`. A 404 from the security advisories endpoint no longer reads `admin role needed`: it says that advisories are not available on the repository, or that the role is missing (#100).
 
 ## [0.12.0] - 2026-12-05
 
