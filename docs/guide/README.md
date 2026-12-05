@@ -5,9 +5,9 @@ The [README](../../README.md) gives the basics: installing the plugin, setting u
 | Page | What it covers |
 |---|---|
 | [Getting started](getting-started.md) | prerequisites, installation, `/izanagi:init` in an empty folder or an existing project, the language, the team, joining a project from another machine, the files set up, the stacks, `upgrade`, `doctor` and `status` |
-| [Flows](flows.md) | the workflow diagram, the milestone phase by phase, working as a group, `task`, `fix`, the convergent review, the risk levels, waiting for the CI, the retrospective, the internal skills and the subagents |
+| [Flows](flows.md) | the workflow diagram, the milestone phase by phase, working as a group, `task`, `fix`, the security audit, the convergent review, the risk levels, waiting for the CI, the retrospective, the internal skills and the subagents |
 | [Tests](tests.md) | the three test layers, the double loop, mutation testing, the rules per language |
-| [Guardrails](guardrails.md) | the four hooks and the security set up in the project |
+| [Guardrails](guardrails.md) | the four hooks, the security set up in the project, the security domains and the CVE alerts |
 | [Release](release.md) | the changelog, the GitHub release, the deliverable per application type, the deployment |
 
 ## Vocabulary
@@ -23,6 +23,9 @@ The [README](../../README.md) gives the basics: installing the plugin, setting u
 - **Journal**: the trace of a flow, versioned on its branch, which the retrospective reads. A milestone has one journal per slice.
 - **Team**: the `team` key, `solo` or `group`. In `group`, several people take slices of the same milestone.
 - **Owner**: the person who opened a milestone. In `group`, they carry the framing, the plan, the milestone review, the test and the closing.
+- **Security domain**: a family of vulnerability classes that applies to some projects only (supply chain, LLM agents, native memory…), named in `docs/agents/harness.md`.
+- **Audit**: a read-only security review of the project's source by `/izanagi:audit`, with a registry of what it covered.
+- **Blocking alert**: a Dependabot alert with a high score and a known exploitation, which stops the closing of a milestone and the tag of a fix.
 
 ## The decisions
 

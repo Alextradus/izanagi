@@ -2,6 +2,27 @@
 
 This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project follows [semantic versioning](https://semver.org/spec/v2.0.0.html). Each entry names the commands, scripts and keys as they were in that version.
 
+## [0.12.0] - 2026-12-05
+
+### Added
+
+- `/izanagi:audit [--since <ref> | <path>…]`, a read-only security audit of the project's source. It writes a registry of units (surface, trust boundary, vulnerability class) in `.izanagi/audit/<date>-<n>/ledger.md`, announces the count of subagents and waits for your agreement, then runs one `security-hunter` per unit, one critic that names the units the registry misses, and one `security-verifier` per candidate. `report.md` gives the confirmed findings by severity, the findings to validate, the count of rejected ones and what was not covered, with the line `Partial: yes` when units were left aside. A second run on unchanged files reuses the earlier verdicts. Each confirmed finding can be published with your agreement, as a draft security advisory on a public repository or as an issue labelled `security` on a private one, and is proposed for `/izanagi:fix` at the high level.
+- `scripts/audit.sh` (`new`, `slugs`, `check`, `prior`, `visibility`, `advisory`, `issue`) creates an audit run, checks its files and publishes its findings.
+- The security domains: seven files in `references/security/domains/` (`supply-chain`, `llm-agents`, `auth-sessions`, `data-isolation`, `resource-exhaustion`, `cloud-deployment`, `native-memory`), each with the classes it adds. `init` proposes them from the type and the repository's content, and writes them to the `**Security domains**` line of `docs/agents/harness.md`. The "Security" section of each type sheet now lists classes with a slug. `references/security/evidence.md` sets the bar of a finding, its verdicts and its severities.
+- At the high risk level, a fresh `security-verifier` tries to refute each Important finding of `reviewer-security`, and sees that finding alone. A `confirmed` finding stays Important, a finding `to validate` becomes a Judgment, a `rejected` one is dismissed with its reason in the journal.
+- Before its pull request to the main branch, the milestone proposes an audit: on the whole project when it has a deployment command, no `v*` tag yet, or a new major version, and on its own changes otherwise. The audit never blocks the milestone, and a refusal is noted in the journal.
+- `scripts/cve.sh` (`list`, `check`, `publish`) reads the open Dependabot alerts. An alert is blocking when its CVSS score reaches `cve_score` (8.0) and an exploitation is known: the CVSS vector, the CISA KEV catalogue, or an EPSS of at least `cve_epss` (0.10). It is watched when its score reaches `cve_score` and it can be reached from the network without a privilege. Both thresholds are keys of `.izanagi/config.env`.
+- `milestone`, `task` and `fix` list these alerts at their start, and propose to publish each one as a draft advisory or an issue. A blocking alert stops the closing of a milestone and the tag of a fix until it is fixed or dismissed on GitHub with a comment. When the alerts cannot be read, the flow goes on only if you say so, and the journal keeps `CVE gate: skipped, <reason>`. `references/cve-alerts.md` describes the procedure.
+- `/izanagi:doctor` checks the audit folder, the security domains, the CVE thresholds and whether the Dependabot alerts can be read. `status.sh --cve` prints `CVE alerts: <n> blocking, <m> watched`, and `/izanagi:status` shows it. `init` proposes to enable the Dependabot alerts.
+- The 0.12.0 migration, run by `/izanagi:upgrade`, adds `audit/` and `cache/` to `.izanagi/.gitignore` and the CVE thresholds to `config.env`, and prints `to merge   docs/agents/harness.md` when the security domains line is missing, which `upgrade` then proposes. It runs while a flow is open.
+- `references/security/NOTICE.md` credits cloudflare/security-audit-skill (MIT), whose content the security references, the hunter and the audit adapt.
+
+### Changed
+
+- `scripts/lib.sh` holds the GitHub publishing helpers that `audit.sh` and `cve.sh` share.
+
+The first three slices of the 0.13 milestone (the `game` type: framing questions and GDD, engine sheets, the Godot stack) are already on the main branch and ship in this version. The `[0.13.0]` entry will describe them once the milestone is complete.
+
 ## [0.11.0] - 2026-12-03
 
 ### Added

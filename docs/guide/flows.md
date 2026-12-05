@@ -89,6 +89,13 @@ The state of the milestone branch does not change during the slices phase: it ke
 
 The slices already had their review. This one looks for what they could not see one by one: the gaps with the spec over the whole milestone and the defects between slices. It takes the highest level of the slices, normal at least, and receives the report of the mutation pass. The milestone's pull request to the main branch opens next.
 
+Before that pull request, the flow asks whether the milestone gives a new major version, then proposes a security audit (`/izanagi:audit`, see [below](#the-audit-izanagiaudit)):
+
+- on the whole project, as the recommended choice, when the project has a deployment command, when it has no `v*` tag yet (first release) or when you answered yes to the major version;
+- otherwise on the milestone's changes only (`--since` the main branch).
+
+The audit never blocks the milestone. Each confirmed finding goes through `/izanagi:fix` like a broken behaviour of the test. A refusal is noted in the journal. Next to that proposal, the flow runs `cve.sh check`, so that a blocking Dependabot alert shows now and not only at the closing (see [CVE alerts](guardrails.md#cve-alerts)).
+
 ### 5. Milestone test
 
 You test the whole milestone, the interactions between slices first. Each piece of feedback follows its nature:
@@ -100,7 +107,7 @@ End: you approve the milestone.
 
 ### 6. Closing
 
-Everything happens on the milestone branch, before the merge:
+Everything happens on the milestone branch, before the merge. The closing starts with the CVE gate: a blocking Dependabot alert stops it until the alert is fixed or dismissed (see [CVE alerts](guardrails.md#cve-alerts)). Then:
 
 1. the minor version goes up in the version file, or the major when you answered yes to the major version question of the milestone review;
 2. the version's section is written into `CHANGELOG.md`, in the language of `language`, and you reread it;
@@ -155,9 +162,24 @@ It is also the flow for a major Dependabot pull request that breaks the verifica
 1. **Diagnosis.** The `diagnostician` subagent looks for the cause and proves it with a red regression test, committed before any fix. If the behaviour was never framed, it is not a bug: `fix` stops and suggests `/izanagi:task`.
 2. **Fix.** An implementer makes the test pass, without fixing anything else.
 3. **Review, pull request, test.** As for `task`. You repeat the action that showed the bug.
-4. **Closing.** It asks you "publish this fix?". On a yes, it writes the patch's section in `CHANGELOG.md`, then sets the tag after the merge.
+4. **Closing.** It asks you "publish this fix?". On a yes, it runs the CVE gate, writes the patch's section in `CHANGELOG.md`, then sets the tag after the merge, once the gate passes again.
+
+`milestone`, `task` and `fix` also list the open Dependabot alerts at their start, and propose to publish each one privately (see [CVE alerts](guardrails.md#cve-alerts)).
 
 A fix born from a milestone keeps the milestone's state, with a `fix` key. Its branch starts from the tested branch, its pull request returns to it, and the version does not move. It writes its journal lines in the slice journal when its base is a slice branch, and in the milestone journal otherwise.
+
+## The audit: `/izanagi:audit`
+
+`/izanagi:audit` audits the security of the project by reading its source. It never runs the project's code and never changes it: it writes only in its run folder, `.izanagi/audit/<date>-<n>/`, which git ignores. Outside an Izanagi project, it writes in `.git/izanagi-audit/`.
+
+- **Scope.** Without an argument, the whole project. `--since <ref>` takes the files changed since that reference, and paths take those files and folders.
+- **Registry.** After a reconnaissance of the entry points, the trust boundaries and the build, the audit writes `ledger.md`: one unit per surface, boundary and vulnerability class, the classes coming from the type sheet and from the project's security domains. Each unit ends `covered`, `candidate`, `deferred` or `out of scope`, so the report says what was read and what was not.
+- **Count.** Before any hunter starts, the audit announces how many subagents it will run (`<h> hunters, 1 critic, <v> verifiers in reserve`) and waits for you. You can approve, cut units, or narrow the scope.
+- **Hunting and verification.** One `security-hunter` per unit, then one critic that names the units the registry misses, then one `security-verifier` per candidate. A finding is `confirmed`, `to validate` (with the missing fact and its check) or `rejected`. A second run on unchanged files reuses the earlier verdicts.
+- **Report.** `report.md` gives the confirmed findings by severity, those to validate, the count of rejected ones, and what was not covered. The line `Partial: yes` marks a run that left units aside.
+- **Publication.** Only a confirmed finding is published, each with your agreement: a draft security advisory on a public repository, visible to its administrators only, or an issue labelled `security` on a private one. The audit then proposes `/izanagi:fix` at the high level for each confirmed finding.
+
+The milestone proposes the audit before its pull request (see [Milestone review](#4-milestone-review)). You can run it at any time.
 
 ## The convergent review
 
@@ -166,7 +188,7 @@ A fix born from a milestone keeps the milestone's state, with a `fix` key. Its b
 - **Standards** (`reviewer-standards`): does the code follow the project's written rules and those of its language?
 - **Spec** (`reviewer-spec`): does the code do what the spec asked, no less and no more, with each test at the right layer?
 
-At the high level, a third reviewer, `reviewer-security`, looks for the vulnerabilities that the application type's sheet lists.
+At the high level, a third reviewer, `reviewer-security`, looks for the vulnerabilities that the application type's sheet and the project's security domains list. Each Important finding it returns then goes to its own `security-verifier`, a fresh subagent that sees that finding alone and tries to refute it. A `confirmed` finding stays Important, in the verifier's words. A finding `to validate` becomes a Judgment that names the missing fact and how to check it. A `rejected` finding is dismissed, with the verifier's reason in the journal.
 
 Each finding carries a label. An **Important** is fixed, on all its occurrences in the repository. A **Nit** is fixed if it takes one line. A **Pre-existing** becomes an issue. A **Judgment** is presented to you, and your answer applies. Each dismissed finding is noted in the journal with its reason. The next rounds only read the diff of the corrections. The review converges on a round without an Important, in three rounds at most. If the third still returns one, it stops and suggests you revisit the approach or the split.
 

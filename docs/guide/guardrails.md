@@ -28,4 +28,23 @@ Each refusal, warning or request of a hook is appended to `.izanagi/refusals.log
 - `.github/workflows/security.yml` runs the audit and `gitleaks` on the whole history again every Monday. On failure, it opens a `security` issue or comments on the open one.
 - The CI's `analysis` job runs Semgrep CE with the registry's rules (`p/default`). It prints every finding, and a finding of severity ERROR fails the pull request. A false positive is set aside with a `# nosemgrep: <rule>` comment on its line, with the reason just above. `security.yml` also runs this analysis again every Monday.
 - The CI's actions are pinned by SHA. Every Monday, `.github/dependabot.yml` proposes their updates and those of each component's dependencies (`cargo`, `npm`, `uv`). The minor and patch updates of a component are grouped into one pull request, and each major one has its own. The CI checks them like the other pull requests, and you merge them. A major update that breaks the verification goes through `/izanagi:task`, on Dependabot's pull request.
-- At the high risk level, a third reviewer, `reviewer-security`, looks in the diff for the vulnerabilities that the application type's sheet lists.
+- At the high risk level, a third reviewer, `reviewer-security`, looks in the diff for the vulnerabilities that the application type's sheet and the project's security domains list, and a `security-verifier` tries to refute each of its Important findings (see [the convergent review](flows.md#the-convergent-review)).
+- The **security domains** are the `**Security domains**` line of `docs/agents/harness.md`: the files of the plugin's `references/security/domains/` that apply to the project (`supply-chain`, `llm-agents`, `auth-sessions`, `data-isolation`, `resource-exhaustion`, `cloud-deployment`, `native-memory`). `init` proposes them from the type and from what the repository contains, and `doctor` reports an unknown name.
+- `/izanagi:audit` audits the whole project, or the changes since a reference, by reading its source (see [the audit](flows.md#the-audit-izanagiaudit)).
+
+## CVE alerts
+
+The flows read the open Dependabot alerts of the repository through `scripts/cve.sh`, and sort them with two thresholds of `.izanagi/config.env`: `cve_score` (8.0 by default) and `cve_epss` (0.10 by default).
+
+- An alert is **blocking** when its CVSS score reaches `cve_score` and an exploitation is known: the CVSS vector says the vulnerability is exploited, the CVE is in the CISA catalogue of known exploited vulnerabilities (KEV), or its EPSS reaches `cve_epss`. The score is the CVSS 4 one when GitHub gives it, the CVSS 3 one otherwise.
+- An alert is **watched** when its score reaches `cve_score`, it can be reached from the network without a privilege, and no exploitation is known.
+- Other alerts do not count.
+
+`milestone`, `task` and `fix` list these alerts at their start and propose to publish each one: a draft security advisory on a public repository, an issue labelled `security` (and `blocking` for a blocking alert) on a private one. An alert is published once.
+
+The **gate** runs at the closing of a milestone and before the tag of a fix. A blocking alert stops the flow until one of two ways out:
+
+- a fix through `/izanagi:fix` or `/izanagi:task` that moves the dependency to a patched version, at the high risk level;
+- the dismissal of the alert on GitHub, when no fix exists and you accept the risk (`tolerable_risk`) or the project never calls the vulnerable code (`not_used`), with a comment in your words. The flow runs the dismissal only with your agreement, and it stays visible on GitHub with its author and its comment.
+
+When the alerts cannot be read (alerts disabled, a token without the `security_events` scope, `gh` failing), the gate stops and gives the reason. It goes on only if you say so, and the journal keeps the line `CVE gate: skipped, <your reason>`. `/izanagi:doctor` checks the thresholds and whether the alerts can be read, and gives the command that enables them. `/izanagi:status` prints the count of blocking and watched alerts. The KEV catalogue is kept for a day in `.izanagi/cache/`, which git ignores.
