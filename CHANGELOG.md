@@ -6,6 +6,7 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and t
 
 ### Fixed
 
+- The destructive-command hook no longer asks before `rm -rf` of a folder under the system temporary folder (`/tmp`, `/var/tmp`, `$TMPDIR`), or of a variable the same command sets from `mktemp` (`T=$(mktemp -d)`, then `rm -rf "$T"`). The temporary folder itself, a `..` in the path, a variable not set from `mktemp` and everything else outside the repository still ask (#49).
 - `/izanagi:upgrade` lists the flows in progress on other branches before it creates its branch, through `0.10.0.sh --check`, instead of meeting the refusal of the 0.10.0 migration once the branch exists (#98).
 - `/izanagi:upgrade` works on `task/izanagi-upgrade-<version>`. A branch of that name not merged into the main branch is an update left halfway, and `upgrade` resumes it. A merged one gets a suffix, `-2` then `-3` (#98).
 - `audit.sh advisory` refuses a private repository before any call to GitHub, and points to `audit.sh issue`. A 404 from the security advisories endpoint no longer reads `admin role needed`: it says that advisories are not available on the repository, or that the role is missing (#100).

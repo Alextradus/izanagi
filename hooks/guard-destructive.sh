@@ -4,7 +4,9 @@
 #
 # Commands aimed at: `git reset --hard`, `git clean -f`, `git push --force` without
 # `--force-with-lease`, `git branch -D`, `git checkout .` and `git restore .` on a
-# modified tree, `rm -rf` on the repository's root or outside it, and `cat`, `less`,
+# modified tree, `rm -rf` on the repository's root or outside it (except under the
+# system temporary folder, or under a variable the same command sets from `mktemp`),
+# and `cat`, `less`,
 # `source`, `cp`… on `.env*` (except `.env.example`), `*.pem`, `*.key`, `id_rsa*`,
 # `id_ed25519*`, `id_ecdsa*`, `credentials*`.
 #
@@ -54,6 +56,65 @@ racine_abs="$(cd "$racine" && pwd)"
 ici="$(pwd)"
 motif=""
 depot_git=""
+
+# Variables the command sets from `mktemp` (`T=$(mktemp -d)`), as a list of names
+# each surrounded by spaces. `rm -rf "$T"` of such a variable removes a folder the
+# command just created.
+vars_tmp=" "
+re_mktemp='(^|[^A-Za-z0-9_])([A-Za-z_][A-Za-z0-9_]*)=("?)(\$\(|`)[[:space:]]*mktemp'
+reste="$commande"
+while [[ $reste =~ $re_mktemp ]]; do
+  vars_tmp+="${BASH_REMATCH[2]} "
+  reste="${reste#*"${BASH_REMATCH[0]}"}"
+done
+
+# Roots of the temporary folders of the system, in the form `pwd` gives. The roots
+# themselves are not removable without a request: only what they hold is. A root that
+# holds the repository is left out: the folders next to the repository are not
+# temporary.
+racines_tmp=()
+tmp_abs=""
+for r in /tmp /var/tmp /private/tmp "${TMPDIR:-}"; do
+  [[ -n $r ]] || continue
+  r_abs="$(cd "$r" 2>/dev/null && pwd)" || continue
+  [[ $r == "${TMPDIR:-}" ]] && tmp_abs="$r_abs"
+  [[ $racine_abs == "$r_abs" || $racine_abs == "$r_abs"/* ]] && continue
+  racines_tmp+=("$r_abs")
+done
+
+# sous_tmp <target>: returns 0 if the target is below a temporary folder of the
+# system, or below a variable set from `mktemp` by the command. A `..` never counts.
+sous_tmp() {
+  local cible=$1 nom reste_c r chemin
+  cible="${cible//\\//}"
+  if [[ $cible =~ ^\$\{?([A-Za-z_][A-Za-z0-9_]*)\}?/(.+)$ ]]; then
+    nom="${BASH_REMATCH[1]}"
+    reste_c="${BASH_REMATCH[2]}"
+    if [[ $nom == TMPDIR ]]; then
+      [[ -n $tmp_abs ]] || return 1
+      cible="$tmp_abs/$reste_c"
+    elif [[ $vars_tmp == *" $nom "* ]]; then
+      [[ $reste_c == *'$'* || $reste_c == *'`'* ]] && return 1
+      [[ /$reste_c/ == */../* ]] && return 1
+      return 0
+    else
+      return 1
+    fi
+  elif [[ $cible =~ ^\$\{?([A-Za-z_][A-Za-z0-9_]*)\}?$ ]]; then
+    [[ $vars_tmp == *" ${BASH_REMATCH[1]} "* ]]
+    return
+  fi
+  chemin="$(absolu "$cible")" || return 1
+  # A last segment with a wildcard counts as its folder, as in `hors_depot`.
+  if [[ ${chemin##*/} == *[*?[]* ]]; then
+    chemin="${chemin%/*}"
+    chemin="${chemin:-/}"
+  fi
+  for r in "${racines_tmp[@]}"; do
+    [[ $chemin == "$r"/* ]] && return 0
+  done
+  return 1
+}
 
 # normaliser <absolute path>: removes `.`, `..` and extra slashes, without reading the disk.
 normaliser() {
@@ -111,6 +172,7 @@ suivre_cd() {
 # outside it, or if it does not resolve.
 hors_depot() {
   local chemin
+  sous_tmp "$1" && return 1
   chemin="$(absolu "$1")" || return 0
   # A last segment with a wildcard counts as its folder: `rm -rf *` aims at the folder.
   if [[ ${chemin##*/} == *[*?[]* ]]; then
