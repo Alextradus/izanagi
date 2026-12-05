@@ -4,6 +4,10 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and t
 
 ## [Unreleased]
 
+### Changed
+
+- A flow step makes one `chore(izanagi)` commit, not one for the state and one for the journal. `state.sh` takes `--with <path>` (repeatable, with `--commit`): the journal's pending lines go in the same commit as the state, or alone when the state did not change. `task`, `fix`, `milestone` and `review` write their journal lines without committing and let the next state commit carry them, and a review round commits its round and journal lines together. A state write with no change still makes no commit (#55, #57).
+
 ### Fixed
 
 - The destructive-command hook no longer asks before `rm -rf` of a folder under the system temporary folder (`/tmp`, `/var/tmp`, `$TMPDIR`), or of a variable the same command sets from `mktemp` (`T=$(mktemp -d)`, then `rm -rf "$T"`). The temporary folder itself, a `..` in the path, a variable not set from `mktemp` and everything else outside the repository still ask (#49).

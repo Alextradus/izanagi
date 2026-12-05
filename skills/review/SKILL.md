@@ -113,7 +113,7 @@ Note each dismissed finding in the journal, with its reason. Outside a milestone
 
 ## 5. Verify
 
-Run the verification. The `izanagi:implementer` subagents have already committed their fixes. In a flow, that is on a branch that carries a state (milestone, `task` or `fix`), you then commit the round: run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/state.sh" set round=<round number> risk=<retained level> --commit`, then commit the lines added to the journal (`chore(izanagi): journal, round <round number>`). `/izanagi:status` reads the committed state: an uncommitted round does not show there. Closing a flow deletes its journal with `git rm`, which refuses a modified file: leave no journal line outside a commit.
+Run the verification. The `izanagi:implementer` subagents have already committed their fixes. In a flow, that is on a branch that carries a state (milestone, `task` or `fix`), you then commit the round in one `chore(izanagi)` commit, the state and the lines added to the journal together: run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/state.sh" set round=<round number> risk=<retained level> --commit --with <the journal>`. If the round changed neither the round nor the level in the state (a second `set` with the same values), the commit holds the journal lines alone; with no journal line either, there is no commit. `/izanagi:status` reads the committed state: an uncommitted round does not show there. Closing a flow deletes its journal with `git rm`, which refuses a modified file: leave no journal line outside a commit.
 
 **Milestone fix.** If the state carries a `fix` key, it is the milestone's state, not that of the fix under review. Write neither the round nor the level into it: only commit the journal lines, where you also note the retained level.
 

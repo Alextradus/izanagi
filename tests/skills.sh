@@ -130,6 +130,11 @@ grep -qF 'In a flow' skills/review/SKILL.md || echoue "skills/review only writes
 grep -qF 'izanagi:diagnostician' skills/fix/SKILL.md || echoue "skills/fix does not start the diagnostician"
 grep -qF 'set fix=<short name> --commit' skills/fix/SKILL.md || echoue "skills/fix does not set the fix key in a milestone"
 grep -qF 'set fix= --commit' skills/fix/SKILL.md || echoue "skills/fix does not remove the fix key"
+# One tracking commit per step: the flows carry the journal in the state commit.
+for s in task fix review milestone; do
+  grep -qF -- '--commit --with' "skills/$s/SKILL.md" || echoue "skills/$s does not commit the state with its journal (--with)"
+done
+! grep -rqF 'journal, framing' skills || echoue "a skill still commits the framing journal alone"
 grep -qF 'git add -u -- .izanagi' skills/fix/SKILL.md || echoue "the fix closing does not remove state.env from the index"
 # `upgrade` creates its branch before the migrations section, which an up-to-date framework skips.
 awk '/^## 2\. Migrate/ { exit } /create `task\/izanagi-upgrade-/ { vu = 1 } END { exit !vu }' skills/upgrade/SKILL.md ||

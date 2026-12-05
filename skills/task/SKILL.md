@@ -15,7 +15,7 @@ You start the cited `izanagi:*` skills yourself with the Skill tool. In an Izana
 
 **Settings.** Read `.izanagi/config.env` before any step. This skill names the settings by their label: the main branch (`branch`), the verification (`verification`), the manual test and its location (`manual_test`, `test_location`), the size of a slice (`slice_size`), the version file (`version_file`).
 
-**State.** The change's state is in `.izanagi/state.env`, versioned on the `task/<short name>` branch. You never write it yourself: you go through `bash "${CLAUDE_PLUGIN_ROOT}/scripts/state.sh"`, which this skill shortens to `state.sh`. With `--commit`, the script commits that file alone.
+**State.** The change's state is in `.izanagi/state.env`, versioned on the `task/<short name>` branch. You never write it yourself: you go through `bash "${CLAUDE_PLUGIN_ROOT}/scripts/state.sh"`, which this skill shortens to `state.sh`. With `--commit`, the script commits that file alone. With `--commit --with <journal>`, it commits the journal's pending lines in the same commit, so a step makes one tracking commit (`chore(izanagi)`), not one for the state and one for the journal. Write the journal lines as you go, leave them uncommitted, and let the next `state.sh set … --commit --with .izanagi/journal/task-<short name>.md` carry them. Never commit the state alone when only the review round changed: `review` commits the round with its journal lines.
 
 **Journal.** The framing, the dismissed findings and the test feedback go in `.izanagi/journal/task-<short name>.md`, versioned on the branch. The closing deletes it with the state.
 
@@ -61,16 +61,16 @@ Start `izanagi:grilling` on the change, for five questions at most. You look for
 2. go back to the main branch and delete the `task/<short name>` branch with `git branch -D`, since it is not merged;
 3. propose `/izanagi:milestone`, and leave the issue open.
 
-Otherwise, write the four answers in `.izanagi/journal/task-<short name>.md`, under the issue title, and commit (`chore(izanagi): journal, framing`).
+Otherwise, write the four answers in `.izanagi/journal/task-<short name>.md`, under the issue title, and do not commit it yet: the next state commit (section 4, step 1) carries it.
 
 End: the user has confirmed the four answers, and the journal carries them.
 
 ## 4. Work
 
-1. Run `state.sh set phase=work risk=<level> --commit`. If you come back here after test feedback, keep the level the state already carries (`state.sh get risk`): the review may have raised it.
+1. Run `state.sh set phase=work risk=<level> --commit --with .izanagi/journal/task-<short name>.md`. If you come back here after test feedback, keep the level the state already carries (`state.sh get risk`): the review may have raised it.
 2. Write the implementer's brief: the title and number of the issue, the four framing answers, the seam and its layer, the instruction to do nothing else, and the absolute path of `${CLAUDE_PLUGIN_ROOT}/references/languages/index.md`.
 3. Start an `izanagi:implementer` subagent with this brief. A plugin hook runs the verification again when it stops and sends it back to work if it fails.
-4. Read its report. With the status "question" or "blocked", answer or ask the user, then start an implementer again with the answer. With the status "done with concerns", note the concerns in the journal and commit it.
+4. Read its report. With the status "question" or "blocked", answer or ask the user, then start an implementer again with the answer. With the status "done with concerns", note the concerns in the journal.
 
 **Without code.** A low-level change that only touches documentation or configuration is done without a subagent: do it yourself, run the verification, commit.
 
@@ -80,7 +80,7 @@ End: the change is committed on the branch, the full verification green.
 
 ## 5. Review
 
-1. Run `state.sh set phase=review round=0 --commit`.
+1. Run `state.sh set phase=review round=0 --commit --with .izanagi/journal/task-<short name>.md`.
 2. Compute the retained level with `bash "${CLAUDE_PLUGIN_ROOT}/scripts/risk.sh" <main branch> <declared level>`. A sensitive path can raise the diff to `high`. `review` computes this level again in turn, which costs nothing.
 3. Only at the `high` level retained in step 2, run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/mutation.sh" <project> <main branch>` and keep its output, which is the mutation report. The script never makes the review fail.
 4. Start `izanagi:review`, with the mutation report if it exists, the main branch as base, the issue and the journal's framing as the Spec axis, the journal, and the risk level.
@@ -93,21 +93,21 @@ End: the review is over, and at the high level the user has read the diff.
 
 1. **Version.** Bump the patch in the version file (`${CLAUDE_PLUGIN_ROOT}/references/versions.md`): read the version on the up-to-date main branch just before, and commit (`chore: <version>`). If the branch's version is already ahead of the main branch, you bumped it on an earlier pass: do not bump it again.
 2. **PR.** Push the branch. If the PR does not exist (`gh pr view` fails), open it: `gh pr create --base <main branch>`, body passed through `--body-file`. The body follows the four headings of the project's `.github/pull_request_template.md`: the first says what the change does, the second points to the issue, the third says how to try it and pastes the full verification output, the fourth gives the retained level. It ends with `Closes #<n>`. If it exists, update its body with `gh pr edit --body-file`.
-3. Run `state.sh set phase=test --commit` and push.
+3. Run `state.sh set phase=test --commit --with .izanagi/journal/task-<short name>.md` and push.
 4. **Manual test.** The user tries the change with the manual test, from the branch. If the review retained the low level (`state.sh get risk`), there is no manual test: go to the closing.
 
 Handle test feedback according to its nature:
 
-- **Broken behaviour**: run `state.sh set phase=work --commit`, then an `izanagi:implementer` subagent writes a red regression test, then the fix, on the same branch. If the cause is not obvious, first start the `izanagi:diagnostician` subagent. Then redo the review of section 5 on the added diff only, run `state.sh set phase=test --commit` again, then push.
+- **Broken behaviour**: run `state.sh set phase=work --commit --with .izanagi/journal/task-<short name>.md`, then an `izanagi:implementer` subagent writes a red regression test, then the fix, on the same branch. If the cause is not obvious, first start the `izanagi:diagnostician` subagent. Then redo the review of section 5 on the added diff only, run `state.sh set phase=test --commit --with .izanagi/journal/task-<short name>.md` again, then push.
 - **New expectation**: if it fits in the change, resume at section 4, then redo the review of section 5 on the added diff only. Otherwise, propose another issue.
 
-Note each piece of feedback in the journal and commit it.
+Note each piece of feedback in the journal: the next state commit carries it.
 
 End: the PR is open and the user accepts the change.
 
 ## 7. Closing
 
-1. Run `state.sh set phase=closing --commit`.
+1. Run `state.sh set phase=closing --commit --with .izanagi/journal/task-<short name>.md`.
 2. **Lesson.** If the state's review round is 2 or more, or if `bash "${CLAUDE_PLUGIN_ROOT}/scripts/refusals.sh" task/<short name>` prints a line, ask the user: "a lesson to keep?", citing what was costly. On a yes, start `izanagi:retro` with the Skill tool for that lesson only: it writes it and commits it on the branch. Otherwise, ask nothing.
 3. Run `state.sh clear`, without `--commit`, and delete the journal with `git rm -f --ignore-unmatch`, which works even if a journal line is not committed or if the journal does not exist. Then run `git add -u -- .izanagi`, which stages the deletion of the state. Check that `git ls-files .izanagi` lists neither `state.env` nor the journal, then make a single commit `chore(izanagi): end of task <short name>` and push.
 4. Read the version of the up-to-date main branch again (`references/versions.md`): if another PR took the same patch, bump it again before merging.

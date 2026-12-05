@@ -131,6 +131,30 @@ bash "$state" set --commit round=2
 [[ -z $(git status --porcelain -- .izanagi/state.env) ]] || echoue "state.env stays changed after set --commit"
 tete="$(git rev-parse HEAD)"
 
+# --with: the state and the journal in one commit; the journal alone when the state
+# does not change; nothing when neither changes; no other file.
+mkdir -p .izanagi/journal
+echo "# Journal" >.izanagi/journal/essai.md
+bash "$state" set --commit round=3 --with .izanagi/journal/essai.md
+[[ $(git rev-list --count "$tete"..HEAD) == 1 ]] || echoue "--with: more than one commit"
+[[ $(git show --name-only --format= HEAD | sort | tr '
+' ' ') == '.izanagi/journal/essai.md .izanagi/state.env ' ]] || echoue "--with: files: $(git show --name-only --format= HEAD)"
+[[ $(git log -1 --format=%s) == 'chore(izanagi): state milestone essai, review' ]] || echoue "--with: message: $(git log -1 --format=%s)"
+git status --porcelain | grep -q 'autre.txt' || echoue "--with touched autre.txt"
+tete="$(git rev-parse HEAD)"
+echo "Round 3" >>.izanagi/journal/essai.md
+bash "$state" set --commit round=3 --with .izanagi/journal/essai.md
+[[ $(git rev-list --count "$tete"..HEAD) == 1 ]] || echoue "--with, state unchanged: not one commit"
+[[ $(git show --name-only --format= HEAD) == .izanagi/journal/essai.md ]] || echoue "--with, state unchanged: files: $(git show --name-only --format= HEAD)"
+[[ $(git log -1 --format=%s) == 'chore(izanagi): journal milestone essai, review' ]] || echoue "--with, state unchanged: message: $(git log -1 --format=%s)"
+tete="$(git rev-parse HEAD)"
+bash "$state" set --commit round=3 --with .izanagi/journal/essai.md
+[[ $(git rev-parse HEAD) == "$tete" ]] || echoue "--with without a change committed"
+code 2 bash "$state" set --commit round=3 --with .izanagi/journal/absent.md
+code 2 bash "$state" set round=3 --with .izanagi/journal/essai.md
+code 2 bash "$state" set --commit round=3 --with
+[[ $(git rev-parse HEAD) == "$tete" ]] || echoue "refused --with committed"
+
 # Keys of 0.5: risk, issue, fix, and the diagnosis and work phases.
 bash "$state" set risk=high issue=42 fix=bouton-mort phase=work
 [[ $(bash "$state" get risk) == high && $(bash "$state" get issue) == 42 ]] || echoue "set: risk and issue"

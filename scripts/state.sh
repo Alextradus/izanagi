@@ -10,7 +10,10 @@
 #   state.sh get [key]
 #   state.sh clear [--commit]
 #
-# `--commit` commits the state file alone after writing.
+# `--commit` commits the state file alone after writing. `--with <path>` (repeatable,
+# with `--commit`) adds that file or folder, the journal for instance, to the same
+# commit: one tracking commit per step instead of one for the state and one for the
+# journal. If only the added paths changed, the commit holds them alone.
 # Codes: 0 success, 1 no state or missing key (get), 2 call or value refused.
 set -euo pipefail
 
@@ -24,14 +27,28 @@ refuse() {
 
 commit=0
 args=()
-for a in "$@"; do
-  if [[ $a == --commit ]]; then commit=1; else args+=("$a"); fi
+avec=()
+while (($#)); do
+  case "$1" in
+    --commit) commit=1 ;;
+    --with)
+      [[ -n ${2:-} && $2 != -* ]] || refuse "--with needs a path"
+      avec+=("$2")
+      shift
+      ;;
+    *) args+=("$1") ;;
+  esac
+  shift
 done
+if ((${#avec[@]} && !commit)); then refuse "--with needs --commit"; fi
 commande="${args[0]:-}"
 
 racine="$(project_root)" || refuse "not an Izanagi project"
 [[ -f $racine/.izanagi/config.env ]] || refuse "not an Izanagi project"
 fichier="$racine/.izanagi/state.env"
+for p in "${avec[@]}"; do
+  [[ $p != /* && $p != *..* && -e $racine/$p ]] || refuse "--with path refused or not found: $p"
+done
 
 cles=(flow name owner phase slice round plan risk issue fix updated)
 declare -A etat=()
@@ -60,12 +77,23 @@ ecrire() {
   mv "$tmp" "$fichier"
 }
 
-# commiter <end of message>: commits the state file alone, if it changed.
+# commiter <end of message>: commits the state file, if it changed, with the `--with`
+# paths that changed. Nothing else goes in: the commit names its paths.
 commiter() {
   [[ $commit -eq 1 ]] || return 0
+  local -a chemins=() cibles=()
+  local p etat_change=0 message="state $1"
   git -C "$racine" add -A -- .izanagi/state.env 2>/dev/null || true
-  git -C "$racine" diff --cached --quiet -- .izanagi/state.env && return 0
-  git -C "$racine" commit -q -m "chore(izanagi): state $1" -- .izanagi/state.env
+  git -C "$racine" diff --cached --quiet -- .izanagi/state.env || etat_change=1
+  ((etat_change)) && chemins+=(.izanagi/state.env)
+  for p in "${avec[@]}"; do
+    git -C "$racine" add -A -- "$p"
+    git -C "$racine" diff --cached --quiet -- "$p" || cibles+=("$p")
+  done
+  chemins+=("${cibles[@]}")
+  ((${#chemins[@]})) || return 0
+  ((etat_change)) || message="journal $1"
+  git -C "$racine" commit -q -m "chore(izanagi): $message" -- "${chemins[@]}"
 }
 
 case "$commande" in
