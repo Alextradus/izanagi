@@ -89,6 +89,15 @@ If the spec does not exist yet, first start `izanagi:brainstorming`: it writes i
 - **Glossary**: `CONTEXT.md` at the root. Each settled term goes in at once, without implementation detail.
 - **Decisions**: in the place of the decisions, dated, and carried into the section of the spec concerned. They replace ADRs: the repository has no `docs/adr/`. A notable decision also gets its note in the vault.
 
+**Tools of a game.** In a game (`type` is `game` in `harness.md`), once the spec is approved, read the art and sound section of the GDD and the tool sheets of the plugin (`${CLAUDE_PLUGIN_ROOT}/references/tools/`). Propose the tools the milestone needs and, for each tool the user accepts:
+
+1. Write its line in the `## Tools` section of `docs/agents/harness.md`, `- tool: <name> | <version> | <sources> -> <exports>`, with the sources in `assets/src/` (`- tool: aseprite | 1.3 | assets/src/sprites/*.aseprite -> assets/sprites/`). Remove `No tool yet.` with the first line.
+2. Run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/game.sh" lfs .`: it adds the tool's Git LFS lines to `.gitattributes`.
+3. Give the install command of the sheet for the current system, and run it only with the user's agreement. Nothing is installed without it.
+4. Pass to `mattpocock-skills:wizard` what only the user can do: buying a licence (Aseprite), creating an account.
+
+`bash "${CLAUDE_PLUGIN_ROOT}/scripts/doctor.sh" .` then checks each tool and its version. A tool already in `## Tools` is not proposed again; a later milestone adds a tool the same way.
+
 The framing is written on a `milestone/<short name>-framing` branch, because the main branch receives no direct push. Open a PR to the main branch with the spec, `CONTEXT.md` and, in a game, the GDD, and merge it with the user's agreement. If the plan follows in the same session, the same branch and the same PR also carry the plan.
 
 End of phase: the frontier is empty, the user confirms the agreement, each decision is in the spec, and the spec and `CONTEXT.md` (if it received a term) are committed (`docs:`).

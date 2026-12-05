@@ -1,0 +1,5 @@
+# What doctor.sh reads for a tool line (decision 232). Several tools share
+# this sheet and none has one command, so doctor checks no version.
+windows see references/tools/level-and-audio.md
+macos see references/tools/level-and-audio.md
+linux see references/tools/level-and-audio.md

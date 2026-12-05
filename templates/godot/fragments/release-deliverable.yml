@@ -18,6 +18,8 @@
         with:
           ref: ${{ github.ref }}
           persist-credentials: false
+          # The export reads the assets: the LFS files are needed.
+          lfs: true
       - name: Godot and its export templates
         working-directory: {{path}}
         shell: bash

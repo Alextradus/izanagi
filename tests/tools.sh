@@ -2020,4 +2020,124 @@ nouveau_sl
 export PATH="$path_sl"
 unset FS FAUX_FAIL
 
+# ============ game.sh lfs (decisions 229, 233) ============
+game="$racine/scripts/game.sh"
+[[ -f $game ]] || echoue "scripts/game.sh missing"
+lfs_ligne() { printf '%s filter=lfs diff=lfs merge=lfs -text\n' "$1"; }
+# A game project with engine godot and a blender tool line, and a
+# .gitattributes the user already wrote, one of its lines already in LFS.
+mkdir -p "$tmp/gm/docs/agents"
+cat >"$tmp/gm/docs/agents/harness.md" <<'EOF'
+# Test harness
+
+- **Type**: game.
+- **Engine**: godot.
+
+## Tools
+
+- tool: blender | 4.2 | assets/src/models/*.blend -> assets/models/
+EOF
+printf '%s\n' '*.sh text eol=lf' 'docs/** linguist-documentation' "$(lfs_ligne '*.png')" >"$tmp/gm/.gitattributes"
+cp "$tmp/gm/.gitattributes" "$tmp/gm/avant"
+code=0
+sortie="$(bash "$game" lfs "$tmp/gm" 2>&1)" || code=$?
+((code == 0)) || echoue "game.sh lfs: code $code: $sortie"
+[[ $(head -3 "$tmp/gm/.gitattributes") == "$(cat "$tmp/gm/avant")" ]] || echoue "game.sh lfs: the existing lines changed: $(cat "$tmp/gm/.gitattributes")"
+attendus="$(cat "$racine/templates/game/lfs/godot.txt" "$racine/templates/game/lfs/blender.txt" | tr -d '\r' | awk '!vu[$0]++')"
+while IFS= read -r p; do
+  grep -qxF -- "$(lfs_ligne "$p")" "$tmp/gm/.gitattributes" || echoue "game.sh lfs: $p missing: $(cat "$tmp/gm/.gitattributes")"
+  [[ $(grep -cF -- "$p filter=lfs" "$tmp/gm/.gitattributes") -eq 1 ]] || echoue "game.sh lfs: $p written twice"
+  [[ $p == '*.png' ]] && continue
+  grep -qxF -- "added      $p" <<<"$sortie" || echoue "game.sh lfs: no \"added      $p\": $sortie"
+done <<<"$attendus"
+grep -qxF 'added      *.png' <<<"$sortie" && echoue "game.sh lfs: *.png was already there: $sortie"
+grep -qxF 'added      *.blend' <<<"$sortie" || echoue "game.sh lfs: the tool's patterns are missing: $sortie"
+# A second run writes nothing.
+cp "$tmp/gm/.gitattributes" "$tmp/gm/apres"
+sortie="$(bash "$game" lfs "$tmp/gm" 2>&1)" || echoue "game.sh lfs: second run fails: $sortie"
+[[ $sortie == 'up to date' ]] || echoue "game.sh lfs: second run: $sortie"
+cmp -s "$tmp/gm/.gitattributes" "$tmp/gm/apres" || echoue "game.sh lfs: second run changed .gitattributes"
+# No .gitattributes, a tool without an LFS list, a .gitattributes without a final newline.
+rm "$tmp/gm/.gitattributes"
+printf '%s\n' '- tool: krita | 5.2 | a/*.kra -> b/' >>"$tmp/gm/docs/agents/harness.md"
+sortie="$(bash "$game" lfs "$tmp/gm" 2>&1)" || echoue "game.sh lfs: without .gitattributes: $sortie"
+grep -qxF -- "$(lfs_ligne '*.blend')" "$tmp/gm/.gitattributes" || echoue "game.sh lfs: .gitattributes not created"
+grep -qxF 'game.sh: no LFS list for krita' <<<"$sortie" || echoue "game.sh lfs: unknown tool not reported: $sortie"
+printf '*.sh text eol=lf' >"$tmp/gm/.gitattributes"
+bash "$game" lfs "$tmp/gm" >/dev/null 2>&1 || echoue "game.sh lfs: without a final newline"
+[[ $(head -1 "$tmp/gm/.gitattributes") == '*.sh text eol=lf' ]] || echoue "game.sh lfs: the last line without a newline was merged: $(head -2 "$tmp/gm/.gitattributes")"
+# An engine `none` with no tool writes nothing.
+mkdir -p "$tmp/gm0/docs/agents"
+printf '%s\n' '- **Type**: game.' '- **Engine**: none.' >"$tmp/gm0/docs/agents/harness.md"
+sortie="$(bash "$game" lfs "$tmp/gm0" 2>&1)" || echoue "game.sh lfs: engine none: $sortie"
+[[ $sortie == 'up to date' && ! -e $tmp/gm0/.gitattributes ]] || echoue "game.sh lfs: engine none wrote something: $sortie"
+# Outside a game project, and a wrong call: exit 2, nothing written.
+mkdir -p "$tmp/gm1/docs/agents"
+printf '%s\n' '- **Type**: cli.' >"$tmp/gm1/docs/agents/harness.md"
+for args in "lfs $tmp/gm1" "lfs" "frobnicate $tmp/gm" "lfs $tmp/nowhere"; do
+  code=0
+  # shellcheck disable=SC2086
+  sortie="$(bash "$game" $args 2>&1)" || code=$?
+  ((code == 2)) || echoue "game.sh $args: code $code: $sortie"
+  grep -q '^game.sh: ' <<<"$sortie" || echoue "game.sh $args: message: $sortie"
+done
+[[ ! -e $tmp/gm1/.gitattributes ]] || echoue "game.sh lfs: .gitattributes written in a cli project"
+
+# ============ doctor.sh in a game (decision 232) ============
+# A game with one godot component and a blender tool line, a fake `blender`
+# and a fake `godot`. The current system is the only target, so WSL is not asked.
+mkdir -p "$tmp/dg/docs/agents" "$tmp/dg/.izanagi" "$tmp/dg-bin"
+touch "$tmp/dg/.izanagi/config.env"
+cat >"$tmp/dg/docs/agents/harness.md" <<EOF
+- **Type**: game.
+- **Engine**: godot.
+- **Target systems**: $ici.
+- component: jeu | . | godot | godot --path . | unit
+
+## Tools
+
+- tool: blender | 4.2 | assets/src/models/*.blend -> assets/models/
+EOF
+echo 4.3 >"$tmp/dg/.godot-version"
+printf '#!/bin/sh\necho "Blender ${FAKE_BLENDER:-4.2.0}"\necho "build hash: x"\n' >"$tmp/dg-bin/blender"
+printf '#!/bin/sh\necho 4.3.stable.official.abc\n' >"$tmp/dg-bin/godot"
+chmod +x "$tmp/dg-bin/"*
+docteur_jeu() {
+  code=0
+  sortie="$(env PATH="$tmp/dg-bin:$PATH" "$@" bash "$doctor" "$tmp/dg" 2>&1)" || code=$?
+}
+docteur_jeu
+for l in 'ok      tool blender 4.2.0' 'ok      godot 4.3'; do
+  grep -qxF "$l" <<<"$sortie" || echoue "doctor game: \"$l\" missing: $sortie"
+done
+if git lfs version >/dev/null 2>&1; then
+  grep -qxF 'ok      git lfs' <<<"$sortie" || echoue "doctor game: git lfs not ok: $sortie"
+fi
+docteur_jeu FAKE_BLENDER=4.1.0
+grep -qF 'gap     tool blender: version 4.1.0, harness.md wants 4.2, install with ' <<<"$sortie" || echoue "doctor game: old blender: $sortie"
+[[ $code -eq 1 ]] || echoue "doctor game: code $code with an old blender"
+rm "$tmp/dg-bin/blender"
+docteur_jeu
+grep -qE '^gap     tool blender: missing from the PATH, install with .+' <<<"$sortie" || echoue "doctor game: missing blender: $sortie"
+echo 4.2 >"$tmp/dg/.godot-version"
+docteur_jeu
+grep -qxF 'gap     godot: 4.3.stable.official.abc does not match .godot-version 4.2' <<<"$sortie" || echoue "doctor game: godot mismatch: $sortie"
+rm "$tmp/dg/.godot-version"
+docteur_jeu
+grep -qxF 'gap     godot: ./.godot-version missing' <<<"$sortie" || echoue "doctor game: no .godot-version: $sortie"
+# Without git lfs: a `git` in front that refuses `lfs`.
+cat >"$tmp/dg-bin/git" <<EOF
+#!/bin/sh
+[ "\$1" = lfs ] && { echo "git: 'lfs' is not a git command" >&2; exit 1; }
+exec "$(command -v git)" "\$@"
+EOF
+chmod +x "$tmp/dg-bin/git"
+docteur_jeu
+grep -qxF 'gap     git lfs: missing, install it from https://git-lfs.com' <<<"$sortie" || echoue "doctor game: no git lfs: $sortie"
+# Not a game: no LFS, tool or godot check.
+sed -i 's/^- \*\*Type\*\*: game\./- **Type**: cli./' "$tmp/dg/docs/agents/harness.md"
+docteur_jeu
+grep -qE '^(ok|gap) +(git lfs|tool blender|godot)' <<<"$sortie" && echoue "doctor cli: game checks: $sortie"
+rm -rf "$tmp/dg-bin/git"
+
 echo "tools.sh: all cases pass"
