@@ -278,6 +278,18 @@ done
 grep -qF '`mcp <name>`' skills/doctor/SKILL.md || echoue "skills/doctor does not name mcp <name>"
 grep -qF 'No check depends on an MCP server' references/types/game.md || echoue "references/types/game.md does not say no check depends on an MCP server"
 grep -rliF 'mcp' templates/ && echoue "a file of templates/ names mcp"
+# Delivery of 0.13 (decisions 239, 240): the guide page, the Playtest line in
+# the tests page, and upgrade on a game.
+[[ -f docs/guide/games.md ]] || echoue "docs/guide/games.md missing"
+for mot in '## The game design document' '## Engines' '## Tools and assets' '## Git LFS' '## MCP servers' '10 GiB' '**Playtest:**'; do
+  grep -qF -- "$mot" docs/guide/games.md || echoue "docs/guide/games.md does not name \"$mot\""
+done
+grep -qF '(games.md)' docs/guide/README.md || echoue "docs/guide/README.md does not list games.md"
+grep -qF '(docs/guide/games.md)' README.md || echoue "README.md does not list the games page"
+grep -qF '**Playtest:**' docs/guide/tests.md || echoue "docs/guide/tests.md does not name **Playtest:**"
+for mot in 'engine question' 'game.sh" lfs' 'stack of the component does not change' '- **Engine**: <engine>.'; do
+  grep -qF -- "$mot" skills/upgrade/SKILL.md || echoue "skills/upgrade does not name \"$mot\""
+done
 # New classes of the game sheet (decisions 237, 238), pointers to the sheets.
 for mot in 'Feedback missing for an action' 'Logic tied to rendering' 'Asset path the export does not produce' 'Editor code from an unknown source' 'MCP server without a pinned version' 'references/engines/' 'references/tools/'; do
   grep -qF -- "$mot" references/types/game.md || echoue "references/types/game.md does not name \"$mot\""

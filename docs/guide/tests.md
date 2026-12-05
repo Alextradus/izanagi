@@ -30,6 +30,8 @@ Each sheet of `references/types/` says what each layer tests for its application
 
 A slice that changes a visible behaviour carries in the plan an `**Acceptance:**` line, a scenario written at the functional layer. The `tdd` skill has it written first and seen failing. Then come the red, green, refactor cycles of the unit and integration layers, until the scenario passes at the end of the slice. That is the double loop: the outer loop says when the slice is finished, the inner loop moves the code forward.
 
+In a game, a slice whose behaviour can only be seen by playing carries a `**Playtest:**` line instead: the actions to perform and the feedback expected for each, taken from the GDD. The targeted test goes through it with you, by hand. [Games](games.md#the-game-design-document) describes it.
+
 A slice does not have this line when the project has no functional layer, or when the behaviour can only be seen through a path this layer does not go through (actual play in a game). The plan then says why, and the manual test takes its place.
 
 The `reviewer-spec` reviewer checks that each test is at the layer its seam asks for. A test slipped into the wrong layer is an Important finding.

@@ -102,7 +102,7 @@ The project's `.claude/settings.json` holds what the team shares: the `permissio
 
 ## Stacks
 
-Three stacks have a full template: Rust, TypeScript with Node (npm) and Python (uv). For each one, `scripts/check.sh` runs the install from the lock file, the format, the lint, then one step per test layer declared in `harness.md`.
+Four stacks have a full template: Rust, TypeScript with Node (npm), Python (uv) and Godot (GDScript). For the first three, `scripts/check.sh` runs the install from the lock file, the format, the lint, then one step per test layer declared in `harness.md`. For Godot, it checks the version against `.godot-version`, runs the format and lint of gdtoolkit, then the GUT tests of each layer. A game gets its stack from its engine: [Games](games.md#engines) gives the table.
 
 For another stack (Go, Java, C#, Swift…), `init` sets up a `# TO WRITE` section and fills it following `references/verification-contract.md`, which sets what `check.sh` and the CI must do. The plugin's `check-contract.sh` script checks this contract.
 
