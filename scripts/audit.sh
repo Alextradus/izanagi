@@ -351,12 +351,16 @@ description() {
 
 cmd_advisory() {
   [[ $# -ge 2 ]] || refuse "usage: audit.sh advisory <run> <fingerprint> [<login>…]"
-  local run=${1%/} fp=$2 login severite
+  local run=${1%/} fp=$2 login severite visibilite
   shift 2
   for login in "$@"; do
     [[ $login =~ ^[A-Za-z0-9-]+$ ]] || refuse "login refused: $login"
   done
   confirmed_record "$run" "$fp"
+  # A private repository gets an issue: GitHub answers 404 there, which reads like
+  # a missing role (#100).
+  visibilite="$(repo_visibility)"
+  [[ $visibilite == public ]] || refuse "advisory refused: the repository is private, publish an issue with audit.sh issue"
   severite="$(field "$REC" Severity || true)"
   [[ -n $severite && $SEVERITIES == *" $severite "* ]] || refuse "$fp: unknown severity: $severite"
   corps="$(mktemp)"
