@@ -356,8 +356,9 @@ repo_visibility() {
 
 # publish_advisory <summary> <description file> <severity> [<login>…]: creates a draft
 # security advisory of the repository and prints its GHSA id. The logins become its
-# collaborators. A refusal for lack of the admin role prints
-# `<script>: advisory refused: admin role needed`.
+# collaborators. A 403 prints `<script>: advisory refused: admin role needed`, a 404
+# `<script>: advisory refused: security advisories not available on this repository,
+# or no admin role`.
 publish_advisory() {
   local resume=$1 fichier=$2 severite=$3 nom reponse ghsa login liste="" pub_corps pub_erreur
   shift 3
@@ -370,8 +371,12 @@ publish_advisory() {
   if ! reponse="$(gh api --method POST 'repos/{owner}/{repo}/security-advisories' \
     --input "$pub_corps" --jq .ghsa_id 2>"$pub_erreur")"; then
     cat "$pub_erreur" >&2
-    if grep -qE 'HTTP (403|404)' "$pub_erreur"; then
+    if grep -qE 'HTTP 403' "$pub_erreur"; then
       echo "$pub_nom: advisory refused: admin role needed" >&2
+    elif grep -qE 'HTTP 404' "$pub_erreur"; then
+      # GitHub answers 404 both where the endpoint does not exist and to a role
+      # that may not see it: the message names both causes (#100).
+      echo "$pub_nom: advisory refused: security advisories not available on this repository, or no admin role" >&2
     else
       echo "$pub_nom: gh failed: api security-advisories" >&2
     fi

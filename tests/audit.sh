@@ -228,6 +228,8 @@ esac
 FAUX
 chmod +x "$tmp/faux/bin/gh"
 export FAUX="$tmp/faux"
+# A public repository unless a test says otherwise: advisory refuses a private one.
+export FAUX_VIS=PUBLIC
 path_initial="$PATH"
 export PATH="$tmp/faux/bin:$PATH"
 remise() { : >"$FAUX/calls"; : >"$FAUX/inputs"; }
@@ -287,10 +289,17 @@ remise
 FAUX_API=403 lancer advisory "$valide" "$confirme"
 [[ $code -eq 1 ]] || echoue "advisory 403: code $code"
 grep -qxF 'audit.sh: advisory refused: admin role needed' <<<"$erreur" || echoue "advisory 403: $erreur"
+# A 404 does not prove a missing role (#100).
 FAUX_API=404 lancer advisory "$valide" "$confirme"
-[[ $code -eq 1 ]] && grep -qxF 'audit.sh: advisory refused: admin role needed' <<<"$erreur" || echoue "advisory 404: code $code, $erreur"
+[[ $code -eq 1 ]] && grep -qxF 'audit.sh: advisory refused: security advisories not available on this repository, or no admin role' <<<"$erreur" || echoue "advisory 404: code $code, $erreur"
 FAUX_API=500 lancer advisory "$valide" "$confirme"
 [[ $code -eq 1 ]] && grep -qxF 'audit.sh: gh failed: api security-advisories' <<<"$erreur" || echoue "advisory 500: code $code, $erreur"
+
+# A private repository: no advisory, and the message points to `issue` (#100).
+remise
+FAUX_VIS=PRIVATE lancer advisory "$valide" "$confirme"
+[[ $code -eq 2 && $erreur == 'audit.sh: advisory refused: the repository is private, publish an issue with audit.sh issue' ]] || echoue "advisory on a private repository: code $code, $erreur"
+grep -q 'api --method' "$FAUX/calls" && echoue "advisory on a private repository: advisory requested"
 
 # A login of the wrong shape.
 remise
