@@ -308,10 +308,10 @@ if git -C "$racine" cat-file -e '5bb1144^{commit}' 2>/dev/null; then
     esac
     grep -qxF "$etat  $f" <<<"$sortie" || echoue "0.1.1: $f is not $etat: $sortie"
   done
-  for f in docs/agents/harness.md AGENTS.md .claude/settings.json .claude/.gitignore .gitleaks.toml .github/dependabot.yml .github/workflows/security.yml docs/standards/rust.md scripts/release-notes.sh .github/workflows/release.yml .github/pull_request_template.md; do
+  for f in docs/agents/harness.md AGENTS.md .claude/settings.json .claude/.gitignore .gitleaks.toml .github/dependabot.yml .github/workflows/security.yml docs/standards/rust.md scripts/release-notes.sh .github/workflows/release.yml .github/pull_request_template.md tools/python/semgrep.in tools/python/semgrep.txt; do
     grep -qxF "created    $f" <<<"$sortie" || echoue "0.1.1: $f not created: $sortie"
   done
-  [[ $(grep -c '^created' <<<"$sortie") -eq 11 ]] || echoue "0.1.1: too many creations: $sortie"
+  [[ $(grep -c '^created' <<<"$sortie") -eq 13 ]] || echoue "0.1.1: too many creations: $sortie"
   controle_config_08 "0.1.1" $'-version_component=\n+team=solo\n+version_component=rust'
 else
   echo "0.1.1: commit 5bb1144 missing from the repository, case skipped"
