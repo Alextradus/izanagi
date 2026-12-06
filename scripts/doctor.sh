@@ -248,6 +248,12 @@ fi
 #   https://code.claude.com/docs/en/hooks
 # The patterns that count as a gap are those of decision 250.
 prefixes_jeton='sk-ant- ghp_ gho_ github_pat_ glpat- xoxb- xoxp- AKIA AIza'
+# A download piped into a shell: `curl … | bash`, `| /bin/bash`, `| sudo -E bash`,
+# `| /usr/bin/env bash`. Matched on the command in lower case.
+motif_telecharge_sh='(curl|wget)[^|]*\|[[:space:]]*(sudo([[:space:]]+-[^[:space:]]+)*[[:space:]]+)?([^[:space:]]*/)?(env([[:space:]]+-[^[:space:]]+)*[[:space:]]+)?([^[:space:]]*/)?(ba|z|da|k)?sh([[:space:]]|$)'
+# PowerShell: a download (iwr, irm, DownloadString…) with iex or Invoke-Expression.
+motif_telecharge_ps='(iwr|irm|invoke-webrequest|invoke-restmethod|downloadstring)'
+motif_iex='(\|[[:space:]]*iex([^a-z0-9_-]|$)|(^|[^a-z0-9_-])iex[[:space:]]*\(|invoke-expression)'
 
 # version_epinglee <package>: the package names an exact version, `pkg@1.2.3` or
 # `pkg==1.2.3`. A scoped npm package keeps its leading `@`.
@@ -259,21 +265,36 @@ version_epinglee() {
 # paquets_non_epingles <command>: prints, one per line, each package that npx,
 # bunx, uvx, pnpm dlx or pipx run starts in the command without an exact version.
 # The package is the first argument that does not start with `-`, or the value of
-# `--from` (uvx) or `--spec` (pipx). A local path is not a package. The command is
-# split on spaces and on `;`, `&`, `|`, `(` and `)`; quotes are dropped.
+# `--from` (uvx), `--spec` (pipx), `--package` or `-p` (npx). The value of an option
+# that takes one (`--registry`, `--index-url`…) is skipped. A local path is not a
+# package. A word with `://` is never a package and is never printed: it can hold
+# a token. The command is split on spaces and on `;`, `&`, `|`, `(` and `)`;
+# quotes are dropped.
 paquets_non_epingles() {
   local texte=$1 mot precedent="" lanceur=0 paquet=""
   local -a mots
   texte="${texte//[\"\']/}"
   read -ra mots <<<"${texte//[;&|()]/ ; }"
   for mot in ${mots[@]+"${mots[@]}"} ";"; do
-    if ((lanceur == 2)); then
+    if [[ $mot == *://* ]]; then
+      # A URL: the value of an option is consumed, a URL package is not checked.
+      case $lanceur in
+        3) lanceur=1 ;;
+        1 | 2) lanceur=0 ;;
+      esac
+    elif [[ $mot == ";" ]]; then
+      lanceur=0
+    elif ((lanceur == 2)); then
       paquet=$mot
       lanceur=0
+    elif ((lanceur == 3)); then
+      lanceur=1
     elif ((lanceur == 1)); then
       case "$mot" in
-        ";") lanceur=0 ;;
-        --from | --spec) lanceur=2 ;;
+        --from | --spec | --package | -p) lanceur=2 ;;
+        --registry | --cache | --userconfig | --prefix | --call | -c | --python | \
+          --index | --index-url | --default-index | --extra-index-url | --find-links | -f | \
+          --with | --with-requirements | --pip-args | --python-preference | --cache-dir | --config-file) lanceur=3 ;;
         -*) ;;
         *)
           paquet=$mot
@@ -302,7 +323,7 @@ paquets_non_epingles() {
 # reported only in a project file that git tracks, and never with its value.
 agent_check() {
   local portee=$1 etiquette=$2 fichier=$3 signaler=ecart plat suivi=false trouve=0
-  local chemin valeur motif prefixe paquet serveur="" commande="" url=""
+  local chemin valeur motif prefixe paquet serveur="" commande="" url="" nom_lu champ bas
   [[ -f $fichier ]] || return 0
   [[ $portee == user ]] && signaler=alerte
   if ! plat="$(json_flatten "$fichier")"; then
@@ -326,10 +347,13 @@ agent_check() {
     while IFS= read -r paquet; do
       [[ -n $paquet ]] && signale "mcpServers.$serveur runs $paquet without a pinned version: pin an exact version"
     done < <(paquets_non_epingles " $commande")
-    if [[ $url =~ ^http://([^/@]*@)?([^/:?#]+|\[[^]]*\]) ]]; then
-      case "${BASH_REMATCH[2]}" in
+    # Only the scheme and the host are printed: the user part, the path and the
+    # query of a URL can hold a token.
+    if [[ $url =~ ^[Hh][Tt][Tt][Pp]://([^/?#]*@)?(\[[^]]*\]|[^]/:?#[]+) ]]; then
+      local hote=${BASH_REMATCH[2]}
+      case "$hote" in
         localhost | 127.0.0.1 | "[::1]") ;;
-        *) signale "mcpServers.$serveur url $url is not encrypted: use https://" ;;
+        *) signale "mcpServers.$serveur url http://$hote is not encrypted: use https://" ;;
       esac
     fi
     serveur=""
@@ -338,16 +362,24 @@ agent_check() {
   }
   while IFS=$'\t' read -r chemin valeur; do
     [[ -n $chemin ]] || continue
-    # The paths of one server follow each other in json_flatten's output.
-    if [[ $chemin =~ ^mcpServers\.([^.]+)\.(command|args\[[0-9]+\]|url)$ ]]; then
-      if [[ ${BASH_REMATCH[1]} != "$serveur" ]]; then
-        serveur_fin
-        serveur=${BASH_REMATCH[1]}
+    # The paths of one server follow each other in json_flatten's output. A server
+    # name can hold dots (`io.github.x/server`, the MCP registry's style): the
+    # path is anchored on its fixed end, and a key of a server's env or headers
+    # is not read as a server.
+    if [[ $chemin =~ ^mcpServers\.(.+)\.(command|args\[[0-9]+\]|url|type)$ ]]; then
+      nom_lu=${BASH_REMATCH[1]}
+      champ=${BASH_REMATCH[2]}
+      if [[ ! $nom_lu =~ \.(env|headers)$ ]]; then
+        if [[ $nom_lu != "$serveur" ]]; then
+          serveur_fin
+          serveur=$nom_lu
+        fi
+        case "$champ" in
+          url) url=$valeur ;;
+          type) ;;
+          *) commande="$commande $valeur" ;;
+        esac
       fi
-      case "${BASH_REMATCH[2]}" in
-        url) url=$valeur ;;
-        *) commande="$commande $valeur" ;;
-      esac
     fi
     case "$chemin" in
       permissions.allow\[*\])
@@ -369,8 +401,11 @@ agent_check() {
           signale "$chemin $valeur skips every permission prompt: set defaultMode to default"
         ;;
       hooks.*.command)
-        if [[ $valeur =~ (curl|wget)[^|]*\|[[:space:]]*(sudo[[:space:]]+)?(ba|z|da)?sh([[:space:]]|$) ||
-          $valeur =~ (^|[^A-Za-z0-9_-])([Ii][Ee][Xx]|[Ii]nvoke-[Ee]xpression)([^A-Za-z0-9_-]|$) ]]; then
+        # PowerShell's iex runs a download only with a download on the line: `iex -S
+        # mix` is Elixir.
+        bas="$(printf '%s' "$valeur" | tr 'A-Z' 'a-z')"
+        if [[ $bas =~ $motif_telecharge_sh ]] ||
+          [[ $bas =~ $motif_telecharge_ps && $bas =~ $motif_iex ]]; then
           signale "$chemin downloads and runs a script: download it once, read it and run the local copy"
         fi
         while IFS= read -r paquet; do

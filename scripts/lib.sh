@@ -345,11 +345,14 @@ json_text() {
 # and array indexes as `[n]`: `permissions.allow[0]`, `mcpServers.godot.env.API_KEY`.
 # A null, an empty object or an empty array prints nothing. In a value, `\"`, `\\`
 # and `\/` are decoded, `\n`, `\r`, `\t`, `\b` and `\f` become a space, and `\uXXXX`
-# stays as written. Returns 1, printing nothing, if the file is not valid JSON.
-# Without jq: awk reads the file by recursive descent, one character at a time.
+# stays as written. A UTF-8 byte order mark at the start is skipped. Returns 1,
+# printing nothing, if the file is not valid JSON.
+# Without jq: awk reads the file by recursive descent, one byte at a time (LC_ALL=C:
+# the mark is three bytes, and a multibyte character is copied as it is).
 json_flatten() {
   [[ -f $1 ]] || return 1
-  tr -d '\r' <"$1" | awk '
+  tr -d '\r' <"$1" | LC_ALL=C awk '
+    NR == 1 && substr($0, 1, 3) == "\357\273\277" { $0 = substr($0, 4) }
     { s = s $0 "\n" }
     function blancs() { while (pos <= n && index(" \t\n", substr(s, pos, 1))) pos++ }
     function chaine(   c, r) {
