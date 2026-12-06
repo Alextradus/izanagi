@@ -1,10 +1,18 @@
-  # Static analysis with Semgrep CE and the registry's rules (p/default).
-  # Facts read on 2026-11-20:
-  # - latest published version of Semgrep: 1.186.0, of 18 November 2026
-  #   (https://pypi.org/project/semgrep/);
-  # - pipx is preinstalled on the ubuntu-latest image (pipx 1.16.7 on Ubuntu 24.04,
-  #   https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md).
-  # Dependabot does not follow this version: change it here by hand.
+  # Static analysis with Semgrep CE. Nothing is resolved at run time:
+  # - Semgrep and each of its dependencies are pinned with their hash in
+  #   tools/python/semgrep.txt, compiled from tools/python/semgrep.in with
+  #   `uv pip compile --generate-hashes --universal --python-version 3.12
+  #   tools/python/semgrep.in -o tools/python/semgrep.txt`, and installed with
+  #   --require-hashes. Dependabot (`pip`, folder /tools/python) proposes their
+  #   updates.
+  # - uv is pinned by the `version` input of setup-uv.
+  # - The rules come from the semgrep/semgrep-rules repository at a fixed commit,
+  #   whose archive is checked against its SHA-256 before use. Dependabot does not
+  #   follow it: to update, change RULES_COMMIT and RULES_SHA256 together. Facts
+  #   read on 2026-12-06 on https://github.com/semgrep/semgrep-rules: commit
+  #   8eb1ac1eaf0926a8b0434a68552f74edcda40db4 of 5 December 2026, rules under the
+  #   Semgrep Rules License v1.0. The folders scanned are those of the project's
+  #   languages; Semgrep skips the `*.test.yaml` files of the repository.
   # The first step prints every finding and never fails the job.
   # The second one fails on a finding of severity ERROR.
   # To set aside a false positive, put `# nosemgrep: <rule>` on the finding's
@@ -14,19 +22,36 @@
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    env:
+      RULES_COMMIT: 8eb1ac1eaf0926a8b0434a68552f74edcda40db4
+      RULES_SHA256: 8ed3ded7ad8380329d56ac54885f25654b08bf70db3027523c14d8dc7fcfd8c2
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+        with:
+          version: "0.13.13"
       - name: Semgrep install
         shell: bash
-        run: pipx install semgrep==1.186.0
+        run: |
+          uv venv --python 3.12 "$RUNNER_TEMP/semgrep"
+          uv pip install --python "$RUNNER_TEMP/semgrep" --require-hashes -r tools/python/semgrep.txt
+          echo "$RUNNER_TEMP/semgrep/bin" >>"$GITHUB_PATH"
+      - name: Semgrep rules
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL -o rules.tar.gz "https://github.com/semgrep/semgrep-rules/archive/$RULES_COMMIT.tar.gz"
+          echo "$RULES_SHA256  rules.tar.gz" | sha256sum -c -
+          tar -xzf rules.tar.gz
+          mv "semgrep-rules-$RULES_COMMIT" rules
       - name: Analysis, all findings
         shell: bash
         # Without the error option, Semgrep exits with 0 despite findings. An error
-        # of the tool itself (rules out of reach) must not block here either.
+        # of the tool itself must not block here either.
         continue-on-error: true
-        run: semgrep scan --config p/default --metrics=off
+        run: semgrep scan --metrics=off {{semgrep_configs}}
       - name: Analysis, ERROR findings
         shell: bash
-        run: semgrep scan --config p/default --metrics=off --severity ERROR --error
+        run: semgrep scan --metrics=off {{semgrep_configs}} --severity ERROR --error

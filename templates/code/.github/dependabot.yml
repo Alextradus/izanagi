@@ -1,5 +1,10 @@
-# Keeps up to date the actions pinned by SHA in .github/workflows/ and the
-# dependencies of each component, one entry per component.
+# Keeps up to date the actions pinned by SHA in .github/workflows/, the Python
+# tools of the checks pinned with their hashes in tools/python/ (Semgrep, and
+# gdtoolkit or pip-audit for their stacks), and the dependencies of each
+# component, one entry per component.
+# The `pip` ecosystem reads every `.txt` and `.in` file of its folder, and
+# updates a `.txt` compiled from its `.in` (read on 2026-12-06 in
+# python/lib/dependabot/python/shared_file_fetcher.rb of dependabot/dependabot-core).
 # Dependabot (checked on 2026-11-20, https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference):
 # `uv` is an accepted `package-ecosystem`, and a group is written
 # `groups: <name>: update-types: ["minor", "patch"]`.
@@ -7,6 +12,10 @@ version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: pip
+    directory: /tools/python
     schedule:
       interval: weekly
 {{dependabot_ecosystems}}

@@ -1,4 +1,6 @@
       - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+        with:
+          version: "0.13.13"
       - name: Dependency audit of {{component}}
         working-directory: {{path}}
         shell: bash
@@ -6,4 +8,8 @@
         # An exception is written `--ignore-vuln <id>`, with its reason in a comment.
         run: |
           uv export --format requirements-txt --frozen --no-emit-project -o "$RUNNER_TEMP/{{id}}-requirements.txt"
-          uvx pip-audit@2.10.1 --disable-pip --require-hashes -r "$RUNNER_TEMP/{{id}}-requirements.txt"
+          # pip-audit and its dependencies, pinned with their hash in
+          # tools/python/pip-audit.txt at the root (#113).
+          uv venv --clear --python 3.12 "$RUNNER_TEMP/pip-audit"
+          uv pip install --python "$RUNNER_TEMP/pip-audit" --require-hashes -r "$GITHUB_WORKSPACE/tools/python/pip-audit.txt"
+          "$RUNNER_TEMP/pip-audit/bin/pip-audit" --disable-pip --require-hashes -r "$RUNNER_TEMP/{{id}}-requirements.txt"

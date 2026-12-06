@@ -20,7 +20,7 @@ decisions=section 14 of the spec
 FIN
 
 sortie="$("$install" "$tmp/p" "$tmp/v")"
-[[ $(grep -c '^created' <<<"$sortie") -eq 22 ]] || echoue "first setup: $sortie"
+[[ $(grep -c '^created' <<<"$sortie") -eq 24 ]] || echoue "first setup: $sortie"
 grep -qxF 'useDefault = true' "$tmp/p/.gitleaks.toml" || echoue ".gitleaks.toml does not extend the default configuration"
 grep -qF 'gitleaks git' "$tmp/p/scripts/check.sh" || echoue "check.sh does not run gitleaks"
 for f in .izanagi/config.env .izanagi/.gitignore .claude/settings.json AGENTS.md .github/pull_request_template.md; do
@@ -123,7 +123,7 @@ echo "règle du projet" >>"$tmp/p/docs/CODING_STANDARDS.md"
 avant="$(cat "$tmp/p/docs/CODING_STANDARDS.md")"
 sortie="$("$install" "$tmp/p" "$tmp/v")"
 grep -q '^different  docs/CODING_STANDARDS.md' <<<"$sortie" || echoue "gap not reported: $sortie"
-[[ $(grep -c '^identical' <<<"$sortie") -eq 21 ]] || echoue "rerun: $sortie"
+[[ $(grep -c '^identical' <<<"$sortie") -eq 23 ]] || echoue "rerun: $sortie"
 [[ $(cat "$tmp/p/docs/CODING_STANDARDS.md") == "$avant" ]] || echoue "file overwritten"
 rapport="$(sed -n 's/^report: //p' <<<"$sortie")"
 grep -q '^-règle du projet' "$rapport/diff/docs/CODING_STANDARDS.md.diff" || echoue "diff without the project's addition"
@@ -183,6 +183,17 @@ done
 [[ $(grep -c 'issues: write' "$tmp/p/.github/workflows/security.yml") -eq 1 ]] || echoue "security.yml: issues: write outside the issue job alone"
 [[ -z $(sed -n '/^  issue:/,$p' "$tmp/p/.github/workflows/security.yml" | grep 'uses:') ]] || echoue "security.yml: the issue job runs an action"
 grep -qF 'package-ecosystem: github-actions' "$tmp/p/.github/dependabot.yml" || echoue "dependabot.yml: ecosystem"
+# The Python tools of the checks (#113): hashed, followed by Dependabot.
+grep -qE '^semgrep==[0-9.]+ [\]$' "$tmp/p/tools/python/semgrep.txt" || echoue "tools/python/semgrep.txt: semgrep not pinned"
+grep -qF -- '--hash=sha256:' "$tmp/p/tools/python/semgrep.txt" || echoue "tools/python/semgrep.txt: no hash"
+[[ -f $tmp/p/tools/python/semgrep.in ]] || echoue "tools/python/semgrep.in not set up"
+grep -A1 -xF '  - package-ecosystem: pip' "$tmp/p/.github/dependabot.yml" | grep -qxF '    directory: /tools/python' || echoue "dependabot.yml: tools/python not followed"
+# Every package line of the requirements files carries a hash.
+for f in "$racine"/templates/*/tools/python/*.txt; do
+  n_paquets="$(grep -cE '^[A-Za-z0-9]' "$f")"
+  n_hashes="$(awk '/^[A-Za-z0-9]/ { p = $1 } /--hash=sha256:/ && p { vus[p] = 1 } END { print length(vus) }' "$f")"
+  [[ $n_paquets -eq $n_hashes ]] || echoue "${f#"$racine"/}: $n_paquets packages, $n_hashes with a hash"
+done
 
 # Semgrep analysis: an `analysis` job in ci.yml and security.yml, the first step without failure,
 # the second one failing on an ERROR finding.
@@ -192,9 +203,18 @@ for wf in ci security; do
   job="$(awk '/^  analysis:$/ {d=1; print; next} d && /^  [a-z]+:$/ {d=0} d' "$w")"
   grep -qxF "    runs-on: ubuntu-latest" <<<"$job" || echoue "$wf.yml: analysis outside ubuntu-latest"
   grep -qxF "    permissions:" <<<"$job" || echoue "$wf.yml: analysis without permissions"
-  grep -qF "pipx install semgrep==1.186.0" <<<"$job" || echoue "$wf.yml: semgrep not pinned"
-  grep -qxF "        run: semgrep scan --config p/default --metrics=off" <<<"$job" || echoue "$wf.yml: first Semgrep step"
-  grep -qxF "        run: semgrep scan --config p/default --metrics=off --severity ERROR --error" <<<"$job" || echoue "$wf.yml: second Semgrep step"
+  # Nothing resolved at run time (#113): Semgrep from hashed requirements, uv at a
+  # fixed version, the rules at a fixed commit checked by SHA-256.
+  grep -qF -- "--require-hashes -r tools/python/semgrep.txt" <<<"$job" || echoue "$wf.yml: semgrep not installed with hashes"
+  grep -qF "pipx" <<<"$job" && echoue "$wf.yml: semgrep through pipx"
+  grep -qF 'version: "0.13.13"' <<<"$job" || echoue "$wf.yml: setup-uv without a version"
+  grep -qE "RULES_COMMIT: [0-9a-f]{40}$" <<<"$job" || echoue "$wf.yml: rules commit not fixed"
+  grep -qE "RULES_SHA256: [0-9a-f]{64}$" <<<"$job" || echoue "$wf.yml: rules archive without a checksum"
+  grep -qF 'sha256sum -c -' <<<"$job" || echoue "$wf.yml: rules archive not checked"
+  grep -qF -- "--config p/" <<<"$job" && echoue "$wf.yml: a registry ruleset is still used"
+  configs='--config "$RUNNER_TEMP/rules/generic" --config "$RUNNER_TEMP/rules/yaml" --config "$RUNNER_TEMP/rules/bash" --config "$RUNNER_TEMP/rules/dockerfile" --config "$RUNNER_TEMP/rules/rust"'
+  grep -qxF "        run: semgrep scan --metrics=off $configs" <<<"$job" || echoue "$wf.yml: first Semgrep step: $(grep 'semgrep scan' <<<"$job")"
+  grep -qxF "        run: semgrep scan --metrics=off $configs --severity ERROR --error" <<<"$job" || echoue "$wf.yml: second Semgrep step"
   [[ $(grep -c -- "--error" <<<"$job") -eq 1 ]] || echoue "$wf.yml: --error outside the second step"
   [[ $(grep -c -- "--metrics=off" <<<"$job") -eq 2 ]] || echoue "$wf.yml: --metrics=off missing"
   grep -qF "# nosemgrep: <rule>" "$w" || echoue "$wf.yml: false positives not explained"
@@ -212,6 +232,14 @@ for mot in 'cargo audit' 'npm audit --audit-level=high' 'pip-audit' 'TO WRITE: d
   grep -qF -- "$mot" "$tmp/au/.github/workflows/ci.yml" || echoue "audit with three stacks: \"$mot\" missing from ci.yml"
   grep -qF -- "$mot" "$tmp/au/.github/workflows/security.yml" || echoue "audit with three stacks: \"$mot\" missing from security.yml"
 done
+# pip-audit (#113): from the hashed requirements, with the rules of each language.
+grep -qF -- '--require-hashes -r "$GITHUB_WORKSPACE/tools/python/pip-audit.txt"' "$tmp/au/.github/workflows/ci.yml" || echoue "audit with three stacks: pip-audit without hashes"
+grep -qF -- '--hash=sha256:' "$tmp/au/tools/python/pip-audit.txt" || echoue "audit with three stacks: pip-audit.txt not set up"
+grep -qF 'uvx pip-audit' "$tmp/au/.github/workflows/ci.yml" && echoue "audit with three stacks: pip-audit through uvx"
+for d in rust javascript typescript python; do
+  grep -qF -- "--config \"\$RUNNER_TEMP/rules/$d\"" "$tmp/au/.github/workflows/ci.yml" || echoue "audit with three stacks: Semgrep rules of $d missing"
+done
+[[ $(grep -c 'version: "0.13.13"' "$tmp/au/.github/workflows/ci.yml") -eq $(grep -c 'astral-sh/setup-uv@' "$tmp/au/.github/workflows/ci.yml") ]] || echoue "audit with three stacks: setup-uv without a version"
 non_epinglees="$(grep -hE '^[[:space:]]*-?[[:space:]]*uses:' "$tmp/au/.github/workflows/"*.yml | grep -vE '@[0-9a-f]{40} # ' || true)"
 [[ -z $non_epinglees ]] || echoue "three stacks: unpinned actions: $non_epinglees"
 
@@ -1122,13 +1150,19 @@ if [[ "\$*" == *"\${FAKE_GODOT_ON:-}"* ]]; then
   exit "\${FAKE_GODOT_EXIT:-0}"
 fi
 EOF
-for outil in uvx gitleaks; do printf '#!/bin/sh\nexit 0\n' >"$tmp/gt/bin/$outil"; done
+# Fake `uv` logs its arguments in `journal_uv` and creates the folder of `uv venv`.
+for outil in gdformat gdlint gitleaks; do printf '#!/bin/sh\nexit 0\n' >"$tmp/gt/bin/$outil"; done
+cat >"$tmp/gt/bin/uv" <<EOF
+#!/usr/bin/env bash
+echo "\$*" >>"$tmp/gt/journal_uv"
+if [[ \$1 == venv ]]; then mkdir -p "\${@: -1}"; fi
+EOF
 chmod +x "$tmp/gt/bin/"*
 # lancer_gt [variable=value]…: runs check.sh --host --full; `code_gt`, `sortie_gt`.
 lancer_gt() {
   rm -f "$tmp/gt/journal"
   set +e
-  sortie_gt="$(cd "$tmp/gt" && env PATH="$tmp/gt/bin:$PATH" "$@" bash scripts/check.sh --host --full 2>&1)"
+  sortie_gt="$(cd "$tmp/gt" && env PATH="$tmp/gt/bin:$PATH" XDG_CACHE_HOME="$tmp/gt/cache" "$@" bash scripts/check.sh --host --full 2>&1)"
   code_gt=$?
   set -e
 }
@@ -1141,6 +1175,19 @@ lancer_gt
 for mot in '--headless --path . --import' '-gdir=res://test/unit ' '-gdir=res://test/integration ' '-gdir=res://test/functional '; do
   grep -qF -- "$mot" "$tmp/gt/journal" || echoue "godot: the journal does not hold \"$mot\": $(cat "$tmp/gt/journal")"
 done
+# gdtoolkit (#113): installed once from the hashed requirements, then reused.
+grep -qF -- "pip install -q --python $tmp/gt/cache/izanagi/gdtoolkit-" "$tmp/gt/journal_uv" || echoue "godot: gdtoolkit not installed in the cache: $(cat "$tmp/gt/journal_uv")"
+grep -qF -- "--require-hashes -r $tmp/gt/tools/python/gdtoolkit.txt" "$tmp/gt/journal_uv" || echoue "godot: gdtoolkit installed without hashes"
+grep -qF 'uvx' "$tmp/gt/scripts/check.sh" && echoue "godot: check.sh still runs uvx"
+rm -f "$tmp/gt/journal_uv"
+lancer_gt
+[[ ! -f $tmp/gt/journal_uv ]] || echoue "godot: gdtoolkit installed again: $(cat "$tmp/gt/journal_uv")"
+mv "$tmp/gt/tools/python/gdtoolkit.txt" "$tmp/gt/gdtoolkit.txt"
+lancer_gt
+[[ $code_gt -ne 0 ]] || echoue "godot: a missing gdtoolkit.txt passes"
+grep -qF 'tools/python/gdtoolkit.txt missing' <<<"$sortie_gt" || echoue "godot: missing gdtoolkit.txt message: $sortie_gt"
+mv "$tmp/gt/gdtoolkit.txt" "$tmp/gt/tools/python/gdtoolkit.txt"
+grep -qF -- '--hash=sha256:' "$tmp/gt/tools/python/gdtoolkit.txt" || echoue "godot: gdtoolkit.txt without hashes"
 lancer_gt FAKE_GODOT_ON=res://test/unit FAKE_GODOT_EXIT=1
 [[ $code_gt -ne 0 ]] || echoue "godot: a failing unit run passes"
 lancer_gt FAKE_GODOT_ON=res://test/unit 'FAKE_GODOT_OUT=SCRIPT ERROR: Parse Error: unexpected token'
@@ -1258,14 +1305,15 @@ grep -qxF '          FLY_API_TOKEN=${{ secrets.FLY_API_TOKEN }} flyctl deploy' "
   echoue "deployment: secret expression changed"
 
 # --- dependabot.yml: one ecosystem per component ---
-# Rust at the root and Python in api/: three entries, github-actions included.
+# Rust at the root and Python in api/: four entries, github-actions and pip
+# (tools/python, #113) included.
 mkdir "$tmp/db1"
 printf '%s\n' 'component=noyau|.|rust|' 'component=api|api|python|' type=cli "${base[@]}" >"$tmp/db1v"
 "$install" "$tmp/db1" "$tmp/db1v" >/dev/null
 db="$tmp/db1/.github/dependabot.yml"
 grep -q '{{' "$db" && echoue "dependabot: {{ left"
 grep -qxF '  - package-ecosystem: github-actions' "$db" || echoue "dependabot: github-actions missing"
-[[ $(grep -c 'package-ecosystem:' "$db") -eq 3 ]] || echoue "dependabot: number of entries: $(grep -c 'package-ecosystem:' "$db")"
+[[ $(grep -c 'package-ecosystem:' "$db") -eq 4 ]] || echoue "dependabot: number of entries: $(grep -c 'package-ecosystem:' "$db")"
 grep -qxF '  - package-ecosystem: "cargo"' "$db" || echoue "dependabot: cargo missing"
 grep -qxF '  - package-ecosystem: "uv"' "$db" || echoue "dependabot: uv missing"
 grep -qxF '    directory: "/"' "$db" || echoue "dependabot: directory of the root"
@@ -1275,7 +1323,7 @@ grep -qxF '      noyau-minor:' "$db" && grep -qxF '      api-minor:' "$db" || ec
 [[ $(grep -cxF '        update-types: ["minor", "patch"]' "$db") -eq 2 ]] || echoue "dependabot: update-types"
 [[ $(grep -cxF '      interval: "weekly"' "$db") -eq 2 ]] || echoue "dependabot: interval of the components"
 # The YAML is valid: each entry stays under "updates:".
-[[ $(grep -c '^  - package-ecosystem' "$db") -eq 3 && $(grep -c '^[^ #]' "$db") -eq 2 ]] || echoue "dependabot: indentation"
+[[ $(grep -c '^  - package-ecosystem' "$db") -eq 4 && $(grep -c '^[^ #]' "$db") -eq 2 ]] || echoue "dependabot: indentation"
 
 # TypeScript in web/: npm.
 mkdir "$tmp/db2"
@@ -1289,7 +1337,7 @@ mkdir "$tmp/db3"
 printf '%s\n' 'component=srv|.|go|' type=api "${base[@]}" >"$tmp/db3v"
 "$install" "$tmp/db3" "$tmp/db3v" >/dev/null
 db="$tmp/db3/.github/dependabot.yml"
-[[ $(grep -c 'package-ecosystem:' "$db") -eq 1 ]] || echoue "dependabot: go stack: entries"
+[[ $(grep -c 'package-ecosystem:' "$db") -eq 2 ]] || echoue "dependabot: go stack: entries"
 grep -qxF '  # srv (go): no Dependabot template, to add by hand.' "$db" || echoue "dependabot: comment of the stack without a template"
 grep -qxF '  - package-ecosystem: github-actions' "$db" || echoue "dependabot: github-actions missing (go)"
 

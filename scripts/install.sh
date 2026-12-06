@@ -607,7 +607,26 @@ valeurs[calls]="$appels"
 valeurs[full_calls]="${appels_complets:-  :}"
 valeurs[ci_setup]="$ci_setup"
 valeurs[ci_audit]="$ci_audit"
-valeurs[ci_analysis]="$(cat "$racine/templates/core/fragments/ci-analysis.yml")"
+# Semgrep (#113): the rules folders of semgrep/semgrep-rules for the project's
+# languages, after those every project has (CI YAML, shell, Dockerfile, generic).
+dossiers_semgrep="generic yaml bash dockerfile"
+for entree in "${composants[@]}"; do
+  IFS='|' read -r _ _ c_pile _ <<<"$entree"
+  case "$c_pile" in
+    rust) ajout=rust ;;
+    typescript) ajout="javascript typescript" ;;
+    python) ajout=python ;;
+    *) ajout="" ;;
+  esac
+  for d in $ajout; do
+    [[ " $dossiers_semgrep " == *" $d "* ]] || dossiers_semgrep+=" $d"
+  done
+done
+configs_semgrep=""
+for d in $dossiers_semgrep; do
+  configs_semgrep+="${configs_semgrep:+ }--config \"\$RUNNER_TEMP/rules/$d\""
+done
+valeurs[ci_analysis]="$(rendre_fragment "$racine/templates/core/fragments/ci-analysis.yml" "semgrep_configs=$configs_semgrep")"
 valeurs[ci_gitleaks]="$(cat "$racine/templates/core/fragments/ci-gitleaks.yml")"
 # Git LFS (decision 234): a game fetches its LFS files, from a cache, before the
 # steps of the jobs that run check.sh.
@@ -672,6 +691,18 @@ for source in "${sources[@]}"; do
 done
 $manque && exit 1
 [[ ${valeurs[type]:-} == game && ${#composants[@]} -gt 0 ]] && fichiers+=("$racine/templates/game|scripts/assets.sh")
+# The Python tools of the checks (#113), pinned with their hashes in
+# tools/python/: those of each component's stack, when the stack's folder is not
+# already set up whole by `stack=`.
+declare -A outils_vus=()
+for entree in "${composants[@]}"; do
+  IFS='|' read -r _ _ c_pile _ <<<"$entree"
+  [[ $c_pile == "$pile" || -n ${outils_vus[$c_pile]:-} || ! -d $racine/templates/$c_pile/tools ]] && continue
+  outils_vus[$c_pile]=1
+  while IFS= read -r -d '' f; do
+    fichiers+=("$racine/templates/$c_pile|${f#"$racine/templates/$c_pile"/}")
+  done < <(find "$racine/templates/$c_pile/tools" -type f -print0 | sort -z)
+done
 
 # Deployment: `deployment` carries the command, written by the project. The
 # harness.md line keeps a marker, replaced after rendering: the command can contain
