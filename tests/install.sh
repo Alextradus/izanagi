@@ -1460,4 +1460,60 @@ sed -i '/^- tool: /d' "$tmp/gt/docs/agents/harness.md"
 # The upgrade of a project set up before 0.4 is tested in tests/tools.sh,
 # with the migration.
 
+# --- The pre-push hooks (#122): no check when no code is sent ---
+# A clone of a bare remote, with the hook in .githooks and a check.sh that
+# writes `verified` in a marker. A fake git-lfs logs its calls.
+# essai_pre_push <hook>: runs the cases with this hook.
+essai_pre_push() {
+  local hook="$1" d="$tmp/pp" sortie_pp
+  rm -rf "$d" "$d.git"
+  git init -q --bare "$d.git"
+  git clone -q "$d.git" "$d" 2>/dev/null
+  git -C "$d" config user.email essai@example.invalid
+  git -C "$d" config user.name Essai
+  mkdir -p "$d/.githooks" "$d/scripts" "$d/bin"
+  cp "$hook" "$d/.githooks/pre-push"
+  printf '#!/usr/bin/env bash\necho verified >>"%s"\n' "$d/marker" >"$d/scripts/check.sh"
+  printf '#!/usr/bin/env bash\necho "$*" >>"%s"\n' "$d/lfs" >"$d/bin/git-lfs"
+  chmod +x "$d/.githooks/pre-push" "$d/scripts/check.sh" "$d/bin/git-lfs"
+  git -C "$d" config core.hooksPath .githooks
+  echo marker >"$d/.gitignore"; printf 'lfs\nbin/\n' >>"$d/.gitignore"
+  git -C "$d" add -A && git -C "$d" commit -q -m one
+  # pousser <expected: verified|skipped> <git push arguments>…
+  pousser() {
+    local attendu="$1"
+    shift
+    rm -f "$d/marker"
+    sortie_pp="$(cd "$d" && PATH="$d/bin:$PATH" git push -q "$@" 2>&1)" || echoue "pre-push ${hook#"$racine"/}: git push $* failed: $sortie_pp"
+    if [[ $attendu == verified ]]; then
+      [[ -f $d/marker ]] || echoue "pre-push ${hook#"$racine"/}: git push $* skipped the checks: $sortie_pp"
+    else
+      [[ ! -f $d/marker ]] || echoue "pre-push ${hook#"$racine"/}: git push $* ran the checks"
+      grep -qF 'checks skipped' <<<"$sortie_pp" || echoue "pre-push ${hook#"$racine"/}: git push $* does not say it skipped: $sortie_pp"
+    fi
+  }
+  pousser verified origin HEAD:refs/heads/main
+  git -C "$d" switch -q -c topic
+  pousser verified origin topic
+  # A tag of a commit the remote has, then the deletion of a branch: no code.
+  git -C "$d" tag v1.0.0
+  git -C "$d" tag -a v1.0.1 -m "annotated"
+  pousser skipped origin v1.0.0
+  pousser skipped origin v1.0.1
+  pousser skipped origin --delete topic
+  # A tag of a commit the remote does not have: code is sent.
+  echo two >"$d/f" && git -C "$d" add f && git -C "$d" commit -q -m two
+  git -C "$d" tag v1.1.0
+  pousser verified origin v1.1.0
+  # A deletion and a branch in the same push: code is sent.
+  git -C "$d" push -q --no-verify origin topic 2>/dev/null
+  git -C "$d" switch -q -c other
+  echo three >"$d/f" && git -C "$d" commit -q -am three
+  pousser verified origin other :topic
+}
+essai_pre_push "$racine/templates/core/.githooks/pre-push"
+essai_pre_push "$racine/templates/game/fragments/pre-push"
+# The game's hook still hands the references to Git LFS when it skips the checks.
+grep -qF 'pre-push origin' "$tmp/pp/lfs" || echoue "game pre-push: git lfs pre-push not called: $(cat "$tmp/pp/lfs" 2>/dev/null)"
+
 echo "install.sh: all cases pass"

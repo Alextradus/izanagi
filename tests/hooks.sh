@@ -179,6 +179,32 @@ for c in 'git push origin v1.2.0' 'git push --tags' 'git push origin --tags' 'gi
   passe "$p" "$c"
 done
 
+# The first push of the main branch to a remote that does not have it (#119):
+# let through with a message. A URL, --all and a remote that has it: refused.
+git init -q --bare "$tmp/distant-push.git"
+git -C "$p" remote add origin "$tmp/distant-push.git"
+for c in 'git push -u origin main' 'git push origin main' 'git push -u origin' 'git push'; do
+  lancer guard-push.sh "$p" "$(entree_push "$c")"
+  [[ $code -eq 0 ]] || echoue "first push of main: refused (code $code): $c"
+  [[ $sortie == '{"systemMessage": "Izanagi: first push of main to origin, which does not have it yet: let through."}' ]] || echoue "first push of main: output \"$sortie\": $c"
+done
+for c in "git push $tmp/distant-push.git main" 'git push --all origin' 'git push --mirror origin' 'git push upstream main'; do
+  refuse "$p" "$c"
+done
+git -C "$p" update-ref refs/remotes/origin/main HEAD
+for c in 'git push -u origin main' 'git push'; do
+  refuse "$p" "$c"
+done
+git -C "$p" update-ref -d refs/remotes/origin/main
+# A remote added without a fetch that already has main: refused, though there
+# is no remote-tracking branch.
+git -C "$tmp/distant-push.git" fetch -q "$p" main:main
+git -C "$p" rev-parse -q --verify refs/remotes/origin/main >/dev/null && echoue "first push of main: remote-tracking branch present before the test"
+for c in 'git push -u origin main' 'git push origin main' 'git push'; do
+  refuse "$p" "$c"
+done
+git -C "$p" remote remove origin
+
 # A command too long to be split goes through, with a warning.
 longue="$(printf 'echo %020000d; ' 0)git push origin main"
 lancer guard-push.sh "$p" "$(entree_push "$longue")"

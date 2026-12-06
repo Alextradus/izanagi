@@ -50,25 +50,60 @@ if [[ -f $harness ]]; then
   systemes="$(sed -n 's/^- \*\*Target systems\*\*: \(.*\)\.$/\1/p' "$harness" | tr -d '\r')"
   piles="$(sed -n 's/^- component: [^|]*|[^|]*| *\([a-z0-9-]*\) *|.*$/\1/p' "$harness" | sort -u)"
 fi
+wsl_actif=false
 case "$(uname -s)" in
   MINGW* | MSYS* | CYGWIN*)
     if [[ ,$systemes, == *,linux,* ]]; then
-      if wsl.exe --exec true >/dev/null 2>&1; then ok "wsl"; else ecart "wsl" "linux is a target and WSL does not answer"; fi
+      if wsl.exe --exec true >/dev/null 2>&1; then
+        ok "wsl"
+        wsl_actif=true
+      else
+        ecart "wsl" "linux is a target and WSL does not answer"
+      fi
     fi
     ;;
 esac
-# check.sh's secret search needs gitleaks as soon as there is a component.
-[[ -n $piles ]] && outil gitleaks
+# The tools check.sh needs: gitleaks for the secret search as soon as there is a
+# component, then those of each stack.
+outils=()
+[[ -n $piles ]] && outils+=(gitleaks)
 for pile in $piles; do
   case "$pile" in
-    rust) outil cargo ;;
-    typescript)
-      outil node
-      outil npm
-      ;;
-    python | godot) outil uv ;;
+    rust) outils+=(cargo) ;;
+    typescript) outils+=(node npm) ;;
+    python | godot) outils+=(uv) ;;
   esac
 done
+for o in "${outils[@]}"; do outil "$o"; done
+# On Windows with linux as a target, check.sh also runs in WSL (#118): each tool
+# must be there too. A path under /mnt/ is a Windows tool, which check.sh removes
+# from the WSL PATH: it counts as missing. The WSL copy of check.sh is not a git
+# repository and skips the secret search, but check.sh run from WSL on the
+# repository itself (/mnt/c/...) runs it: gitleaks is checked too.
+if $wsl_actif && [[ ${#outils[@]} -gt 0 ]]; then
+  # shellcheck disable=SC2016
+  # nvm loads in .bashrc, which `bash -l` does not read: check.sh loads it too.
+  chemins_wsl="$(wsl.exe --exec bash -lc '
+    if [[ -s $HOME/.nvm/nvm.sh ]]; then . "$HOME/.nvm/nvm.sh" >/dev/null 2>&1; fi
+    for t in "$@"; do printf "%s %s\n" "$t" "$(command -v "$t")"; done' _ "${outils[@]}" 2>/dev/null | tr -d '\r')"
+  for o in "${outils[@]}"; do
+    chemin="$(awk -v t="$o" '$1 == t { print $2; exit }' <<<"$chemins_wsl")"
+    if [[ -n $chemin && $chemin != /mnt/* ]]; then
+      ok "tool $o (WSL)"
+    else
+      case "$o" in
+        gitleaks) aide="check.sh run from WSL on the repository needs it: download the Linux binary from https://github.com/gitleaks/gitleaks/releases and put it in ~/.local/bin" ;;
+        uv) aide="run curl -LsSf https://astral.sh/uv/install.sh | sh in WSL" ;;
+        *) aide="install it in WSL" ;;
+      esac
+      if [[ -n $chemin ]]; then
+        ecart "tool $o (WSL)" "only the Windows $o ($chemin), which check.sh does not use in WSL: $aide"
+      else
+        ecart "tool $o (WSL)" "missing from the WSL PATH: $aide"
+      fi
+    fi
+  done
+fi
 
 # --- A game (decision 232): Git LFS, the `tool:` lines of harness.md, and the
 # Godot version of each godot component against its .godot-version.
@@ -444,6 +479,9 @@ elif erreur_dep="$(cd "$cible" && gh api 'repos/{owner}/{repo}/dependabot/alerts
   ok "dependabot alerts"
 elif grep -qi 'disabled' <<<"$erreur_dep"; then
   ecart "dependabot alerts" "disabled, enable them in the repository settings or run gh api -X PUT repos/{owner}/{repo}/vulnerability-alerts"
+elif grep -qiE 'no git remotes found|none of the git remotes' <<<"$erreur_dep"; then
+  # A project set up without a GitHub repository (#125).
+  ecart "dependabot alerts" "no GitHub remote: create the repository (gh repo create), then the alerts can be read"
 else
   ecart "dependabot alerts" "cannot read them: $(tr -d '\r' <<<"$erreur_dep" | grep -v '^[[:space:]]*$' | tail -1)"
 fi

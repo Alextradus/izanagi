@@ -7,7 +7,28 @@
 # its hooks in .githooks, so Git LFS is set up without hooks
 # (`git lfs install --local --skip-repo`) and this hook calls `git lfs pre-push`:
 # without it, the push sends the pointers and not the files.
+# A push that sends no code skips the checks, not the LFS upload: when every
+# pushed reference is a deletion, or a tag whose commit the remote already has
+# (a remote-tracking branch of this remote contains it). Git gives one line per
+# reference on the standard input: `<local ref> <local sha> <remote ref>
+# <remote sha>`, with a local sha of zeros for a deletion (githooks(5)).
 set -euo pipefail
 references="$(cat)"
-"$(git rev-parse --show-toplevel)/scripts/check.sh" --host
+remote="$1"
+verify=false
+while read -r local_ref local_sha remote_ref _; do
+  [[ -n $local_ref ]] || continue
+  [[ $local_sha =~ ^0+$ ]] && continue
+  if [[ $remote_ref == refs/tags/* ]] &&
+    commit="$(git rev-parse -q --verify "$local_sha^{commit}")" &&
+    [[ -z $(git rev-list -n 1 "$commit" --not --remotes="$remote") ]]; then
+    continue
+  fi
+  verify=true
+done <<<"$references"
+if $verify; then
+  "$(git rev-parse --show-toplevel)/scripts/check.sh" --host
+else
+  echo "pre-push: no code sent (deletions, or tags of commits already on $remote), checks skipped"
+fi
 printf '%s\n' "$references" | git lfs pre-push "$@"
