@@ -52,8 +52,18 @@ fi
 # the command's `cd`, in order; empty when the hook cannot resolve the folder
 # (`cd "$X"`, `cd -`): a relative target then counts as outside the repository.
 #
-racine_abs="$(cd "$racine" && pwd)"
-ici="$(pwd)"
+# Under Git Bash, `pwd` gives /tmp/x for a path that `cd C:/Users/u/Temp/x` gives as
+# /c/Users/u/Temp/x. `canon` brings both to the form of the mount table.
+canon() {
+  local c
+  if [[ $OSTYPE == msys* || $OSTYPE == cygwin* ]] && c="$(cygpath -u "$(cygpath -w "$1")" 2>/dev/null)" && [[ -n $c ]]; then
+    printf '%s' "$c"
+  else
+    printf '%s' "$1"
+  fi
+}
+racine_abs="$(canon "$(cd "$racine" && pwd)")"
+ici="$(canon "$(pwd)")"
 motif=""
 depot_git=""
 
@@ -77,6 +87,7 @@ tmp_abs=""
 for r in /tmp /var/tmp /private/tmp "${TMPDIR:-}"; do
   [[ -n $r ]] || continue
   r_abs="$(cd "$r" 2>/dev/null && pwd)" || continue
+  r_abs="$(canon "$r_abs")"
   [[ $r == "${TMPDIR:-}" ]] && tmp_abs="$r_abs"
   [[ $racine_abs == "$r_abs" || $racine_abs == "$r_abs"/* ]] && continue
   racines_tmp+=("$r_abs")
