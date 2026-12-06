@@ -64,7 +64,9 @@ End: each question has its answer, you confirmed the agreement, and the spec is 
 
 ### 2. Plan
 
-`planning` writes the plan into `docs/plans/`: tasks, each with its seams, its test layer and its signatures, grouped into slices. A slice's diff stays under the size of a slice (`slice_size` key), the slice can be tested by hand and carries its `**Risk:**` line. A slice that changes a visible behaviour also carries its `**Acceptance:**` line, the scenario of the double loop.
+`planning` writes the plan into `docs/plans/`: tasks, each with its seams, its test layer and its signatures, grouped into slices. A slice's diff stays under the size of a slice (`slice_size` key), the slice can be tested by hand and carries its `**Risk:**` line. A slice that changes a visible behaviour also carries its `**Acceptance:**` line, the scenario of the double loop. In a game, a slice seen only by playing carries a `**Playtest:**` line instead ([Games](games.md)). When a command of a slice cites data that git does not carry, the slice has a `**Test data:**` line saying where the data comes from, and the slices phase checks that the data exists before your test.
+
+Before you approve the plan, `planning` reviews it. It checks each signature against the rules of the languages the plan touches. When a step writes a rule that the spec does not settle, it adds one review point per boundary case of that rule, each with its test in the task that writes the rule.
 
 Each slice also carries a line `**Depends on:** <slice numbers, or none>`: the slices that must be merged before it starts. A slice is named by its number in the plan. `planning` fills these lines with you, at the same time as the risk levels. In `solo`, slices still run in the plan's order. A plan from before 0.11 has no such line, and each slice then depends on the previous one.
 
@@ -166,7 +168,7 @@ It is also the flow for a major Dependabot pull request that breaks the verifica
 
 `milestone`, `task` and `fix` also list the open Dependabot alerts at their start, and propose to publish each one privately (see [CVE alerts](guardrails.md#cve-alerts)).
 
-A fix born from a milestone keeps the milestone's state, with a `fix` key. Its branch starts from the tested branch, its pull request returns to it, and the version does not move. It writes its journal lines in the slice journal when its base is a slice branch, and in the milestone journal otherwise.
+A fix born from a milestone keeps the milestone's state, with a `fix` key. Its branch starts from the tested branch, its pull request returns to it, and the version does not move. It writes its journal lines in the slice journal when its base is a slice branch, and in the milestone journal otherwise. After the merge into the milestone branch, the flow closes the fix's issue with a comment, since `Closes #<n>` only acts on a merge into the main branch.
 
 ## The audit: `/izanagi:audit`
 
@@ -190,7 +192,7 @@ The milestone proposes the audit before its pull request (see [Milestone review]
 
 At the high level, a third reviewer, `reviewer-security`, looks for the vulnerabilities that the application type's sheet and the project's security domains list. Each Important finding it returns then goes to its own `security-verifier`, a fresh subagent that sees that finding alone and tries to refute it. A `confirmed` finding stays Important, in the verifier's words. A finding `to validate` becomes a Judgment that names the missing fact and how to check it. A `rejected` finding is dismissed, with the verifier's reason in the journal.
 
-Each finding carries a label. An **Important** is fixed, on all its occurrences in the repository. A **Nit** is fixed if it takes one line. A **Pre-existing** becomes an issue. A **Judgment** is presented to you, and your answer applies. Each dismissed finding is noted in the journal with its reason. The next rounds only read the diff of the corrections. The review converges on a round without an Important, in three rounds at most. If the third still returns one, it stops and suggests you revisit the approach or the split.
+Each finding carries a label. An **Important** is fixed, on all its occurrences in the repository. A **Nit** is fixed if it takes one line. A **Pre-existing** becomes an issue. A **Judgment** is presented to you, and your answer applies. Each dismissed finding is noted in the journal with its reason. The next rounds only read the diff of the corrections. When Nits and Judgments are applied after a round without an Important, a Spec round reads their diff; it does not count toward the three rounds. The review converges on a round without an Important, in three rounds at most. If the third still returns one, it stops and suggests you revisit the approach or the split.
 
 `/izanagi:milestone convergent` runs this review alone, for a pull request outside any flow.
 

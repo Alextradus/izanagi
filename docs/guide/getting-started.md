@@ -43,7 +43,7 @@ From a local clone, replace `Alextradus/izanagi` with the clone's path: Claude C
 
 `/izanagi:init` runs once per project. Its first question is the language: Claude speaks it from then on, and writes the project's files in it. Its second is the team: "Will other people take slices of milestones in this project, each from their own machine?" Yes gives `team=group`, no gives `team=solo`. It then recognises three cases:
 
-- **An empty folder.** It runs a starting interview (two sets of questions at most): what you are building, for whom, on which systems. It recommends a stack, runs the stack's official generator (`cargo init`, `npm create vite`, `uv init`…), sets up the framework, writes a first test per layer, then offers `gh repo create` and only runs it with your approval.
+- **An empty folder.** It runs a starting interview (two sets of questions at most): what you are building, for whom, on which systems. For a game, it also asks for the engine, which gives the stack ([Games](games.md#engines)). It recommends a stack, runs the stack's official generator (`cargo init`, `npm create vite`, `uv init`, a Godot project…), sets up the framework, writes a first test per layer, then offers `gh repo create` and only runs it with your approval.
 - **An existing project without Izanagi.** It detects the components from their manifests (`Cargo.toml`, `package.json`, `pyproject.toml`, or code of another stack), asks you at once the remaining questions (application type, spec, manual test, vault) and sets up the framework without touching the code. It only declares the test layers whose folder already has tests.
 - **A project that already has an Izanagi framework.** It stops and points you to `/izanagi:upgrade`.
 
@@ -117,8 +117,12 @@ On Windows, when `linux` is a target system, `check.sh` copies the working tree 
 ## Keeping the framework up to date
 
 - `/izanagi:upgrade` updates the framework of a project already set up, and applies a change of the `team` key. It applies the migrations one by one on a `task/izanagi-upgrade-<version>` branch, shows the gaps with the template, only overwrites a changed file with your approval and opens a pull request. The start hook warns you when the framework lags behind the plugin.
-- `/izanagi:doctor` checks the machine and the framework: tools, hooks, settings, framework version, verification contract, consistency of the state with git, the `team` key, the plugin declaration, the audit folder and the security domains, the CVE thresholds and the Dependabot alerts and, in `group`, the write access to the repository. It suggests a fix for each gap.
+- `/izanagi:doctor` checks the machine and the framework: tools, hooks, settings, framework version, verification contract, consistency of the state with git, the `team` key, the plugin declaration, the audit folder and the security domains, the CVE thresholds and the Dependabot alerts, the command of each server of `.mcp.json` and, in `group`, the write access to the repository. In a game, it also checks Git LFS, each tool of `harness.md` and its version, and the Godot version of each Godot component. On Windows with `linux` as a target, it checks each tool of `check.sh` in WSL too, and gives the install command. It suggests a fix for each gap.
 - `/izanagi:status` lists the open flows, from the `milestone/*`, `task/*` and `fix/*` branches, with the phase, slice and review round of each. In `group`, it adds the slice issues of each milestone. It ends with the count of blocking and watched CVE alerts.
+
+### Moving to 0.13
+
+0.13 adds the `game` type. `/izanagi:upgrade` runs the 0.13.0 migration, which sets the version and, in a game, adds the `gdd` key. When the `Engine` line or Git LFS lines are missing, `upgrade` then asks for the engine and adds the lines. A project that is not a game gets only the version. It runs while a flow is open. [Games](games.md) gives the details. 0.13.1 has no migration: its fixes apply to the next `init`, and the templates it changed (`ci.yml`, `security.yml`, `tools/python/`, the `pre-push` hook) reach a project through `/izanagi:upgrade`, which shows the gaps with the template.
 
 ### Moving to 0.12
 
