@@ -282,7 +282,9 @@ for mot in '.mcp.json' 'pinned version' 'local configuration' 'No verification s
 done
 grep -qF '`mcp <name>`' skills/doctor/SKILL.md || echoue "skills/doctor does not name mcp <name>"
 grep -qF 'No check depends on an MCP server' references/types/game.md || echoue "references/types/game.md does not say no check depends on an MCP server"
-grep -rliF 'mcp' templates/ && echoue "a file of templates/ names mcp"
+# The hashed requirements of tools/python/ list Semgrep's dependencies, `mcp`
+# among them: they configure no server.
+grep -rliF 'mcp' templates/ | grep -v '/tools/python/' && echoue "a file of templates/ names mcp"
 # Delivery of 0.13 (decisions 239, 240): the guide page, the Playtest line in
 # the tests page, and upgrade on a game.
 [[ -f docs/guide/games.md ]] || echoue "docs/guide/games.md missing"
