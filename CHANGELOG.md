@@ -11,6 +11,10 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and t
 - Without a GitHub remote, the `dependabot alerts` line of `doctor` says `no GitHub remote: create the repository (gh repo create), then the alerts can be read`, instead of the raw error of `gh api` (#125).
 - The push hook lets through the first push of the main branch to a named remote that does not have it (no remote-tracking branch, and `git ls-remote` finds no such branch on the remote), with a message, so that a repository created during a milestone can receive its main branch. `milestone` pushes the main branch first after `gh repo create`, so that it becomes the remote's default branch (#119).
 - The `.githooks/pre-push` hook skips `check.sh` when the push sends no code: every reference is a deletion, or a tag whose commit the remote already has. The game's hook still hands the references to `git lfs pre-push` (#122).
+- A milestone slice makes one tracking commit per review round and one at its merge, instead of one more per task and two at the merge. `task-loop` no longer commits `chore(izanagi): journal, task N`: the task lines and the ticks of the plan wait for the first review round, which `review` commits with `--with <the plan>`. The slice start writes `slice=<N> round=0` without a commit. `state.sh restore <branch>` takes `--with <path>`, so the line of the merge goes in the same commit as the restored state. The implementer commits only the files of its task (#110).
+- When a step of the plan writes a rule that the spec does not determine, `planning` adds one review point per boundary case of that rule, each with its test in the task that writes the rule, and the plan review checks it (#111).
+- A fix born in a milestone closes its issue after the merge into the milestone branch, with `slices.sh close <issue> <PR>`, since `Closes #<n>` only acts on a merge into the default branch (#120).
+- When Nits and Judgments are applied after a review round with no Important, `review` runs a Spec round on their diff, which does not count toward the cap and judges any deviation of the implementer from its brief (#121).
 
 ## [0.13.0] - 2026-12-06
 

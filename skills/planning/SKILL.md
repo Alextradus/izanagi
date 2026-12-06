@@ -97,6 +97,8 @@ Every plan starts like this:
 
 Write the review points once, with the spec in front of you. The spec's silence on an input does not allow that input to break the program. For each line, then add the test that covers it to the task that owns the code.
 
+**An algorithm the plan writes.** When a step gives a rule that neither the spec nor the signature and the tests determine (which velocity component a bounce flips, how a tie is broken, which side of a boundary counts), the plan chose it, and the task review will only check that the code follows it. Add one review point per boundary case of that rule, beyond the five lines: the input at each edge and corner of its domain, a zero or empty value, the case where its inputs already point the other way (a component already moving away). Each one has its test in the task that writes the rule. A rule whose boundary cases you cannot name is not ready to be written into a task: state it as a decision in the plan header, with the cases left open.
+
 ## Slices and tasks
 
 The headings have this shape, and the tasks are numbered continuously across the whole plan:
@@ -173,7 +175,7 @@ Once the plan is written, read the spec again and check the plan against it. You
 1. **Coverage.** For each requirement of the spec, show the task that applies it. Add the missing task.
 2. **Steps.** Each step allows writing only one reasonable thing, and nothing more. Fix the holes and the needless function bodies.
 3. **Name consistency.** The types, signatures and names used in late tasks are those earlier tasks defined. A function `clear_layers()` in task 3 and `clear_all_layers()` in task 7 is a bug.
-4. **Review points.** Each line of the section has its test in the task that owns the code. An empty section means you looked and found nothing.
+4. **Review points.** Each line of the section has its test in the task that owns the code. An empty section means you looked and found nothing. For each rule a step writes that the spec does not determine, the section has one line per boundary case of that rule ("An algorithm the plan writes").
 5. **Seams and slices.** Each task names its seams, all approved, and the layer of each seam comes from `harness.md`. A slice that changes a visible behaviour carries its `**Acceptance:**` line, or in a game its `**Playtest:**` line when it can only be seen by playing. Each slice can be tested by hand, stays under the slice size and carries its `**Risk:**` and `**Depends on:**` lines.
 6. **Language rules.** For each file of the plan, find its language in the table of `${CLAUDE_PLUGIN_ROOT}/references/languages/index.md`, and read the plugin's file for that language and the project's `docs/standards/<language>.md`, as the implementer will. Check each signature of the Interfaces blocks and of the code steps against these rules, and rewrite the ones that break one, with their later uses: a duration or a quantity with a unit as a bare `f64` or `i64` breaks the typed-quantity rule of `rust.md`, for instance. A rule the project excludes (`Exclude: R<n>`) does not apply. Change the signature in the plan now: the Standards reviewer will read it at the first slice, and a late fix rewrites every task that uses it.
 7. **Test data.** Every command that cites data outside git has its `**Test data:**` line, and none cites a path that no line explains.
