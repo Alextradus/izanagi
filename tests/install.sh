@@ -221,6 +221,8 @@ for wf in ci security; do
   grep -qF "continue-on-error: true" <<<"$job" || echoue "$wf.yml: first step blocking"
 done
 grep -qF "needs: [secrets, audit, analysis]" "$tmp/p/.github/workflows/security.yml" || echoue "security.yml: issue does not wait for analysis"
+grep -qxF '          AUDIT: ${{ needs.audit.result }}' "$tmp/p/.github/workflows/security.yml" || echoue "security.yml: AUDIT missing"
+grep -qF '[[ $AUDIT == success ]] || failures+="dependency audit ($AUDIT) "' "$tmp/p/.github/workflows/security.yml" || echoue "security.yml: audit failure line missing"
 grep -qF 'failures+="static analysis ($ANALYSIS) "' "$tmp/p/.github/workflows/security.yml" || echoue "security.yml: issue without analysis"
 
 # A project with three stacks and a stack without a template: one audit per component.
@@ -1140,7 +1142,50 @@ mkdir -p "$tmp/gt/bin"
 git -C "$tmp/gt" init -q
 printf '%s\n' 'component=jeu|.|godot|godot --path .|unit,integration,functional' type=game engine=godot \
   systems=windows,linux,macos "${base[@]}" >"$tmp/gtv"
-"$install" "$tmp/gt" "$tmp/gtv" >/dev/null
+"$install" "$tmp/gt" "$tmp/gtv" >"$tmp/gt.out"
+# Export presets (#115): Linux and Windows, macOS left to the editor, the tests
+# and GUT out of the export.
+grep -qxF 'created    export_presets.cfg' "$tmp/gt.out" || echoue "godot: export_presets.cfg not created: $(cat "$tmp/gt.out")"
+pr_gt="$tmp/gt/export_presets.cfg"
+[[ $(grep -c '^\[preset\.[0-9]\]$' "$pr_gt") -eq 2 ]] || echoue "godot: presets: $(grep '^\[preset' "$pr_gt")"
+grep -qxF 'platform="Linux"' "$pr_gt" && grep -qxF 'platform="Windows Desktop"' "$pr_gt" || echoue "godot: preset platforms: $(cat "$pr_gt")"
+grep -qF 'macOS' "$pr_gt" && echoue "godot: a macOS preset without signing"
+[[ $(grep -cxF 'exclude_filter="test/*, addons/gut/*"' "$pr_gt") -eq 2 ]] || echoue "godot: tests exported"
+grep -qxF 'application/modify_resources=false' "$pr_gt" || echoue "godot: Windows preset needs rcedit"
+# The release job reads the presets the template writes.
+awk -F= '
+  /^\[preset\.[0-9]+\]/ { if (n != "") print n "|" p; n = ""; p = ""; inside = 1; next }
+  /^\[/ { if (n != "") print n "|" p; n = ""; p = ""; inside = 0; next }
+  inside && $1 == "name" { n = substr($0, 6); gsub(/^"|"\r?$/, "", n) }
+  inside && $1 == "platform" { p = substr($0, 10); gsub(/^"|"\r?$/, "", p) }
+  END { if (n != "") print n "|" p }' "$pr_gt" >"$tmp/gt.presets"
+[[ $(sort "$tmp/gt.presets") == $'Linux|Linux\nWindows|Windows Desktop' ]] || echoue "godot: presets as release.yml reads them: $(cat "$tmp/gt.presets")"
+# The LFS step says what it wrote in the new .gitattributes (#117), and keeps
+# the addons out of LFS, after every LFS line.
+grep -qxF 'lfs: added      *.ttf' "$tmp/gt.out" || echoue "godot: LFS lines not reported: $(grep lfs "$tmp/gt.out")"
+grep -qxF 'lfs: excluded   **/addons/**' "$tmp/gt.out" || echoue "godot: addons exclusion not reported"
+grep -qxF 'lfs: up to date' "$tmp/gt.out" && echoue "godot: up to date on a new .gitattributes"
+[[ $(tail -1 "$tmp/gt/.gitattributes") == '**/addons/** !filter !diff !merge' ]] || echoue "godot: addons exclusion not last: $(tail -2 "$tmp/gt/.gitattributes")"
+if git lfs version >/dev/null 2>&1; then
+  mkdir -p "$tmp/gt/addons/gut/fonts" "$tmp/gt/art"
+  [[ $(git -C "$tmp/gt" check-attr filter -- addons/gut/fonts/a.ttf) == 'addons/gut/fonts/a.ttf: filter: unspecified' ]] || echoue "godot: a GUT font goes to LFS"
+  [[ $(git -C "$tmp/gt" check-attr filter -- art/a.png) == 'art/a.png: filter: lfs' ]] || echoue "godot: an image of the game is not in LFS"
+  rm -rf "$tmp/gt/addons" "$tmp/gt/art"
+fi
+# A rerun keeps everything identical and finds LFS up to date.
+"$install" "$tmp/gt" "$tmp/gtv" >"$tmp/gt.out2"
+grep -qxF 'identical  export_presets.cfg' "$tmp/gt.out2" || echoue "godot: rerun changes export_presets.cfg"
+grep -qxF 'identical  .gitattributes' "$tmp/gt.out2" || echoue "godot: rerun changes .gitattributes"
+grep -qxF 'lfs: up to date' "$tmp/gt.out2" || echoue "godot: rerun: $(grep lfs "$tmp/gt.out2")"
+# No dependency audit job when no component has one (#116).
+for wf in ci security; do
+  grep -qxF '  audit:' "$tmp/gt/.github/workflows/$wf.yml" && echoue "godot: $wf.yml keeps an empty audit job"
+  grep -qxF '  # No dependency audit job: no component has dependencies to audit.' "$tmp/gt/.github/workflows/$wf.yml" || echoue "godot: $wf.yml does not say why"
+done
+grep -qxF '    needs: [secrets, analysis]' "$tmp/gt/.github/workflows/security.yml" || echoue "godot: security.yml waits for an audit job"
+grep -qF 'AUDIT' "$tmp/gt/.github/workflows/security.yml" && echoue "godot: security.yml reads an audit result"
+# The generated comments cite no Godot or GUT version of their own (#114).
+grep -rnE '4\.7\.2|9\.7\.1[^0-9]' "$tmp/gt/scripts/check.sh" "$tmp/gt/.github/workflows/" | grep -v 'GUT 9.4.0 to 9.7.1' && echoue "godot: a version of the template's author in a comment"
 cat >"$tmp/gt/bin/godot" <<EOF
 #!/usr/bin/env bash
 if [[ \$1 == --version ]]; then echo 4.3.stable.official.abc; exit 0; fi

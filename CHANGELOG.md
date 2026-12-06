@@ -7,6 +7,11 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and t
 ### Fixed
 
 - The CI that `init` writes resolves nothing at run time. Semgrep, gdtoolkit and pip-audit install with `--require-hashes` from `tools/python/<tool>.txt`, where each package carries its hash, compiled from `tools/python/<tool>.in` with `uv pip compile --generate-hashes --universal`. `setup-uv` takes a fixed `version`. Semgrep runs the rules of `semgrep/semgrep-rules` for the project's languages, at a fixed commit whose archive is checked against its SHA-256, instead of the registry's `p/default`. `dependabot.yml` follows `tools/python/` with the `pip` ecosystem. The Godot `check.sh` runs gdtoolkit from a virtual environment kept in `~/.cache/izanagi/` instead of `uvx`. Rule 6 of `check-contract.sh` accepts a `pip install` with `--require-hashes` (#113).
+- `init` picks the GUT version that runs on the project's Godot version, instead of always the latest. The new `scripts/game.sh gut <Godot version>` reads it from the "GUT versions" table of `references/engines/godot.md` (Godot 4.3 and 4.4 take GUT 9.4.0) and fails on a version the table does not have (#112).
+- The comments of the Godot templates no longer cite the Godot 4.7.2 and GUT 9.7.1 versions read when the templates were written (#114).
+- `install.sh` writes the `export_presets.cfg` of a game's Godot component, with a `Linux` and a `Windows` preset for those target systems, so that the first `v*` tag exports instead of failing in the `deliverable` job. A macOS preset is still made in the editor (#115).
+- When no component has a dependency audit (a project with Godot components only), `ci.yml` and `security.yml` have no `audit` job, instead of one that passed without checking anything. A comment says why, and the `issue` job of `security.yml` no longer waits for it (#116).
+- In a Godot game, the files of `addons/` stay out of Git LFS: `templates/game/lfs/godot.txt` has an exclusion line `!**/addons/**`, which `game.sh lfs` writes as `**/addons/** !filter !diff !merge` after every LFS line and moves back to the end when a tool adds its patterns. On a `.gitattributes` it creates, `install.sh` prints the patterns it wrote (`lfs: added`, `lfs: excluded`) instead of `lfs: up to date` (#117).
 
 ## [0.13.0] - 2026-12-06
 

@@ -607,6 +607,21 @@ valeurs[calls]="$appels"
 valeurs[full_calls]="${appels_complets:-  :}"
 valeurs[ci_setup]="$ci_setup"
 valeurs[ci_audit]="$ci_audit"
+# The dependency audit job (#116): only when a component has an audit step or a
+# step to write. A component whose stack has nothing to audit (godot) only adds
+# comments; with nothing else, ci.yml and security.yml have no `audit` job, so
+# that no job passes green without checking anything.
+if grep -qvE '^[[:space:]]*(#|$)' <<<"$ci_audit" || grep -qF 'TO WRITE' <<<"$ci_audit"; then
+  valeurs[audit_job]="$(rendre_fragment "$racine/templates/core/fragments/ci-audit-job.yml" "ci_audit=$ci_audit")"
+  valeurs[audit_need]=", audit"
+  valeurs[audit_env]='          AUDIT: ${{ needs.audit.result }}'
+  valeurs[audit_failure]='          [[ $AUDIT == success ]] || failures+="dependency audit ($AUDIT) "'
+else
+  valeurs[audit_job]="  # No dependency audit job: no component has dependencies to audit."$'\n'"$(sed 's/^    //' <<<"$ci_audit")"
+  valeurs[audit_need]=""
+  valeurs[audit_env]=""
+  valeurs[audit_failure]=""
+fi
 # Semgrep (#113): the rules folders of semgrep/semgrep-rules for the project's
 # languages, after those every project has (CI YAML, shell, Dockerfile, generic).
 dossiers_semgrep="generic yaml bash dockerfile"
@@ -704,6 +719,36 @@ for entree in "${composants[@]}"; do
   done < <(find "$racine/templates/$c_pile/tools" -type f -print0 | sort -z)
 done
 
+# Export presets (#115): the Godot component of a game gets an
+# export_presets.cfg with one preset per target system that has an official
+# template without signing (Linux, Windows), so that the first `v*` tag exports.
+# macOS needs a bundle identifier and signing: its preset is made in the editor.
+# The tests and GUT stay out of the export. Windows: without rcedit, Godot 4.3
+# refuses an export that modifies the resources (icon, version information).
+if [[ ${#godot_livrable[@]} -gt 0 ]]; then
+  g_chemin="${godot_livrable[1]#path=}"
+  g_chemin="${g_chemin#./}"
+  g_rel="export_presets.cfg"
+  [[ -n $g_chemin && $g_chemin != . ]] && g_rel="${g_chemin%/}/export_presets.cfg"
+  presets=""
+  index=0
+  for s in "${liste_systemes[@]}"; do
+    case "$s" in
+      linux) p_nom=Linux p_plateforme=Linux p_options="" ;;
+      windows) p_nom=Windows p_plateforme="Windows Desktop" p_options="application/modify_resources=false" ;;
+      *) continue ;;
+    esac
+    presets+="${presets:+$'\n\n'}$(rendre_fragment "$racine/templates/godot/fragments/export-preset.cfg" \
+      "index=$index" "name=$p_nom" "platform=$p_plateforme" "options=$p_options")"
+    index=$((index + 1))
+  done
+  if [[ -n $presets ]]; then
+    mkdir -p "$(dirname "$rapport/presets/$g_rel")"
+    printf '%s\n' "$presets" | awk 'NF || !vide { print } { vide = !NF }' >"$rapport/presets/$g_rel"
+    fichiers+=("$rapport/presets|$g_rel")
+  fi
+fi
+
 # Deployment: `deployment` carries the command, written by the project. The
 # harness.md line keeps a marker, replaced after rendering: the command can contain
 # `{{x}}`, which must not pass for a missing key. The deploy.yml file is only
@@ -751,7 +796,7 @@ for entree in "${fichiers[@]}"; do
   dest="$cible/$rel"
   rendu="$rapport/rendered/$rel"
   mkdir -p "$(dirname "$rendu")"
-  if [[ $source == "$rapport/deploy" ]]; then
+  if [[ $source == "$rapport/deploy" || $source == "$rapport/presets" ]]; then
     cp "$source/$rel" "$rendu"
   else
     rendre "$source/$rel" >"$rendu"
@@ -780,7 +825,7 @@ for entree in "${fichiers[@]}"; do
       [[ -f $cible/docs/agents/harness.md ]] && tr -d '\r' <"$cible/docs/agents/harness.md" | grep '^- tool: ' || true
     } >"$copie/docs/agents/harness.md"
     cp "$rendu" "$copie/.gitattributes"
-    bash "$racine/scripts/game.sh" lfs "$copie" >/dev/null
+    lfs_rendu="$(bash "$racine/scripts/game.sh" lfs "$copie")"
     cp "$copie/.gitattributes" "$rendu"
   fi
   # Git LFS (decision 233): the pre-push hook of a game also uploads the LFS files.
@@ -795,6 +840,7 @@ for entree in "${fichiers[@]}"; do
     mv "$rendu.gdd" "$rendu"
   fi
   if [[ ! -e $dest ]]; then
+    [[ $rel == .gitattributes ]] && attributs_crees=1
     mkdir -p "$(dirname "$dest")"
     cp "$rendu" "$dest"
     case "$rel" in scripts/*.sh | .githooks/*) chmod +x "$dest" ;; esac
@@ -817,7 +863,13 @@ done
 # .gitattributes, then the LFS filters in the repository's config. No LFS hook:
 # the game's .githooks/pre-push calls `git lfs pre-push`.
 if [[ ${valeurs[type]:-} == game ]]; then
-  bash "$racine/scripts/game.sh" lfs "$cible" | sed 's/^/lfs: /'
+  # A .gitattributes created by this run already holds the LFS lines: print
+  # those, rather than the `up to date` of a second pass (#117).
+  if [[ -n ${attributs_crees:-} ]]; then
+    sed 's/^/lfs: /' <<<"$lfs_rendu"
+  else
+    bash "$racine/scripts/game.sh" lfs "$cible" | sed 's/^/lfs: /'
+  fi
   if ! git -C "$cible" rev-parse --git-dir >/dev/null 2>&1; then
     echo "lfs: not a git repository: after git init, run git lfs install --local --skip-repo"
   elif ! git lfs version >/dev/null 2>&1; then

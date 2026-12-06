@@ -17,7 +17,7 @@ The GDD is one living file, `docs/gdd.md` by default. The `gdd` key of `.izanagi
 
 | Engine | Stack | What Izanagi provides |
 |---|---|---|
-| `godot` | `godot` | a full stack in GDScript: GUT tests, gdtoolkit format and lint, a CI that downloads the pinned Godot from the official releases and checks its SHA-512, and an export at release. `init` creates the project in an empty folder |
+| `godot` | `godot` | a full stack in GDScript: GUT tests, gdtoolkit format and lint, a CI that downloads the pinned Godot from the official releases and checks its SHA-512, and an export at release. `init` creates the project in an empty folder, with the GUT version that runs on its Godot version and an `export_presets.cfg` for Linux and Windows |
 | `bevy` | `rust` | the Rust stack, plus integration tests that run the app without a window (`MinimalPlugins`) |
 | `phaser` | `typescript` | the TypeScript stack, plus a functional layer through Playwright that checks the game starts without a console error |
 | `unity` | `unity` | the sheet only: `init` writes a `# TO WRITE` section with the commands of the sheet |
@@ -44,7 +44,7 @@ The milestone gives the install command for your system and runs it only with yo
 
 ## Git LFS
 
-Binary assets go in Git LFS. `init` writes in `.gitattributes` the patterns of the engine's list, and the milestone adds those of each tool (`bash "${CLAUDE_PLUGIN_ROOT}/scripts/game.sh" lfs .`). Lines you wrote yourself stay.
+Binary assets go in Git LFS. `init` writes in `.gitattributes` the patterns of the engine's list, and the milestone adds those of each tool (`bash "${CLAUDE_PLUGIN_ROOT}/scripts/game.sh" lfs .`), and each prints the patterns it added. Lines you wrote yourself stay. In a Godot game, the files of `addons/` stay out of Git LFS: a last line `**/addons/** !filter !diff !merge` keeps the fonts and images of an addon such as GUT as plain files.
 
 `init` runs `git lfs install --local --skip-repo`: it sets the LFS filters without installing Git LFS's own hooks, because the project's `.githooks/pre-push` runs `check.sh` and then `git lfs pre-push` itself. Install Git LFS from https://git-lfs.com; `doctor` reports it when it is missing.
 

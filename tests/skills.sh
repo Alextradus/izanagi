@@ -216,7 +216,8 @@ for e in godot bevy phaser unity unreal; do
   [[ $(grep '^## ' "$f") == "$attendu" ]] || echoue "$f: headings: $(grep '^## ' "$f" | tr '\n' ',')"
   l="templates/game/lfs/$e.txt"
   [[ -s $l ]] || echoue "$l missing or empty"
-  grep -vqE '^\*\.[A-Za-z0-9]+$' "$l" && echoue "$l: a line is not a *.<ext> pattern"
+  # A line is a *.<ext> pattern, or an exclusion !<pattern> (#117).
+  grep -vqE '^(\*\.[A-Za-z0-9]+|![^ ]+)$' "$l" && echoue "$l: a line is neither a *.<ext> pattern nor an exclusion"
   section="$(awk '/^## / { dedans = ($0 == "## Git LFS") ; next } dedans' "$f")"
   grep -qF "templates/game/lfs/$e.txt" <<<"$section" || echoue "$f: the Git LFS section does not name $l"
 done
@@ -242,10 +243,13 @@ grep -qF '| `engine` |' skills/init/SKILL.md || echoue "skills/init: no engine l
 # Creating a Godot project at `init` (decisions 224, 225).
 grep -qE '^\| Godot \|' references/interview.md || echoue "references/interview.md: no Godot row in the creation table"
 section="$(grep -F -- '- **Godot.**' references/interview.md || true)"
-for mot in project.godot .godot-version addons/gut/ test/unit/ test/integration/ test/functional/ '"--", "--version"' GutTest; do
+for mot in project.godot .godot-version addons/gut/ test/unit/ test/integration/ test/functional/ '"--", "--version"' GutTest 'game.sh" gut' export_presets.cfg; do
   grep -qF -- "$mot" <<<"$section" || echoue "references/interview.md: the Godot paragraph does not name \"$mot\""
 done
 grep -qF '**Godot.**' skills/init/SKILL.md || echoue "skills/init does not point to the Godot paragraph"
+# GUT per Godot version (#112): the table that game.sh gut reads.
+grep -qxF '### GUT versions' references/engines/godot.md || echoue "references/engines/godot.md: no GUT versions section"
+grep -qF 'GUT 9.7.1' references/interview.md && echoue "references/interview.md: a fixed GUT version"
 # Tool sheets (decision 229): the five headings in order, the LFS file of each
 # tool. The game sheet states the GitHub quota (decision 233).
 attendu=$'## Use\n## Export\n## Git LFS\n## MCP\n## Install'

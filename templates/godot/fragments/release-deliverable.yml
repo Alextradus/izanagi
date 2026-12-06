@@ -5,7 +5,7 @@
   # checked against SHA512-SUMS.txt like the editor (asset
   # Godot_v<version>-stable_export_templates.tpz, a zip archive whose `templates/`
   # folder goes into ~/.local/share/godot/export_templates/<version>.stable/;
-  # read on 2026-12-04 on the 4.7.2-stable release and on
+  # read on 2026-12-06 on the 4.3 and 4.7 releases and on
   # https://docs.godotengine.org/en/stable/tutorials/io/data_paths.html).
   deliverable:
     name: export of {{component}}
