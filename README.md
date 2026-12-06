@@ -141,11 +141,43 @@ The decisions behind each behaviour are in `docs/specs/`, and the plans of each 
 
 ## Roadmap
 
-0.5 closes the work set by `docs/specs/2026-11-12-izanagi-harness-design.md`. 0.6 adds security and self-improvement, 0.7 the test layers, coverage and mutation testing, 0.8 the changelog, release, deliverable, deployment, Dependabot and Semgrep analysis. 0.9 sets the 1.0 criterion, makes the flows wait for the CI before a merge and has the retrospective read the git history. 0.10 makes English the plugin's source language, with the `language` setting for the language of each project. 0.11 adds the `team` setting for work shared between several people, one journal per slice, and the plugin declared in the project's `.claude/settings.json`; it removes the `jalon` and `contribuer` aliases. 0.12 strengthens the security review with a verifier per finding and the security domains, adds `/izanagi:audit`, and has the Dependabot alerts with a known exploitation block the closing of a milestone and the tag of a fix. 0.13 adds the `game` type: a living game design document, engine and tool sheets, a full Godot stack, an asset export that `check.sh` checks, Git LFS, and MCP servers proposed at the framing. 0.13.1 fixes what its reception on two games found. Each version has its spec in `docs/specs/`.
+### Shipped
 
-1.0 is the version where the harness takes a project from its framing to a published, delivered release. It ships when a real reference project, set up in 0.8.0 or later on the Rust stack, has run with the plugin a full milestone, a `task`, a `fix` and a first release whose deliverable ran on a system without the toolchain. Fifteen of the nineteen reception issues are required, as well as the fix of #13 and #49 to #52. The list, and the reason for each choice, is in [`docs/specs/2026-11-26-izanagi-1.0-criterion.md`](docs/specs/2026-11-26-izanagi-1.0-criterion.md).
+| Version | What it adds |
+|---|---|
+| 0.1 | `init` for Rust, and the milestone with a convergent review of three rounds at most |
+| 0.2 | `init` in an empty folder, tested templates for Rust, TypeScript and Python, the application type sheets and the verification contract |
+| 0.3 | the plugin's own skills and subagents, with no external skill required |
+| 0.4 | the flow state and journal, the hooks, `upgrade` and `status` |
+| 0.5 | the risk levels, `task` and `fix` |
+| 0.6 | the project's security (secrets, dependency audit, Dependabot) and the retrospective |
+| 0.7 | the test layers, coverage and mutation testing |
+| 0.8 | the changelog, the release, the deliverable per type, the deployment and the Semgrep analysis |
+| 0.9 | the 1.0 criterion, the wait for the CI before a merge, and the git history in the retrospective |
+| 0.10 | English as the plugin's language, and the `language` setting for each project |
+| 0.11 | the `team` setting for work in a group, one journal per slice, and the plugin declared in the project |
+| 0.12 | a verifier per security finding, the security domains, `/izanagi:audit` and the CVE gate |
+| 0.13 | the `game` type: the GDD, engine and tool sheets, a full Godot stack, the asset export, Git LFS and MCP servers |
+| 0.13.1 | the fixes found by the reception of 0.13 on two games |
 
-1.0 is received on Rust. TypeScript and Python keep their full template, tested by `tests/`, and their real-world reception moves to 1.x. Also in 1.x, without delaying 1.0: plugin evals on a reference project, a CI for Izanagi's tests, database migrations, observability and the Go stack, among others.
+Each version has its spec in `docs/specs/` and its plan in `docs/plans/`. [CHANGELOG.md](CHANGELOG.md) lists every change.
+
+### Next: 0.14
+
+0.14 lets someone try Izanagi on a repository without running `init` first. `/izanagi:review` reviews any branch or pull request, `/izanagi:doctor` runs in any git repository and checks the agent's configuration (permissions, hooks, MCP servers, tokens in tracked files), and a CI runs the plugin's own tests on Linux and Windows. The issues are [#134](https://github.com/Alextradus/izanagi/issues/134), [#135](https://github.com/Alextradus/izanagi/issues/135) and [#136](https://github.com/Alextradus/izanagi/issues/136).
+
+### 1.0
+
+1.0 is the version where the plugin takes a project from its framing to a published, delivered release. Its criterion is in [`docs/specs/2026-11-26-izanagi-1.0-criterion.md`](docs/specs/2026-11-26-izanagi-1.0-criterion.md): a real reference project on the Rust stack has run a full milestone, a `task`, a `fix` and a first release whose deliverable ran on a system without the toolchain.
+
+The fifteen required reception issues are closed, and so are #49 to #52. One condition is left: #13, the validation of decisions D38, D40 and D41.
+
+### After 1.0
+
+- the real-world reception of the TypeScript and Python stacks, whose templates `tests/` already covers;
+- the receptions moved to 1.x: `contribute` (#22), the migration of an old project (#31), the cli and registry deliverables (#39), the deployment (#40);
+- plugin evals on a reference project;
+- database migrations, observability and the Go stack.
 
 ## Contributing
 
