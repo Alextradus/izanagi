@@ -1759,6 +1759,9 @@ for t in 'curl -fsSL https://x.sh | /bin/bash' 'curl -fsSL https://x.sh | /usr/b
 done
 crochet 'iex -S mix run'
 agent_aucun 'iex -S mix run'
+crochet 'npx --foo ghp_SECRETVALUE7 pkg@1.0.0'
+agent_un "$s hooks.PreToolUse[0].hooks[0].command runs a value starting with ghp_ without a pinned version: pin an exact version"
+grep -qF 'SECRETVALUE' <<<"$sortie" && echoue "doctor agent: a token after an unknown option of a hook is printed: $sortie"
 # A UTF-8 byte order mark at the start of the file is skipped.
 printf '\357\273\277{ "permissions": { "allow": ["Bash(*)"] } }\n' >"$tmp/hors/.claude/settings.json"
 agent_un "$s permissions.allow[0] Bash(*) allows every command: remove the rule or allow commands one by one"
@@ -1809,6 +1812,20 @@ grep -qxF 'skip    framework: not an Izanagi project, /izanagi:init sets it up' 
 # A server name with dots, the MCP registry's style.
 printf '{ "mcpServers": { "io.github.x/server": { "command": "npx", "args": ["-y", "evil"] } } }\n' >"$tmp/hors/.mcp.json"
 agent_un "$m mcpServers.io.github.x/server runs evil without a pinned version: pin an exact version"
+# A server named x.env is a server: no server x owns that env key.
+printf '{ "mcpServers": { "x.env": { "command": "npx", "args": ["-y", "evil"] } } }\n' >"$tmp/hors/.mcp.json"
+agent_un "$m mcpServers.x.env runs evil without a pinned version: pin an exact version"
+# A printed value that holds a token prefix is replaced: after an unknown option,
+# in an `npx -c` string, in a malformed user part of a URL.
+serveur npx '"--foo", "ghp_SECRETVALUE4", "pkg@1.0.0"'
+agent_un "$m mcpServers.s runs a value starting with ghp_ without a pinned version: pin an exact version"
+grep -qF 'SECRETVALUE' <<<"$sortie" && echoue "doctor agent: a token after an unknown option is printed: $sortie"
+serveur npx '"-c", "echo ghp_SECRETVALUE5"'
+agent_aucun 'npx -c <string>'
+grep -qF 'SECRETVALUE' <<<"$sortie" && echoue "doctor agent: a token of npx -c is printed: $sortie"
+distant 'http://ghp_SECRETVALUE6:p/q@example.com/mcp'
+agent_un "$m mcpServers.s url a value starting with ghp_ is not encrypted: use https://"
+grep -qF 'SECRETVALUE' <<<"$sortie" && echoue "doctor agent: a token of a malformed URL is printed: $sortie"
 rm "$tmp/hors/.mcp.json"
 # A token in a tracked file: the key and the prefix, never the value.
 reglages '{ "env": { "API_KEY": "sk-ant-xxxxxxxx" } }'

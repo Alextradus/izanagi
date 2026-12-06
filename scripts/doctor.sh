@@ -248,6 +248,18 @@ fi
 #   https://code.claude.com/docs/en/hooks
 # The patterns that count as a gap are those of decision 250.
 prefixes_jeton='sk-ant- ghp_ gho_ github_pat_ glpat- xoxb- xoxp- AKIA AIza'
+# masque <value>: prints the value, or `a value starting with <prefix>` if it holds
+# a token prefix. Every value doctor.sh puts in an agent line goes through it.
+masque() {
+  local p
+  for p in $prefixes_jeton; do
+    if [[ $1 == *"$p"* ]]; then
+      printf "a value starting with %s" "$p"
+      return 0
+    fi
+  done
+  printf "%s" "$1"
+}
 # A download piped into a shell: `curl … | bash`, `| /bin/bash`, `| sudo -E bash`,
 # `| /usr/bin/env bash`. Matched on the command in lower case.
 motif_telecharge_sh='(curl|wget)[^|]*\|[[:space:]]*(sudo([[:space:]]+-[^[:space:]]+)*[[:space:]]+)?([^[:space:]]*/)?(env([[:space:]]+-[^[:space:]]+)*[[:space:]]+)?([^[:space:]]*/)?(ba|z|da|k)?sh([[:space:]]|$)'
@@ -291,8 +303,10 @@ paquets_non_epingles() {
       lanceur=1
     elif ((lanceur == 1)); then
       case "$mot" in
+        # -c and --call run a command string, not a package: the scan stops.
+        -c | --call) lanceur=0 ;;
         --from | --spec | --package | -p) lanceur=2 ;;
-        --registry | --cache | --userconfig | --prefix | --call | -c | --python | \
+        --registry | --cache | --userconfig | --prefix | --python | \
           --index | --index-url | --default-index | --extra-index-url | --find-links | -f | \
           --with | --with-requirements | --pip-args | --python-preference | --cache-dir | --config-file) lanceur=3 ;;
         -*) ;;
@@ -323,7 +337,7 @@ paquets_non_epingles() {
 # reported only in a project file that git tracks, and never with its value.
 agent_check() {
   local portee=$1 etiquette=$2 fichier=$3 signaler=ecart plat suivi=false trouve=0
-  local chemin valeur motif prefixe paquet serveur="" commande="" url="" nom_lu champ bas
+  local chemin valeur motif prefixe paquet serveur="" commande="" url="" nom_lu champ bas parent serveurs_vus
   [[ -f $fichier ]] || return 0
   [[ $portee == user ]] && signaler=alerte
   if ! plat="$(json_flatten "$fichier")"; then
@@ -333,6 +347,8 @@ agent_check() {
   if [[ $portee == user && ${fichier##*/} == .claude.json ]]; then
     plat="$(grep '^mcpServers\.' <<<"$plat" || true)"
   fi
+  # The names of the MCP servers: those with a command, url or type of their own.
+  serveurs_vus="$(sed -nE 's/^mcpServers\.(.+)\.(command|url|type)'$'\t''.*/\1/p' <<<"$plat")"
   if [[ $portee == project && -n $(git -C "$cible" ls-files -- "${fichier#"$cible"/}" 2>/dev/null) ]]; then
     suivi=true
   fi
@@ -345,7 +361,7 @@ agent_check() {
   serveur_fin() {
     [[ -n $serveur ]] || return 0
     while IFS= read -r paquet; do
-      [[ -n $paquet ]] && signale "mcpServers.$serveur runs $paquet without a pinned version: pin an exact version"
+      [[ -n $paquet ]] && signale "mcpServers.$(masque "$serveur") runs $(masque "$paquet") without a pinned version: pin an exact version"
     done < <(paquets_non_epingles " $commande")
     # Only the scheme and the host are printed: the user part, the path and the
     # query of a URL can hold a token.
@@ -353,7 +369,7 @@ agent_check() {
       local hote=${BASH_REMATCH[2]}
       case "$hote" in
         localhost | 127.0.0.1 | "[::1]") ;;
-        *) signale "mcpServers.$serveur url http://$hote is not encrypted: use https://" ;;
+        *) signale "mcpServers.$(masque "$serveur") url $(masque "http://$hote") is not encrypted: use https://" ;;
       esac
     fi
     serveur=""
@@ -364,12 +380,14 @@ agent_check() {
     [[ -n $chemin ]] || continue
     # The paths of one server follow each other in json_flatten's output. A server
     # name can hold dots (`io.github.x/server`, the MCP registry's style): the
-    # path is anchored on its fixed end, and a key of a server's env or headers
-    # is not read as a server.
+    # path is anchored on its fixed end. `N.env.url` or `N.headers.type` is a key
+    # of server N when N is a server, and a server named `N.env` otherwise.
     if [[ $chemin =~ ^mcpServers\.(.+)\.(command|args\[[0-9]+\]|url|type)$ ]]; then
       nom_lu=${BASH_REMATCH[1]}
       champ=${BASH_REMATCH[2]}
-      if [[ ! $nom_lu =~ \.(env|headers)$ ]]; then
+      parent=""
+      [[ $nom_lu =~ ^(.+)\.(env|headers)$ ]] && parent=${BASH_REMATCH[1]}
+      if [[ -z $parent || $'\n'$serveurs_vus$'\n' != *$'\n'"$parent"$'\n'* ]]; then
         if [[ $nom_lu != "$serveur" ]]; then
           serveur_fin
           serveur=$nom_lu
@@ -385,20 +403,20 @@ agent_check() {
       permissions.allow\[*\])
         case "$valeur" in
           Bash | "Bash(*)" | "Bash(:*)")
-            signale "$chemin $valeur allows every command: remove the rule or allow commands one by one"
+            signale "$(masque "$chemin") $(masque "$valeur") allows every command: remove the rule or allow commands one by one"
             ;;
           Edit | Write | "Edit("* | "Write("*)
             motif=""
             [[ $valeur == *"("*")" ]] && motif="${valeur#*\(}" && motif="${motif%\)}"
             if [[ -z $motif || $motif == //* || $motif == "~" || $motif == "~/"* || $motif =~ ^[A-Za-z]: ]]; then
-              signale "$chemin $valeur reaches files outside the project: remove the rule or limit it to the project's files"
+              signale "$(masque "$chemin") $(masque "$valeur") reaches files outside the project: remove the rule or limit it to the project's files"
             fi
             ;;
         esac
         ;;
       permissions.defaultMode)
         [[ $valeur == bypassPermissions ]] &&
-          signale "$chemin $valeur skips every permission prompt: set defaultMode to default"
+          signale "$(masque "$chemin") $valeur skips every permission prompt: set defaultMode to default"
         ;;
       hooks.*.command)
         # PowerShell's iex runs a download only with a download on the line: `iex -S
@@ -406,17 +424,17 @@ agent_check() {
         bas="$(printf '%s' "$valeur" | tr 'A-Z' 'a-z')"
         if [[ $bas =~ $motif_telecharge_sh ]] ||
           [[ $bas =~ $motif_telecharge_ps && $bas =~ $motif_iex ]]; then
-          signale "$chemin downloads and runs a script: download it once, read it and run the local copy"
+          signale "$(masque "$chemin") downloads and runs a script: download it once, read it and run the local copy"
         fi
         while IFS= read -r paquet; do
-          [[ -n $paquet ]] && signale "$chemin runs $paquet without a pinned version: pin an exact version"
+          [[ -n $paquet ]] && signale "$(masque "$chemin") runs $(masque "$paquet") without a pinned version: pin an exact version"
         done < <(paquets_non_epingles " $valeur")
         ;;
     esac
     if $suivi && [[ $chemin =~ (^|\.)env\.[^.]+$ ]]; then
       for prefixe in $prefixes_jeton; do
         if [[ $valeur == "$prefixe"* ]]; then
-          signale "$chemin holds a token ($prefixe) in a file git tracks: move it out of the tracked file and revoke it"
+          signale "$(masque "$chemin") holds a token ($prefixe) in a file git tracks: move it out of the tracked file and revoke it"
           break
         fi
       done
