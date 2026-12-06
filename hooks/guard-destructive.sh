@@ -55,9 +55,17 @@ fi
 # Under Git Bash, one folder has several forms: /tmp/x, /c/Users/u/Temp/x, and the same
 # with an 8.3 short name (RUNNER~1). `canon` gives the form with the long names under /c/.
 canon() {
-  local c
-  if [[ $OSTYPE == msys* || $OSTYPE == cygwin* ]] && c="$(cygpath -u "$(cygpath -w -l "$1")" 2>/dev/null)" && [[ -n $c ]]; then
-    printf '%s' "$c"
+  local base=$1 reste="" c
+  [[ ($OSTYPE == msys* || $OSTYPE == cygwin*) && $1 == /* ]] || { printf '%s' "$1"; return; }
+  # The long names only exist for a folder that exists: convert its deepest existing parent.
+  while [[ $base != / && $base != . && ! -e $base ]]; do
+    reste="/${base##*/}$reste"
+    base="${base%/*}"
+    [[ -n $base ]] || base=/
+  done
+  if c="$(cygpath -u "$(cygpath -w -l "$base")" 2>/dev/null)" && [[ -n $c ]]; then
+    c="${c%/}$reste"
+    printf '%s' "${c:-/}"
   else
     printf '%s' "$1"
   fi
