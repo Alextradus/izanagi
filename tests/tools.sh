@@ -2249,6 +2249,7 @@ done
 # A game with one godot component and a blender tool line, a fake `blender`
 # and a fake `godot`. The current system is the only target, so WSL is not asked.
 mkdir -p "$tmp/dg/docs/agents" "$tmp/dg/.izanagi" "$tmp/dg-bin"
+git -C "$tmp/dg" init -q -b main # doctor.sh refuses a folder outside a git repository
 touch "$tmp/dg/.izanagi/config.env"
 cat >"$tmp/dg/docs/agents/harness.md" <<EOF
 - **Type**: game.
