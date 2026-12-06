@@ -164,7 +164,7 @@ Each version has its spec in `docs/specs/` and its plan in `docs/plans/`. [CHANG
 
 ### Next: 0.14
 
-0.14 lets someone try Izanagi on a repository without running `init` first. `/izanagi:review` reviews any branch or pull request, `/izanagi:doctor` runs in any git repository and checks the agent's configuration (permissions, hooks, MCP servers, tokens in tracked files), and a CI runs the plugin's own tests on Linux and Windows. The spec is [`docs/specs/2026-12-06-izanagi-0.14-adoption.md`](docs/specs/2026-12-06-izanagi-0.14-adoption.md).
+0.14 lets someone try Izanagi on a repository without running `init` first. `/izanagi:review` reviews any branch or pull request, `/izanagi:doctor` runs in any git repository and checks the agent's configuration (permissions, hooks, MCP servers, tokens in tracked files), and a CI runs the plugin's own tests on Linux and Windows. The issues are [#134](https://github.com/Alextradus/izanagi/issues/134), [#135](https://github.com/Alextradus/izanagi/issues/135) and [#136](https://github.com/Alextradus/izanagi/issues/136).
 
 ### 1.0
 
