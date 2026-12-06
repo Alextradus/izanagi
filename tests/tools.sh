@@ -2114,6 +2114,21 @@ nouveau_sl
 export PATH="$path_sl"
 unset FS FAUX_FAIL
 
+# ============ game.sh gut (#112) ============
+for cas in '4.3|9.4.0' '4.3.stable.official.77dcf97d8|9.4.0' '4.4.1|9.4.0' '4.5|9.5.0' '4.7.2|9.7.1' '4.0|9.0.1'; do
+  sortie="$(bash "$racine/scripts/game.sh" gut "${cas%|*}" 2>&1)" || echoue "game.sh gut ${cas%|*}: failed: $sortie"
+  [[ $sortie == "${cas#*|}" ]] || echoue "game.sh gut ${cas%|*}: $sortie instead of ${cas#*|}"
+done
+code=0
+sortie="$(bash "$racine/scripts/game.sh" gut 3.5 2>&1)" || code=$?
+((code == 1)) || echoue "game.sh gut 3.5: code $code"
+grep -qF 'no GUT version known for Godot 3.5' <<<"$sortie" || echoue "game.sh gut 3.5: $sortie"
+for v in x 4 ''; do
+  code=0
+  bash "$racine/scripts/game.sh" gut "$v" >/dev/null 2>&1 || code=$?
+  ((code == 2)) || echoue "game.sh gut \"$v\": code $code"
+done
+
 # ============ game.sh lfs (decisions 229, 233) ============
 game="$racine/scripts/game.sh"
 [[ -f $game ]] || echoue "scripts/game.sh missing"
@@ -2137,7 +2152,7 @@ code=0
 sortie="$(bash "$game" lfs "$tmp/gm" 2>&1)" || code=$?
 ((code == 0)) || echoue "game.sh lfs: code $code: $sortie"
 [[ $(head -3 "$tmp/gm/.gitattributes") == "$(cat "$tmp/gm/avant")" ]] || echoue "game.sh lfs: the existing lines changed: $(cat "$tmp/gm/.gitattributes")"
-attendus="$(cat "$racine/templates/game/lfs/godot.txt" "$racine/templates/game/lfs/blender.txt" | tr -d '\r' | awk '!vu[$0]++')"
+attendus="$(cat "$racine/templates/game/lfs/godot.txt" "$racine/templates/game/lfs/blender.txt" | tr -d '\r' | grep -v '^!' | awk '!vu[$0]++')"
 while IFS= read -r p; do
   grep -qxF -- "$(lfs_ligne "$p")" "$tmp/gm/.gitattributes" || echoue "game.sh lfs: $p missing: $(cat "$tmp/gm/.gitattributes")"
   [[ $(grep -cF -- "$p filter=lfs" "$tmp/gm/.gitattributes") -eq 1 ]] || echoue "game.sh lfs: $p written twice"
@@ -2146,11 +2161,21 @@ while IFS= read -r p; do
 done <<<"$attendus"
 grep -qxF 'added      *.png' <<<"$sortie" && echoue "game.sh lfs: *.png was already there: $sortie"
 grep -qxF 'added      *.blend' <<<"$sortie" || echoue "game.sh lfs: the tool's patterns are missing: $sortie"
+# The addons of a Godot game stay out of LFS (#117), after every LFS line.
+grep -qxF 'excluded   **/addons/**' <<<"$sortie" || echoue "game.sh lfs: addons exclusion not reported: $sortie"
+[[ $(tail -1 "$tmp/gm/.gitattributes") == '**/addons/** !filter !diff !merge' ]] || echoue "game.sh lfs: exclusion not last: $(tail -2 "$tmp/gm/.gitattributes")"
 # A second run writes nothing.
 cp "$tmp/gm/.gitattributes" "$tmp/gm/apres"
 sortie="$(bash "$game" lfs "$tmp/gm" 2>&1)" || echoue "game.sh lfs: second run fails: $sortie"
 [[ $sortie == 'up to date' ]] || echoue "game.sh lfs: second run: $sortie"
 cmp -s "$tmp/gm/.gitattributes" "$tmp/gm/apres" || echoue "game.sh lfs: second run changed .gitattributes"
+# A new tool adds its LFS lines: the exclusion moves after them, once.
+printf '%s\n' '- tool: aseprite | 1.3 | a/*.aseprite -> b/' >>"$tmp/gm/docs/agents/harness.md"
+sortie="$(bash "$game" lfs "$tmp/gm" 2>&1)" || echoue "game.sh lfs: new tool: $sortie"
+grep -qxF 'excluded   **/addons/**' <<<"$sortie" || echoue "game.sh lfs: exclusion not moved: $sortie"
+[[ $(tail -1 "$tmp/gm/.gitattributes") == '**/addons/** !filter !diff !merge' ]] || echoue "game.sh lfs: exclusion not last after a new tool"
+[[ $(grep -cxF '**/addons/** !filter !diff !merge' "$tmp/gm/.gitattributes") -eq 1 ]] || echoue "game.sh lfs: exclusion written twice"
+sed -i '$d' "$tmp/gm/docs/agents/harness.md"
 # No .gitattributes, a tool without an LFS list, a .gitattributes without a final newline.
 rm "$tmp/gm/.gitattributes"
 printf '%s\n' '- tool: krita | 5.2 | a/*.kra -> b/' >>"$tmp/gm/docs/agents/harness.md"

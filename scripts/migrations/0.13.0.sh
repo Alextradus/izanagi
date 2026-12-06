@@ -84,7 +84,7 @@ if [[ $jeu -eq 1 ]]; then
   # The output is read whole first: `grep -q` on a pipe would stop game.sh
   # with SIGPIPE, and pipefail would turn the match into a failure.
   lignes_lfs="$(bash "$racine/scripts/game.sh" lfs "$copie")"
-  if grep -q '^added ' <<<"$lignes_lfs"; then
+  if grep -qE '^(added|excluded) ' <<<"$lignes_lfs"; then
     echo "to merge   .gitattributes"
     a_fusionner=1
   fi

@@ -4,11 +4,11 @@
         with:
           version: "0.13.13"
       # Godot at the version of .godot-version, from the official builds, checked
-      # against the release's SHA512-SUMS.txt, without a third-party action. Read on
-      # 2026-12-04 on https://github.com/godotengine/godot-builds/releases (release
-      # 4.7.2-stable): the assets are Godot_v<version>-stable_linux.x86_64.zip and
-      # Godot_v<version>-stable_win64.exe.zip, and SHA512-SUMS.txt holds lines
-      # `<hash>  <file>`. On Windows, the _console.exe build writes to the terminal.
+      # against the release's SHA512-SUMS.txt, without a third-party action. On
+      # https://github.com/godotengine/godot-builds/releases, each `<version>-stable`
+      # release has the assets Godot_v<version>-stable_linux.x86_64.zip and
+      # Godot_v<version>-stable_win64.exe.zip, and a SHA512-SUMS.txt of lines
+      # `<hash>  <file>` (read on 2026-12-06 on the 4.3 and 4.7 releases). On Windows, the _console.exe build writes to the terminal.
       - name: Godot
         working-directory: {{path}}
         shell: bash
