@@ -4,6 +4,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and t
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-06
+
 ### Fixed
 
 - The CI that `init` writes resolves nothing at run time. Semgrep, gdtoolkit and pip-audit install with `--require-hashes` from `tools/python/<tool>.txt`, where each package carries its hash, compiled from `tools/python/<tool>.in` with `uv pip compile --generate-hashes --universal`. `setup-uv` takes a fixed `version`. Semgrep runs the rules of `semgrep/semgrep-rules` for the project's languages, at a fixed commit whose archive is checked against its SHA-256, instead of the registry's `p/default`. `dependabot.yml` follows `tools/python/` with the `pip` ecosystem. The Godot `check.sh` runs gdtoolkit from a virtual environment kept in `~/.cache/izanagi/` instead of `uvx`. Rule 6 of `check-contract.sh` accepts a `pip install` with `--require-hashes` (#113).
