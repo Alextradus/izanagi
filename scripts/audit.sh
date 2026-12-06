@@ -26,8 +26,9 @@
 # - `findings.md`: one `### <fingerprint>` per record, then `**<Field>:** <value>` lines.
 #   The fingerprint is `<class slug>:<path>:<symbol>`: the slug ends at the first `:`, the
 #   path at the second, and the symbol is the rest (it may hold `::`).
-#   `Trace` holds `path:line` entries and `Files` holds `path@<git hash-object>` entries,
-#   separated by `, `. The paths are relative to the root of the git repository.
+#   `Trace` holds `path:line` or `path:first-last` entries and `Files` holds
+#   `path@<git hash-object>` entries, separated by `, `. Each entry names its path,
+#   relative to the root of the git repository.
 # - `report.md`: a line `Partial: yes` or `Partial: no`.
 #
 # `prior` reads every run of the folder, the newest last: for each fingerprint, the record
@@ -65,6 +66,9 @@ refuse() {
 
 STATES="|planned|covered|candidate|deferred|out of scope|"
 SEVERITIES=" critical high medium low "
+# A trace entry: a path that starts with no space or backtick, then `:<line>` or
+# `:<first>-<last>`.
+TRACE_ENTRY='^([^`[:space:]][^`]*):([1-9][0-9]*)(-([1-9][0-9]*))?$'
 FIELDS_confirmed="Verdict Class Severity Trace Principal Boundary Result Fix Files"
 FIELDS_validate="Verdict Class Trace Principal Boundary Result Missing-fact Check Files"
 FIELDS_rejected="Verdict Class Trace Reason Files"
@@ -201,7 +205,7 @@ cmd_check() {
   fi
 
   if [[ -f $run/ledger.md ]]; then
-    local ligne entete=0 id etat
+    local ligne entete=0 id etat classe
     local -a cellules
     while IFS= read -r ligne || [[ -n $ligne ]]; do
       ligne="${ligne%$'\r'}"
@@ -213,7 +217,10 @@ cmd_check() {
       [[ $ligne =~ ^\|[-:\ \|]+$ ]] && continue
       IFS='|' read -r -a cellules <<<"$ligne"
       id="$(trim "${cellules[1]:-}")"
+      classe="$(trim "${cellules[4]:-}")"
       etat="$(trim "${cellules[5]:-}")"
+      # A critic may propose a slug of its own (#124): the ledger takes only known classes.
+      grep -qxF -- "$classe" <<<"$slugs" || probleme ledger.md "unit $id: unknown class: $classe"
       if [[ $STATES != *"|$etat|"* ]]; then
         probleme ledger.md "unit $id: unknown state: $etat"
       elif [[ $etat == planned && $partiel != yes ]]; then
@@ -224,7 +231,7 @@ cmd_check() {
   fi
 
   if [[ -f $run/findings.md ]]; then
-    local i fp verdict attendus champ classe vu entree chemin severite
+    local i fp verdict attendus champ classe vu entree chemin severite forme
     declare -A deja=()
     read_findings "$run/findings.md"
     for i in "${!REC_FP[@]}"; do
@@ -263,8 +270,14 @@ cmd_check() {
       fi
       while IFS= read -r entree; do
         [[ -n $entree ]] || continue
-        if ! [[ $entree =~ ^(.+):[0-9]+$ ]]; then
-          probleme findings.md "$fp: trace entry not of the form path:line: $entree"
+        # A range `path:22-28` is one entry (#123); a bare `:133` or prose is not.
+        forme=0
+        if [[ $entree =~ $TRACE_ENTRY ]]; then
+          forme=1
+          if [[ -n ${BASH_REMATCH[4]} ]] && ((10#${BASH_REMATCH[4]} < 10#${BASH_REMATCH[2]})); then forme=0; fi
+        fi
+        if ((!forme)); then
+          probleme findings.md "$fp: trace entry not of the form path:line or path:first-last: $entree"
           continue
         fi
         chemin="${BASH_REMATCH[1]}"

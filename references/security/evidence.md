@@ -13,7 +13,7 @@ A finding is a concrete path by which an actor gets what it should not. It names
 5. The principal or resource affected: whose data, which process, which shared service.
 6. The concrete result: read, write, execute, impersonate, or deny a shared service. Name the smallest result the source proves, not a stronger one.
 
-A record writes them in its `Trace`, `Principal`, `Boundary` and `Result` lines. `Trace` lists `path:line` entries, from the entry point the principal reaches to the sink. `Principal` holds the first two points, `Boundary` the third and the fourth, `Result` the fifth and the sixth.
+A record writes them in its `Trace`, `Principal`, `Boundary` and `Result` lines. `Trace` lists `path:line` entries, from the entry point the principal reaches to the sink. `Trace` is one line of entries separated by `, `. Each entry is `path:line` or `path:first-last` (`src/auth.rs:22-28`), with the path relative to the repository root and repeated in each entry, even for the same file: no bare `:133`, no backticks, no words. What each line does goes in the `Result` or in your notes, never in the `Trace`. `audit.sh check` rejects any other form. `Principal` holds the first two points, `Boundary` the third and the fourth, `Result` the fifth and the sixth.
 
 Before a candidate goes further, reconstruct the strongest control on its path that the source shows: validation, identity, authorization, normalization, framework defaults, containment. If that control stops the input, there is no finding.
 

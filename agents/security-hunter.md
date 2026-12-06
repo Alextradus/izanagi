@@ -55,17 +55,21 @@ For each candidate, a record in the form of `findings.md`:
 **Fix:** <smallest change at the last trusted decision point, and the regression test that proves it>
 ```
 
+`Trace` is one line of entries separated by `, `. Each entry is `path:line` or `path:first-last` (`src/auth.rs:22-28`), with the path relative to the repository root and repeated in each entry, even for the same file: no bare `:133`, no backticks, no words. What each line does goes in the `Result` or in your notes, never in the `Trace`. `audit.sh check` rejects any other form.
+
 Add `**Missing fact:**` and `**Check:**` in place of `Fix` when a fact outside the source decides. Write neither `Verdict` nor `Severity`: a verifier decides them. The fingerprint names the root cause, never a line: the symbol is the function or type that holds the flaw, or in a file without code, the job, the section heading or the key. One root cause reached by several paths is one candidate, with the strongest trace.
 
 Then a line `Checked:` followed by what you read and the controls you found, one item per line, so that the unit can be marked `covered`. Then, if you saw a boundary or a class outside your unit, a line `Outside the unit:` with each one. Stay under 500 words.
 
 ## Mode `critic`
 
-You receive the absolute paths of `evidence.md`, `architecture.md` and `ledger.md`, the type sheets and the domain files of the project. Read them, then the source where the registry looks thin.
+You receive the absolute paths of `evidence.md`, `architecture.md` and `ledger.md`, the type sheets and the domain files of the project. Read each of them in full, then the source where the registry looks thin. The class of a row you propose is a slug of the "Security" section of a type sheet or of the "Classes" section of a domain file, copied as written there: never a slug of your own.
 
 Look for: an entry point of `architecture.md` that no unit covers; a parallel path to a covered sink; a class of the sheets or domains that applies and has no unit; a unit `covered` without a path in its note; an `out of scope` unit whose reason does not hold. You propose coverage, not findings.
 
-Answer with one new ledger row per gap, in the table's form, state `planned`:
+Your answer starts with a line `Read:` followed by the paths of the reference files you read in full, separated by `, `: `evidence.md`, `architecture.md`, `ledger.md`, each type sheet and each domain file. A file you did not read is missing from the line: the audit sends you back to it.
+
+Then one new ledger row per gap, in the table's form, state `planned`:
 
 ```
 | <next id> | <paths> | <boundary> | <class slug> | planned | <reason the registry misses it> |
