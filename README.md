@@ -88,6 +88,26 @@ Each change gets a risk level (low, normal or high), which sets the depth of the
 
 The details of each flow are in [Flows](docs/guide/flows.md).
 
+## How Izanagi is designed
+
+An agent forgets between sessions, grades its own work generously and follows an instruction most of the time, not every time. Each design choice of Izanagi answers one of these limits.
+
+**The rules live in the repository.** `init` writes the framework into the project: `CLAUDE.md`, `docs/CODING_STANDARDS.md`, `docs/agents/`, `.izanagi/config.env`, `scripts/check.sh` and the CI. These files are committed and reviewed like code, so every clone and every contributor works under the same rules, and a rule changes through a pull request. `config.env` records the framework's version, and `/izanagi:upgrade` brings an older project up to date, also as a pull request. The plugin holds the flows; the project holds its own rules.
+
+**A flow keeps its state on its branch.** Each flow writes its phase, slice and review round to `.izanagi/state.env`, and its decisions and review rounds to a journal, both committed on the flow's branch. When a session ends or its context is compacted, the next one reads these files: the session start hook puts the state in the context, and the flow resumes at the step it reached. `/izanagi:status` lists the open flows from the same files.
+
+**Tests come first.** An implementer writes a failing test at the agreed seam, then the code that makes it pass. A fix starts with a red test that shows the bug. The tests are written before the code, so they check what was asked for, not what the code happens to do. In a milestone, a fresh implementer takes each task. It never receives the session's history, only a brief with the task, the interfaces it touches and the project's constraints.
+
+**Reviewers are independent and read-only.** The reviewers are separate subagents that start without the implementer's context and have only the `Read`, `Grep` and `Glob` tools. They judge the diff against the spec and the project's rules, and cannot change the code they judge. The review repeats in rounds until a round finds nothing Important, three rounds at most, and a security finding has to survive a verifier that tries to refute it.
+
+**The risk level sets the effort.** A low-risk change gets one reviewer and no manual test; a high-risk one gets three reviewers, the mutation pass and your reading of the diff. A diff that touches a path of `sensitive_paths` is raised to high by `scripts/risk.sh`, not by the model's judgement.
+
+**You approve what leaves the machine.** Nothing is merged, published or opened on GitHub without your agreement. At the normal and high risk levels, a change ends with your own test before its merge, and the flow offers a merge only once the CI is green.
+
+**Hooks enforce what must always hold.** An instruction in a prompt can be skipped; a hook runs on every matching event. The hooks refuse a push to the main branch, ask before a destructive command or the reading of a secrets file, and run the verification again when an implementer says it is done. [Guardrails](docs/guide/guardrails.md) describes them.
+
+**The retrospective turns costs into rules.** At the end of a flow, `/izanagi:retro` reads what the flow cost: review rounds, hook refusals, your corrections and the branch's git history. It proposes one rule per lesson, in the project file where it belongs, and writes only the rules you accept. The next flows read them, so the same mistake costs less the second time. A lesson about Izanagi itself becomes an issue draft for the plugin.
+
 ## Skills
 
 | Command | What it does |
