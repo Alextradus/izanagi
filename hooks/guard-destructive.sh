@@ -52,11 +52,11 @@ fi
 # the command's `cd`, in order; empty when the hook cannot resolve the folder
 # (`cd "$X"`, `cd -`): a relative target then counts as outside the repository.
 #
-# Under Git Bash, `pwd` gives /tmp/x for a path that `cd C:/Users/u/Temp/x` gives as
-# /c/Users/u/Temp/x. `canon` brings both to the form of the mount table.
+# Under Git Bash, one folder has several forms: /tmp/x, /c/Users/u/Temp/x, and the same
+# with an 8.3 short name (RUNNER~1). `canon` gives the form with the long names under /c/.
 canon() {
   local c
-  if [[ $OSTYPE == msys* || $OSTYPE == cygwin* ]] && c="$(cygpath -u "$(cygpath -w "$1")" 2>/dev/null)" && [[ -n $c ]]; then
+  if [[ $OSTYPE == msys* || $OSTYPE == cygwin* ]] && c="$(cygpath -u "$(cygpath -w -l "$1")" 2>/dev/null)" && [[ -n $c ]]; then
     printf '%s' "$c"
   else
     printf '%s' "$1"
@@ -158,7 +158,7 @@ absolu() {
     [[ -n $ici ]] || return 1
     cible="$ici/$cible"
   fi
-  normaliser "$cible"
+  canon "$(normaliser "$cible")"
 }
 
 # suivre_cd <cd arguments>: updates `ici` after a `cd` or a `pushd` of the command.
@@ -173,7 +173,7 @@ suivre_cd() {
     shift
   done
   if (($# == 0)); then
-    ici="$(normaliser "$HOME")"
+    ici="$(canon "$(normaliser "$HOME")")"
   elif [[ $1 == - ]] || ! ici="$(absolu "$1")"; then
     ici=""
   fi
