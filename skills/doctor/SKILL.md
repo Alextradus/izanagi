@@ -15,7 +15,9 @@ You check the machine and the framework of the current project, then you propose
 bash "${CLAUDE_PLUGIN_ROOT}/scripts/doctor.sh" <project root>
 ```
 
-The script returns one line per check, `ok      <check>` or `gap     <check>: <detail>`, and exits with 1 if there is a gap. If it exits with 2 and `not an Izanagi project`, point to `/izanagi:init` and stop.
+The script returns one line per check: `ok      <check>`, `gap     <check>: <detail>`, `warn    <check>: <detail>` or `skip    <check>: <detail>`. It exits with 1 if there is a gap, and a `warn` line never changes the code. It runs in any git repository. Outside an Izanagi project it checks the machine (`git`, `bash`, `gh`, `gh logged in`) and the command of each `.mcp.json` server, then prints `skip    framework: not an Izanagi project, /izanagi:init sets it up`. If it exits with 2, the call was wrong or the folder is not in a git repository (`not in a git repository`): say so and stop.
+
+Outside an Izanagi project, skip the checks of section 2 that read `CLAUDE.md` (the priority line). End the report by saying that `/izanagi:init` would set up the framework: the hooks, `.izanagi/config.env`, `docs/agents/harness.md` and the permissions of `.claude/settings.json`.
 
 ## 2. Add what the script does not see
 

@@ -1637,7 +1637,42 @@ mkdir -p docs/agents && echo x >docs/agents/jalon.md
 ecart jalon.md 'upgrade'
 rm docs/agents/jalon.md
 
-if (cd "$tmp/hors" && bash "$doctor" "$tmp/hors" >/dev/null 2>&1); then echoue "doctor outside an Izanagi project accepted"; fi
+# Outside an Izanagi project (decision 248): a folder that is not in a git repository
+# is a wrong call, a git repository without .izanagi/ is checked on the machine alone.
+mkdir "$tmp/nogit"
+code=0
+sortie="$(bash "$doctor" "$tmp/nogit" 2>&1 >/dev/null)" || code=$?
+[[ $code -eq 2 ]] || echoue "doctor outside a git repository: code $code"
+grep -qF 'doctor.sh: not in a git repository' <<<"$sortie" || echoue "doctor outside a git repository: message: $sortie"
+echo "fixture" >"$tmp/hors/README.md"
+depot "$tmp/hors"
+mkdir -p "$tmp/hg-bin"
+printf '#!/bin/sh\n[ "$1 $2" = "auth status" ] && exit 0\nexit 1\n' >"$tmp/hg-bin/gh"
+chmod +x "$tmp/hg-bin/gh"
+# hors_diagnostic: fills $sortie and $code for the repository $tmp/hors.
+hors_diagnostic() {
+  code=0
+  sortie="$(env PATH="$tmp/hg-bin:$PATH" bash "$doctor" "$tmp/hors" 2>&1)" || code=$?
+  [[ -z $(git -C "$tmp/hors" status --porcelain) ]] || echoue "doctor wrote in a repository that is not an Izanagi project: $(git -C "$tmp/hors" status --porcelain)"
+}
+hors_diagnostic
+[[ $code -eq 0 ]] || echoue "doctor outside an Izanagi project: code $code: $sortie"
+grep -qxF 'skip    framework: not an Izanagi project, /izanagi:init sets it up' <<<"$sortie" || echoue "doctor outside an Izanagi project: skip line missing: $sortie"
+for c in 'tool git' 'tool bash' 'tool gh' 'gh logged in'; do
+  grep -qxF "ok      $c" <<<"$sortie" || echoue "doctor outside an Izanagi project: \"ok      $c\" missing: $sortie"
+done
+grep -qE "^(ok|gap|warn|skip) +($controles_projet|hook pre-push|dependabot alerts|audit ignored|security domains|cve thresholds|wsl|tool gitleaks)([: ]|\$)" <<<"$sortie" &&
+  echoue "doctor outside an Izanagi project: a check of a project ran: $sortie"
+# A .mcp.json is checked in any repository.
+cat >"$tmp/hors/.mcp.json" <<'MCP'
+{ "mcpServers": { "blender": { "command": "missing-tool", "args": [] } } }
+MCP
+code=0
+sortie="$(env PATH="$tmp/hg-bin:$PATH" bash "$doctor" "$tmp/hors" 2>&1)" || code=$?
+grep -qxF 'gap     mcp blender: command missing-tool missing' <<<"$sortie" || echoue "doctor outside an Izanagi project: mcp gap missing: $sortie"
+[[ $code -eq 1 ]] || echoue "doctor outside an Izanagi project: code $code with an mcp gap"
+git -C "$tmp/hors" status --porcelain | grep -v '^?? .mcp.json$' && echoue "doctor wrote in a repository that is not an Izanagi project"
+rm "$tmp/hors/.mcp.json"
 
 
 # ============ mutation.sh ============

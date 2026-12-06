@@ -1,10 +1,16 @@
 #!/usr/bin/env bash
-# Checks the machine and the Izanagi framework of a project.
+# Checks the machine of a git repository and, in an Izanagi project, its framework.
 #
 #   doctor.sh <project>
 #
-# One line per check: `ok      <check>` or `gap     <check>: <detail>`.
-# Exits with 1 if there is at least one gap, with 2 outside an Izanagi project.
+# One line per check: `ok      <check>`, `gap     <check>: <detail>`,
+# `warn    <check>: <detail>` or `skip    <check>: <detail>`. Outside an Izanagi
+# project (neither .izanagi/config.env nor docs/agents/jalon.md), it runs the
+# machine checks and the command of each .mcp.json server, skips the rest with one
+# `skip    framework` line, and writes nothing in the working tree.
+# Exits with 0 without a gap, with 1 with at least one gap (a warn line never
+# changes the code), and with 2 for a wrong call: no argument, a folder that does
+# not exist or that is not in a git repository.
 # Runs neither install.sh nor scripts/check.sh, which are long.
 set -uo pipefail
 
@@ -19,11 +25,18 @@ cible="$(cd "$1" 2>/dev/null && pwd)" || {
   echo "doctor.sh: folder not found: $1" >&2
   exit 2
 }
-config="$cible/.izanagi/config.env"
-harness="$cible/docs/agents/harness.md"
-if [[ ! -f $config && ! -f $cible/docs/agents/jalon.md ]]; then
-  echo "doctor.sh: not an Izanagi project" >&2
+# Any git repository is checked (decision 248). Without git on the PATH, the
+# `tool git` check reports it.
+if command -v git >/dev/null 2>&1 && ! git -C "$cible" rev-parse --git-dir >/dev/null 2>&1; then
+  echo "doctor.sh: not in a git repository: $cible" >&2
   exit 2
+fi
+config="$cible/.izanagi/config.env"
+harness=""
+izanagi=false
+if [[ -f $config || -f $cible/docs/agents/jalon.md ]]; then
+  izanagi=true
+  harness="$cible/docs/agents/harness.md"
 fi
 
 ecarts=0
@@ -32,6 +45,8 @@ ecart() {
   echo "gap     $1: $2"
   ecarts=$((ecarts + 1))
 }
+# alerte <check> <detail>: a warn line, which never changes the exit code.
+alerte() { echo "warn    $1: $2"; }
 outil() { # outil <commande>
   if command -v "$1" >/dev/null 2>&1; then ok "tool $1"; else ecart "tool $1" "missing from the PATH"; fi
 }
@@ -304,6 +319,12 @@ if [[ -f $harness && $(kv_get "$config" mutation 2>/dev/null || true) == yes ]];
 fi
 
 # --- Projet ---
+if ! $izanagi; then
+  echo "skip    framework: not an Izanagi project, /izanagi:init sets it up"
+  [[ $ecarts -eq 0 ]]
+  exit
+fi
+
 if [[ -f $cible/scripts/check.sh ]]; then
   chemin_hooks="$(git -C "$cible" config core.hooksPath 2>/dev/null || true)"
   if [[ $chemin_hooks == .githooks ]]; then
