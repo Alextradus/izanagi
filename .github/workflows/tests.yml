@@ -55,6 +55,16 @@ jobs:
         if: runner.os == 'Linux'
         shell: bash
         run: claude plugin validate .
+      - name: DEBUG hooks
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          tmp="$(mktemp -d)"; echo "tmp=$tmp TMPDIR=${TMPDIR:-} TMP=${TMP:-}"
+          (cd /tmp && pwd); (cd "$tmp" && pwd)
+          export TMPDIR="$tmp/tmpdir"; mkdir -p "$TMPDIR" "$tmp/p/.izanagi"
+          git -C "$tmp/p" init -q -b main
+          printf 'izanagi_version=0\nbranch=main\n' >"$tmp/p/.izanagi/config.env"
+          (cd "$tmp/p" && printf '%s' '{"tool_name":"Bash","tool_input":{"command":"rm -rf ..","description":"x"}}' | bash -x "$GITHUB_WORKSPACE/hooks/guard-destructive.sh" 2>&1 | grep -E "racine_abs=|ici=|r_abs=|chemin=|^\{|permission" | head -30)
       - name: tests/install.sh
         shell: bash
         run: bash tests/install.sh
