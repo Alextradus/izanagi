@@ -23,6 +23,8 @@ mkdir -p "$TMPDIR"
 unset CLAUDE_PROJECT_DIR
 
 echoue() { echo "FAILED: $*" >&2; exit 1; }
+sauts=0
+saute() { echo "skip: $*"; sauts=$((sauts + 1)); }
 
 # lancer <script> <folder> <JSON input>: fills $sortie, $erreur and $code.
 lancer() {
@@ -470,4 +472,18 @@ cp "$p/verif.sh" "$tmp/sans/verif.sh" && echo 1 >"$tmp/sans/code"
 lancer verify-implementer.sh "$tmp/sans" "$(entree_arret h8)"
 [[ $code -eq 0 && ! -e $tmp/sans/temoin ]] || echoue "outside an Izanagi project: code $code"
 
+# canon() of guard-destructive.sh: under Git Bash, a folder addressed by its 8.3 short
+# name (or by /tmp) is the same folder as its long form. The repository's parent
+# asks, and a child of the temporary folder that does not exist yet does not.
+if [[ $OSTYPE == msys* || $OSTYPE == cygwin* ]]; then
+  court="$(cygpath -u "$(cygpath -d "$tmp")")"
+  [[ -d $court ]] || echoue "canon: the short form of the temporary folder does not exist: $court"
+  demande "$court/destructif" 'rm -rf ..' 'rm -rf ..'
+  laisse "$court/destructif" "rm -rf $court/tmpdir/pas-encore/enfant"
+  laisse "$p" "rm -rf $court/tmpdir/pas-encore/enfant"
+else
+  saute "canon: short names exist only under Git Bash"
+fi
+
 echo "hooks.sh: all cases pass"
+if ((sauts > 0)); then echo "hooks.sh: $sauts skipped"; fi

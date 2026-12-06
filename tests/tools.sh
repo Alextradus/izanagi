@@ -11,6 +11,10 @@ trap 'rm -rf "$tmp"' EXIT
 
 echoue() { echo "FAILED: $*" >&2; exit 1; }
 
+# A case that cannot run says so and is counted; the last line gives the count.
+sauts=0
+saute() { echo "skip: $*"; sauts=$((sauts + 1)); }
+
 # shellcheck source=../scripts/lib.sh
 . "$racine/scripts/lib.sh"
 
@@ -314,7 +318,7 @@ if git -C "$racine" cat-file -e '5bb1144^{commit}' 2>/dev/null; then
   [[ $(grep -c '^created' <<<"$sortie") -eq 13 ]] || echoue "0.1.1: too many creations: $sortie"
   controle_config_08 "0.1.1" $'-version_component=\n+team=solo\n+version_component=rust'
 else
-  echo "0.1.1: commit 5bb1144 missing from the repository, case skipped"
+  saute "0.1.1: commit 5bb1144 missing from the repository"
 fi
 
 # ============ Migration 0.7.0 ============
@@ -1177,7 +1181,7 @@ if command -v gitleaks >/dev/null; then
   [[ $code -ne 0 ]] || echoue "gitleaks: leak not found: $sortie"
   grep -qF "$cle" <<<"$sortie" && echoue "gitleaks: the key appears in the output"
 else
-  echo "tools.sh: gitleaks missing, real case skipped"
+  saute "gitleaks is not installed, the real secret case does not run"
   # Without gitleaks, check.sh fails and points to doctor.
   code=0
   sortie="$(cd "$tmp/sec" && bash scripts/check.sh --host 2>&1)" || code=$?
@@ -1578,6 +1582,8 @@ if command -v cygpath >/dev/null 2>&1; then
   PLAYWRIGHT_BROWSERS_PATH="$(cygpath -w "$tmp/pw")" diagnostic
   grep -qxF 'ok      Playwright browsers' <<<"$sortie" || echoue "doctor: Windows path of the cache refused: $sortie"
   rmdir "$tmp/pw/chromium-1234"
+else
+  saute "doctor: Windows path of the Playwright cache, cygpath is missing"
 fi
 # Without a functional layer, browser=yes checks nothing.
 cp "$tmp/dr-harness" "$harness_dr"
@@ -1815,6 +1821,8 @@ if command -v timeout >/dev/null; then
   for c in rs web api; do
     grep -qxF "not mutated | $c | timeout" <<<"$sortie" || echoue "mutation: timeout: $c: $sortie"
   done
+else
+  saute "mutation: timeout, the timeout command is missing"
 fi
 export PATH="$path_initial"
 unset FAUX_JOURNAL
@@ -2287,3 +2295,4 @@ docteur_jeu
 grep -q ' mcp ' <<<"$sortie" && echoue "doctor without .mcp.json: mcp lines: $sortie"
 
 echo "tools.sh: all cases pass"
+if ((sauts > 0)); then echo "tools.sh: $sauts skipped"; fi

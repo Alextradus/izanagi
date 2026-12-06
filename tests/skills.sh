@@ -689,7 +689,6 @@ for mot in 'cve thresholds' 'dependabot alerts'; do
   grep -qF -- "| \`$mot\` |" skills/doctor/SKILL.md || echoue "skills/doctor has no row $mot"
 done
 
-
 # 0.14, decisions 254 to 256: the plugin's own CI runs the suites on Linux and Windows.
 f=.github/workflows/tests.yml
 [[ -f $f ]] || echoue "$f missing"
