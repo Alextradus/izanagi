@@ -196,6 +196,13 @@ for c in 'git push -u origin main' 'git push'; do
   refuse "$p" "$c"
 done
 git -C "$p" update-ref -d refs/remotes/origin/main
+# A remote added without a fetch that already has main: refused, though there
+# is no remote-tracking branch.
+git -C "$tmp/distant-push.git" fetch -q "$p" main:main
+git -C "$p" rev-parse -q --verify refs/remotes/origin/main >/dev/null && echoue "first push of main: remote-tracking branch present before the test"
+for c in 'git push -u origin main' 'git push origin main' 'git push'; do
+  refuse "$p" "$c"
+done
 git -C "$p" remote remove origin
 
 # A command too long to be split goes through, with a warning.
