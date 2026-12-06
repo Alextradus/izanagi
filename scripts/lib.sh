@@ -340,6 +340,82 @@ json_text() {
   printf '%s' "$t" | tr -d '\000-\010\013\014\016-\037'
 }
 
+# json_flatten <file>: prints one line `<path>\t<value>` per string, number or
+# boolean of a JSON file, in the file's order. The path joins object keys with `.`
+# and array indexes as `[n]`: `permissions.allow[0]`, `mcpServers.godot.env.API_KEY`.
+# A null, an empty object or an empty array prints nothing. In a value, `\"`, `\\`
+# and `\/` are decoded, `\n`, `\r`, `\t`, `\b` and `\f` become a space, and `\uXXXX`
+# stays as written. Returns 1, printing nothing, if the file is not valid JSON.
+# Without jq: awk reads the file by recursive descent, one character at a time.
+json_flatten() {
+  [[ -f $1 ]] || return 1
+  tr -d '\r' <"$1" | awk '
+    { s = s $0 "\n" }
+    function blancs() { while (pos <= n && index(" \t\n", substr(s, pos, 1))) pos++ }
+    function chaine(   c, r) {
+      if (substr(s, pos, 1) != "\"") { mal = 1; return "" }
+      pos++; r = ""
+      while (pos <= n) {
+        c = substr(s, pos, 1)
+        if (c == "\"") { pos++; return r }
+        if (c == "\\") {
+          pos++; c = substr(s, pos, 1)
+          if (c == "\"" || c == "\\" || c == "/") r = r c
+          else if (index("nrtbf", c) && c != "") r = r " "
+          else if (c == "u") r = r "\\u"
+          else { mal = 1; return "" }
+        } else if (c == "\n") { mal = 1; return "" }
+        else if (c == "\t") r = r " "
+        else r = r c
+        pos++
+      }
+      mal = 1; return ""
+    }
+    function valeur(chemin,   c, cle, i, mot) {
+      blancs()
+      if (pos > n) { mal = 1; return }
+      c = substr(s, pos, 1)
+      if (c == "{") {
+        pos++; blancs()
+        if (substr(s, pos, 1) == "}") { pos++; return }
+        while (1) {
+          blancs(); cle = chaine(); if (mal) return
+          blancs(); if (substr(s, pos, 1) != ":") { mal = 1; return }
+          pos++
+          valeur(chemin == "" ? cle : chemin "." cle); if (mal) return
+          blancs(); c = substr(s, pos, 1); pos++
+          if (c == "}") return
+          if (c != ",") { mal = 1; return }
+        }
+      }
+      if (c == "[") {
+        pos++; blancs()
+        if (substr(s, pos, 1) == "]") { pos++; return }
+        for (i = 0; ; i++) {
+          valeur(chemin "[" i "]"); if (mal) return
+          blancs(); c = substr(s, pos, 1); pos++
+          if (c == "]") return
+          if (c != ",") { mal = 1; return }
+        }
+      }
+      if (c == "\"") {
+        mot = chaine(); if (mal) return
+        sortie = sortie chemin "\t" mot "\n"; return
+      }
+      # A literal: the match is limited to 64 characters, so a long file is not copied each time.
+      if (!match(substr(s, pos, 64), /^(true|false|null|-?[0-9]+(\.[0-9]+)?([eE][-+]?[0-9]+)?)/)) { mal = 1; return }
+      mot = substr(s, pos, RLENGTH); pos += RLENGTH
+      if (mot != "null") sortie = sortie chemin "\t" mot "\n"
+    }
+    END {
+      n = length(s); pos = 1; mal = 0; sortie = ""
+      valeur("")
+      if (!mal) { blancs(); if (pos <= n) mal = 1 }
+      if (mal) exit 1
+      printf "%s", sortie
+    }'
+}
+
 # repo_visibility: prints `public` or `private`. An INTERNAL repository counts as private.
 repo_visibility() {
   local v

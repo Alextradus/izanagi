@@ -6,7 +6,8 @@
 # One line per check: `ok      <check>`, `gap     <check>: <detail>`,
 # `warn    <check>: <detail>` or `skip    <check>: <detail>`. Outside an Izanagi
 # project (neither .izanagi/config.env nor docs/agents/jalon.md), it runs the
-# machine checks and the command of each .mcp.json server, skips the rest with one
+# machine checks, the command of each .mcp.json server and the agent configuration
+# (.claude/settings.json, .claude/settings.local.json, .mcp.json), skips the rest with one
 # `skip    framework` line, and writes nothing in the working tree.
 # Exits with 0 without a gap, with 1 with at least one gap (a warn line never
 # changes the code), and with 2 for a wrong call: no argument, a folder that does
@@ -229,6 +230,171 @@ if [[ -f $cible/.mcp.json ]]; then
       }
     }')
 fi
+
+# --- The agent configuration (decisions 249 to 251): the permissions, hooks, MCP
+# servers and tokens of a Claude Code settings file or .mcp.json, read with
+# json_flatten. A project file reports with `gap`, a user file with `warn`.
+# Facts read on 2026-12-06:
+# - "`Bash(*)` is equivalent to `Bash` and matches all Bash commands."
+#   https://code.claude.com/docs/en/permissions
+# - Read and Edit patterns: `//path` is absolute from the filesystem root, `~/path`
+#   is from the home directory, `/path` is relative to the settings source (the
+#   project for project settings), `path` or `./path` is relative to the current
+#   directory. On Windows, `C:\Users\alice` is matched as `/c/Users/alice`.
+#   https://code.claude.com/docs/en/permissions
+# - `bypassPermissions` "Skips permission prompts". https://code.claude.com/docs/en/permissions
+# - The `hooks` setting: event name, then an array of matcher groups, each with a
+#   `hooks` array of handlers; a handler of `type` `command` has a `command`.
+#   https://code.claude.com/docs/en/hooks
+# The patterns that count as a gap are those of decision 250.
+prefixes_jeton='sk-ant- ghp_ gho_ github_pat_ glpat- xoxb- xoxp- AKIA AIza'
+
+# version_epinglee <package>: the package names an exact version, `pkg@1.2.3` or
+# `pkg==1.2.3`. A scoped npm package keeps its leading `@`.
+version_epinglee() {
+  [[ $1 =~ ^(@[^/@]+/)?[^@/=]+@[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.+-]+)?$ ]] ||
+    [[ $1 =~ ^[A-Za-z0-9._-]+(\[[^]]*\])?==[0-9]+(\.[0-9]+)*([-+._]?[A-Za-z0-9]+)*$ ]]
+}
+
+# paquets_non_epingles <command>: prints, one per line, each package that npx,
+# bunx, uvx, pnpm dlx or pipx run starts in the command without an exact version.
+# The package is the first argument that does not start with `-`, or the value of
+# `--from` (uvx) or `--spec` (pipx). A local path is not a package. The command is
+# split on spaces and on `;`, `&`, `|`, `(` and `)`; quotes are dropped.
+paquets_non_epingles() {
+  local texte=$1 mot precedent="" lanceur=0 paquet=""
+  local -a mots
+  texte="${texte//[\"\']/}"
+  read -ra mots <<<"${texte//[;&|()]/ ; }"
+  for mot in ${mots[@]+"${mots[@]}"} ";"; do
+    if ((lanceur == 2)); then
+      paquet=$mot
+      lanceur=0
+    elif ((lanceur == 1)); then
+      case "$mot" in
+        ";") lanceur=0 ;;
+        --from | --spec) lanceur=2 ;;
+        -*) ;;
+        *)
+          paquet=$mot
+          lanceur=0
+          ;;
+      esac
+    else
+      case "${precedent##*/} ${mot##*/}" in
+        *" npx" | *" npx.cmd" | *" bunx" | *" uvx" | "pnpm dlx" | "pnpm.cmd dlx" | "pipx run") lanceur=1 ;;
+      esac
+    fi
+    if [[ -n $paquet ]]; then
+      case "$paquet" in
+        . | .. | ./* | ../* | /* | ~* | [A-Za-z]:*) ;;
+        *) version_epinglee "$paquet" || printf '%s\n' "$paquet" ;;
+      esac
+      paquet=""
+    fi
+    precedent=$mot
+  done
+}
+
+# agent_check <scope> <label> <file>: the checks of one file, nothing if it is
+# missing. Scope `project` reports with ecart, scope `user` with alerte. In the
+# user's ~/.claude.json, only the paths under `mcpServers.` are read. A token is
+# reported only in a project file that git tracks, and never with its value.
+agent_check() {
+  local portee=$1 etiquette=$2 fichier=$3 signaler=ecart plat suivi=false trouve=0
+  local chemin valeur motif prefixe paquet serveur="" commande="" url=""
+  [[ -f $fichier ]] || return 0
+  [[ $portee == user ]] && signaler=alerte
+  if ! plat="$(json_flatten "$fichier")"; then
+    "$signaler" "$etiquette" "cannot read it as JSON"
+    return 0
+  fi
+  if [[ $portee == user && ${fichier##*/} == .claude.json ]]; then
+    plat="$(grep '^mcpServers\.' <<<"$plat" || true)"
+  fi
+  if [[ $portee == project && -n $(git -C "$cible" ls-files -- "${fichier#"$cible"/}" 2>/dev/null) ]]; then
+    suivi=true
+  fi
+  # signale <detail>: one finding.
+  signale() {
+    "$signaler" "$etiquette" "$1"
+    trouve=1
+  }
+  # serveur_fin: the checks of the MCP server read so far.
+  serveur_fin() {
+    [[ -n $serveur ]] || return 0
+    while IFS= read -r paquet; do
+      [[ -n $paquet ]] && signale "mcpServers.$serveur runs $paquet without a pinned version: pin an exact version"
+    done < <(paquets_non_epingles " $commande")
+    if [[ $url =~ ^http://([^/@]*@)?([^/:?#]+|\[[^]]*\]) ]]; then
+      case "${BASH_REMATCH[2]}" in
+        localhost | 127.0.0.1 | "[::1]") ;;
+        *) signale "mcpServers.$serveur url $url is not encrypted: use https://" ;;
+      esac
+    fi
+    serveur=""
+    commande=""
+    url=""
+  }
+  while IFS=$'\t' read -r chemin valeur; do
+    [[ -n $chemin ]] || continue
+    # The paths of one server follow each other in json_flatten's output.
+    if [[ $chemin =~ ^mcpServers\.([^.]+)\.(command|args\[[0-9]+\]|url)$ ]]; then
+      if [[ ${BASH_REMATCH[1]} != "$serveur" ]]; then
+        serveur_fin
+        serveur=${BASH_REMATCH[1]}
+      fi
+      case "${BASH_REMATCH[2]}" in
+        url) url=$valeur ;;
+        *) commande="$commande $valeur" ;;
+      esac
+    fi
+    case "$chemin" in
+      permissions.allow\[*\])
+        case "$valeur" in
+          Bash | "Bash(*)" | "Bash(:*)")
+            signale "$chemin $valeur allows every command: remove the rule or allow commands one by one"
+            ;;
+          Edit | Write | "Edit("* | "Write("*)
+            motif=""
+            [[ $valeur == *"("*")" ]] && motif="${valeur#*\(}" && motif="${motif%\)}"
+            if [[ -z $motif || $motif == //* || $motif == "~" || $motif == "~/"* || $motif =~ ^[A-Za-z]: ]]; then
+              signale "$chemin $valeur reaches files outside the project: remove the rule or limit it to the project's files"
+            fi
+            ;;
+        esac
+        ;;
+      permissions.defaultMode)
+        [[ $valeur == bypassPermissions ]] &&
+          signale "$chemin $valeur skips every permission prompt: set defaultMode to default"
+        ;;
+      hooks.*.command)
+        if [[ $valeur =~ (curl|wget)[^|]*\|[[:space:]]*(sudo[[:space:]]+)?(ba|z|da)?sh([[:space:]]|$) ||
+          $valeur =~ (^|[^A-Za-z0-9_-])([Ii][Ee][Xx]|[Ii]nvoke-[Ee]xpression)([^A-Za-z0-9_-]|$) ]]; then
+          signale "$chemin downloads and runs a script: download it once, read it and run the local copy"
+        fi
+        while IFS= read -r paquet; do
+          [[ -n $paquet ]] && signale "$chemin runs $paquet without a pinned version: pin an exact version"
+        done < <(paquets_non_epingles " $valeur")
+        ;;
+    esac
+    if $suivi && [[ $chemin =~ (^|\.)env\.[^.]+$ ]]; then
+      for prefixe in $prefixes_jeton; do
+        if [[ $valeur == "$prefixe"* ]]; then
+          signale "$chemin holds a token ($prefixe) in a file git tracks: move it out of the tracked file and revoke it"
+          break
+        fi
+      done
+    fi
+  done <<<"$plat"
+  serveur_fin
+  [[ $trouve -eq 0 ]] && ok "$etiquette"
+  return 0
+}
+
+agent_check project "agent project .claude/settings.json" "$cible/.claude/settings.json"
+agent_check project "agent project .claude/settings.local.json" "$cible/.claude/settings.local.json"
+agent_check project "agent project .mcp.json" "$cible/.mcp.json"
 
 # Playwright browsers and mutation tools. `browser` and `mutation` are read in
 # config.env; a missing key means `no`, without a check or a gap.
