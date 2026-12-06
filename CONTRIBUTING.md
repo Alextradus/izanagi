@@ -48,6 +48,8 @@ bash tests/install.sh && bash tests/check-contract.sh && bash tests/skills.sh &&
 - `tests/install.sh` and `tests/check-contract.sh` test the setup of the templates and the verification contract.
 - `tests/tools.sh` tests the migrations, `status.sh`, `doctor.sh`, `refusals.sh`, `mutation.sh`, `history.sh`, `wait-ci.sh`, `slices.sh` (with a fake `gh` on the `PATH`), the 0.11.0 migration and the secret search of `check.sh`. On Windows, it takes more than ten minutes.
 
+The CI (`.github/workflows/tests.yml`) runs `claude plugin validate .` and the nine suites above on each pull request, on Linux and on Windows. A pull request merges with green checks. A case that cannot run on a runner prints `skip: <reason>`, and the suite ends with `<suite>: <n> skipped`.
+
 Paste what these commands returned into the Verification section of the pull request. If a test is skipped, for example because `gitleaks` is missing on your machine, say so.
 
 ## License

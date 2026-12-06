@@ -1,0 +1,82 @@
+# Runs the plugin's nine suites (tests/*.sh) on each pull request and each push to
+# main, on Linux and on Windows (Git Bash). The Linux job also validates the plugin
+# manifest.
+#
+# Actions pinned by SHA, with the tag in a comment. Read-only token, no secret.
+# `claude plugin validate .` runs without a login (tried with Claude Code 2.1.335),
+# so the step stays in the workflow. It only runs on Linux.
+name: Tests
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  suites:
+    name: Suites (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: gitleaks install
+        shell: bash
+        # Pinned version, archive checked against its SHA-256 sum (gitleaks_8.30.1_checksums.txt).
+        run: |
+          case "$RUNNER_OS" in
+            Linux) f=gitleaks_8.30.1_linux_x64.tar.gz s=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb ;;
+            Windows) f=gitleaks_8.30.1_windows_x64.zip s=d29144deff3a68aa93ced33dddf84b7fdc26070add4aa0f4513094c8332afc4e ;;
+          esac
+          curl -sSfL -o "$RUNNER_TEMP/$f" "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/$f"
+          echo "$s  $RUNNER_TEMP/$f" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/gitleaks"
+          case "$f" in
+            *.zip) unzip -q -o "$RUNNER_TEMP/$f" -d "$RUNNER_TEMP/gitleaks" ;;
+            *) tar -xzf "$RUNNER_TEMP/$f" -C "$RUNNER_TEMP/gitleaks" ;;
+          esac
+          echo "$RUNNER_TEMP/gitleaks" >>"$GITHUB_PATH"
+      - name: Claude Code install
+        if: runner.os == 'Linux'
+        shell: bash
+        run: npm install --global @anthropic-ai/claude-code@2.1.335
+      - name: Plugin manifest
+        if: runner.os == 'Linux'
+        shell: bash
+        run: claude plugin validate .
+      - name: tests/install.sh
+        shell: bash
+        run: bash tests/install.sh
+      - name: tests/check-contract.sh
+        shell: bash
+        run: bash tests/check-contract.sh
+      - name: tests/skills.sh
+        shell: bash
+        run: bash tests/skills.sh
+      - name: tests/state.sh
+        shell: bash
+        run: bash tests/state.sh
+      - name: tests/hooks.sh
+        shell: bash
+        run: bash tests/hooks.sh
+      - name: tests/risk.sh
+        shell: bash
+        run: bash tests/risk.sh
+      - name: tests/audit.sh
+        shell: bash
+        run: bash tests/audit.sh
+      - name: tests/cve.sh
+        shell: bash
+        run: bash tests/cve.sh
+      - name: tests/tools.sh
+        shell: bash
+        run: bash tests/tools.sh

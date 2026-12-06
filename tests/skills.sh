@@ -689,4 +689,25 @@ for mot in 'cve thresholds' 'dependabot alerts'; do
   grep -qF -- "| \`$mot\` |" skills/doctor/SKILL.md || echoue "skills/doctor has no row $mot"
 done
 
+
+# 0.14, decisions 254 to 256: the plugin's own CI runs the suites on Linux and Windows.
+f=.github/workflows/tests.yml
+[[ -f $f ]] || echoue "$f missing"
+grep -qE '^  pull_request:' "$f" || echoue "$f does not run on pull_request"
+awk '/^  push:/ { p = 1; next } p && /branches:/ { print; exit }' "$f" | grep -qE '\[ *main *\]' || echoue "$f does not run on push to main"
+perm="$(awk '/^permissions:/ { d = 1; next } d && /^[^ ]/ { exit } d && NF' "$f" | tr -d ' \r')"
+[[ $perm == "contents:read" ]] || echoue "$f: permissions other than contents: read: $perm"
+grep -qE '^ +permissions:' "$f" && echoue "$f: a job widens the permissions"
+sansep="$(grep -E '^[[:space:]-]*uses:' "$f" | grep -vE 'uses: [^@ ]+@[0-9a-f]{40}( |$)' || true)"
+[[ -z $sansep ]] || echoue "$f: an action is not pinned by a 40-character SHA: $sansep"
+grep -qE '^[[:space:]-]*uses:' "$f" || echoue "$f uses no action"
+grep -qF 'secrets.' "$f" && echoue "$f names a secret"
+grep -qF 'ubuntu-latest' "$f" && grep -qF 'windows-latest' "$f" || echoue "$f: the matrix does not name ubuntu-latest and windows-latest"
+for s in install check-contract skills state hooks risk audit cve tools; do
+  grep -qF "tests/$s.sh" "$f" || echoue "$f does not run tests/$s.sh"
+done
+grep -qE '^    timeout-minutes: 60$' "$f" || echoue "$f has no timeout-minutes: 60"
+grep -qF 'claude plugin validate .' "$f" || echoue "$f does not run claude plugin validate ."
+grep -B3 'claude plugin validate \.' "$f" | grep -qE "if: runner\.os == 'Linux'" || echoue "$f: validate is not limited to Linux"
+
 echo "skills.sh: all cases pass"
