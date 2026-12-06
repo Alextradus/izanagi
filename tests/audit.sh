@@ -136,6 +136,18 @@ probleme severite 's/^\*\*Severity:\*\* high/**Severity:** severe/' findings.md 
 probleme verdict 's/^\*\*Verdict:\*\* rejected/**Verdict:** dismissed/' findings.md 'audit.sh: findings.md: sql-injection:src/db.js:find: unknown verdict: dismissed'
 probleme empreinte 's/^### sql-injection:src\/db.js:find/### sql-injection-db-find/' findings.md 'audit.sh: findings.md: sql-injection-db-find: fingerprint not of the form <class slug>:<path>:<symbol>'
 probleme hors-depot 's|^\*\*Trace:\*\* src/db.js:1$|**Trace:** ../secret.txt:1|' findings.md 'audit.sh: findings.md: sql-injection:src/db.js:find: traced path outside the repository: ../secret.txt'
+# Trace entries (#123): a range is one entry; a bare line, backticks, prose or a reversed
+# range are not.
+run="$(variante trace-plage 's|^\*\*Trace:\*\* src/db.js:1$|**Trace:** src/db.js:1-3, src/auth.rs:1|' findings.md)"
+lancer check "$run"
+[[ $code -eq 0 && $sortie == 'audit.sh: ok' ]] || echoue "check with a trace range: code $code, $sortie"
+probleme trace-nue 's|^\*\*Trace:\*\* src/db.js:1$|**Trace:** src/db.js:1, :3|' findings.md 'audit.sh: findings.md: sql-injection:src/db.js:find: trace entry not of the form path:line or path:first-last: :3'
+probleme trace-guillemets 's|^\*\*Trace:\*\* src/db.js:1$|**Trace:** `src/db.js:1`|' findings.md 'audit.sh: findings.md: sql-injection:src/db.js:find: trace entry not of the form path:line or path:first-last: `src/db.js:1`'
+probleme trace-prose 's|^\*\*Trace:\*\* src/db.js:1$|**Trace:** src/db.js:1 (the query)|' findings.md 'audit.sh: findings.md: sql-injection:src/db.js:find: trace entry not of the form path:line or path:first-last: src/db.js:1 (the query)'
+probleme trace-inverse 's|^\*\*Trace:\*\* src/db.js:1$|**Trace:** src/db.js:8-3|' findings.md 'audit.sh: findings.md: sql-injection:src/db.js:find: trace entry not of the form path:line or path:first-last: src/db.js:8-3'
+probleme trace-zero 's|^\*\*Trace:\*\* src/db.js:1$|**Trace:** src/db.js:0|' findings.md 'audit.sh: findings.md: sql-injection:src/db.js:find: trace entry not of the form path:line or path:first-last: src/db.js:0'
+# A ledger row takes only a known class (#124).
+probleme ligne-classe 's/| sql-injection | covered |/| sql-injektion | covered |/' ledger.md 'audit.sh: ledger.md: unit U2: unknown class: sql-injektion'
 rm -rf "$tmp/runs/fichier-absent"
 cp -r "$valide" "$tmp/runs/fichier-absent"
 rm "$tmp/runs/fichier-absent/report.md"

@@ -629,6 +629,14 @@ for mot in 'audit.sh rejected' 'audit.sh earlier' 'drift'; do
   grep -qF -- "$mot" skills/audit/SKILL.md || echoue "skills/audit does not name $mot"
 done
 grep -qF -- 'earlier rejections' agents/security-hunter.md || echoue "agents/security-hunter.md does not take the earlier rejections"
+# The exact trace grammar (#123) and the critic's Read line (#124).
+for f in agents/security-hunter.md agents/security-verifier.md references/security/evidence.md; do
+  grep -qF -- '`path:first-last`' "$f" || echoue "$f does not give the trace grammar"
+done
+grep -qF -- 'a line `Read:`' agents/security-hunter.md || echoue "the critic does not list what it read"
+grep -qF -- 'never a slug of your own' agents/security-hunter.md || echoue "the critic may invent a class slug"
+grep -qF -- 'starts with a `Read:` line' skills/audit/SKILL.md || echoue "skills/audit does not check the critic's Read line"
+grep -qF -- 'send the critic back once' skills/audit/SKILL.md || echoue "skills/audit does not send the critic back"
 for mot in 'Changed because:' 'Earlier:'; do
   grep -qF -- "$mot" agents/security-verifier.md || echoue "agents/security-verifier.md does not name $mot"
 done

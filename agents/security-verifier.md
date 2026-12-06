@@ -41,4 +41,6 @@ Your last message starts with the line `Verdict: <confirmed|to validate|rejected
 - `to validate`: `Class`, `Trace`, `Principal`, `Boundary`, `Result`, `Missing fact`, `Check`;
 - `rejected`: `Class`, `Trace`, `Reason`.
 
+Write the `Trace` in the exact form of `evidence.md`: entries `path:line` or `path:first-last`, separated by `, `, each with its path relative to the repository root, without backticks or words.
+
 Then, when an earlier record exists, the line `Earlier:` with its verdict and severity, and the line `Changed because:` when yours differ. Then, in at most five lines, what you read to decide. Stay under 300 words.

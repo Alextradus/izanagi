@@ -15,6 +15,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and t
 - When a step of the plan writes a rule that the spec does not determine, `planning` adds one review point per boundary case of that rule, each with its test in the task that writes the rule, and the plan review checks it (#111).
 - A fix born in a milestone closes its issue after the merge into the milestone branch, with `slices.sh close <issue> <PR>`, since `Closes #<n>` only acts on a merge into the default branch (#120).
 - When Nits and Judgments are applied after a review round with no Important, `review` runs a Spec round on their diff, which does not count toward the cap and judges any deviation of the implementer from its brief (#121).
+- `audit.sh check` accepts a trace range, `path:first-last`, as one entry, and its message names both forms. The hunter, the verifier and `evidence.md` give the exact grammar of a `Trace`: entries separated by `, `, each with its path, without backticks or words. `audit` copies the verifier's trace or rewrites it in that form before the check (#123).
+- In critic mode, the hunter starts its answer with a `Read:` line naming the reference files it read in full, and takes the class of each row from the type sheets and domain files. `audit` sends the critic back once when a file is missing from that line or a row has an unknown class, and `audit.sh check` reports a ledger row whose class is unknown (#124).
 
 ## [0.13.0] - 2026-12-06
 

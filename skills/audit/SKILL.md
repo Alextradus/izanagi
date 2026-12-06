@@ -41,7 +41,7 @@ Write `ledger.md`, one Markdown table with the header `| Id | Surface | Boundary
 - A class that cannot apply to the project gets no row. Name it in the report's "not covered" part with its reason.
 - In a scoped run, a surface outside the scope is `out of scope`, never `covered`.
 
-Run `audit.sh check <run>` and fix what it reports. Only you write the registry.
+Copy the `Trace` as the verifier wrote it when it has the form of `evidence.md`, and otherwise rewrite it in that form from the lines it names. Run `audit.sh check <run>` and fix what it reports. Only you write the registry.
 
 ## 4. Count
 
@@ -81,6 +81,8 @@ Update the ledger from each answer: a unit with candidates becomes `candidate`, 
 ## 7. Critic
 
 Start one `izanagi:security-hunter` in mode `critic`, once per run. Pass it the absolute paths of `evidence.md`, `architecture.md`, `ledger.md`, the type sheet and the domain files, and the `Outside the unit:` items of section 6.
+
+Its answer starts with a `Read:` line. When that line lacks one of the files you passed, or a row has a class that `audit.sh slugs` does not print, send the critic back once with the missing files and the rows at fault: it reads them and answers again. A row whose class is still unknown after that is dropped, and the report says so. This is the same critic, not a second one.
 
 Add its rows to the ledger, numbered after the last id. If there are any, announce the count of a second wave as in section 4. With the user's agreement, run section 6 for these rows only. Otherwise they stay `deferred`, with the reason "second wave declined". There is no second critic.
 
