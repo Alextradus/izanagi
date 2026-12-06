@@ -20,7 +20,7 @@ The layers are separated by folder:
 | TypeScript | Vitest project `unit` | Vitest project `integration` | `npm run test:functional`, Vitest or Playwright |
 | Python | `tests/unit/` | `tests/integration/` | `tests/functional/` |
 
-`scripts/check.sh` runs the unit and integration layers of each component. `scripts/check.sh --full` also runs the functional layers, then the project's functional entry, a scenario that goes through several components. Each layer is a step announced as `-- <component>: <layer>`. The pre-push hook and the implementer's stop hook run the short version. The end of each slice, `task` and `fix` before their review, and the CI run `--full`.
+`scripts/check.sh` runs the unit and integration layers of each component. `scripts/check.sh --full` also runs the functional layers, then the project's functional entry, a scenario that goes through several components. Each layer is a step announced as `-- <component>: <layer>`. The pre-push hook and the implementer's stop hook run the short version. The pre-push hook skips it when the push sends no code: every reference deleted, or a tag whose commit a remote-tracking branch of that remote already contains. The end of each slice, `task` and `fix` before their review, and the CI run `--full`.
 
 The CI runs `bash scripts/check.sh --host --full` on each target system. The Playwright tests only run there on `ubuntu-latest`. Its `coverage` job, on `ubuntu-latest` only, runs the full verification again with coverage measurement (`cargo llvm-cov`, `vitest --coverage`, `pytest-cov`) and writes each component's rate into the job summary. It has no threshold and never fails the pull request.
 

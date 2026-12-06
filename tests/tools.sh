@@ -1482,6 +1482,7 @@ case "$*" in
     case "${FAUX_DEP:-on}" in
       on) echo '[]' ;;
       off) echo 'gh: Dependabot alerts are disabled for this repository. (HTTP 403)' >&2; exit 1 ;;
+      noremote) echo 'unable to expand placeholder in path: no git remotes found' >&2; exit 1 ;;
       *) echo 'gh: Must have admin rights to Repository. (HTTP 403)' >&2; exit 1 ;;
     esac
     ;;
@@ -1498,9 +1499,40 @@ export FAUX_DEP=off
 ecart 'dependabot alerts' 'disabled, enable them in the repository settings or run gh api -X PUT repos/\{owner\}/\{repo\}/vulnerability-alerts'
 export FAUX_DEP=other
 ecart 'dependabot alerts' 'cannot read them: gh: Must have admin rights to Repository. \(HTTP 403\)'
+# Without a GitHub remote (#125): say so, not gh's raw error.
+export FAUX_DEP=noremote
+ecart 'dependabot alerts' 'no GitHub remote: create the repository \(gh repo create\), then the alerts can be read'
+grep -qF 'placeholder' <<<"$sortie" && echoue "doctor: the raw gh error is printed: $sortie"
 unset FAUX_DEP
 diagnostic
 grep -q 'gh write access' <<<"$sortie" && echoue "doctor: gh write access checked in solo: $sortie"
+# The tools in WSL (#118), on a faked Windows: `uname` says MINGW and `wsl.exe`
+# answers `command -v` from FAUX_WSL (`<tool> <path>` lines).
+mkdir -p "$tmp/fwsl"
+printf '#!/bin/sh\necho MINGW64_NT-10.0\n' >"$tmp/fwsl/uname"
+cat >"$tmp/fwsl/wsl.exe" <<'FAUX'
+#!/usr/bin/env bash
+[[ $2 == true ]] && exit 0
+shift 5
+for t in "$@"; do awk -v t="$t" '$1 == t { print; f = 1 } END { if (!f) print t " " }' <<<"$FAUX_WSL"; done
+FAUX
+chmod +x "$tmp/fwsl/"*
+cp "$tmp/dr/docs/agents/harness.md" "$tmp/dr-harness"
+sed -i 's/^- \*\*Target systems\*\*: .*/- **Target systems**: windows,linux./' "$tmp/dr/docs/agents/harness.md"
+FAUX_WSL=$'gitleaks /home/a/.local/bin/gitleaks\ncargo /home/a/.cargo/bin/cargo' PATH="$tmp/fwsl:$PATH" diagnostic
+for l in 'ok      wsl' 'ok      tool gitleaks (WSL)' 'ok      tool cargo (WSL)'; do
+  grep -qxF "$l" <<<"$sortie" || echoue "doctor WSL: \"$l\" missing: $sortie"
+done
+FAUX_WSL='cargo /mnt/c/Users/a/.cargo/bin/cargo' PATH="$tmp/fwsl:$PATH" diagnostic
+grep -qE '^gap     tool gitleaks \(WSL\): missing from the WSL PATH: .*gitleaks/releases' <<<"$sortie" || echoue "doctor WSL: missing gitleaks: $sortie"
+grep -qF 'gap     tool cargo (WSL): only the Windows cargo (/mnt/c/Users/a/.cargo/bin/cargo)' <<<"$sortie" || echoue "doctor WSL: Windows cargo counted: $sortie"
+[[ $code -eq 1 ]] || echoue "doctor WSL: code $code with a missing tool"
+# Linux not a target: WSL is not checked.
+cp "$tmp/dr-harness" "$tmp/dr/docs/agents/harness.md"
+sed -i 's/^- \*\*Target systems\*\*: .*/- **Target systems**: windows./' "$tmp/dr/docs/agents/harness.md"
+FAUX_WSL='' PATH="$tmp/fwsl:$PATH" diagnostic
+grep -qF '(WSL)' <<<"$sortie" && echoue "doctor WSL: checked without linux as a target: $sortie"
+cp "$tmp/dr-harness" "$tmp/dr/docs/agents/harness.md"
 sed -i 's/^team=.*/team=group/' "$config"
 FAUX_PUSH=true diagnostic
 grep -qxF 'ok      gh write access' <<<"$sortie" || echoue "doctor: write access refused: $sortie"

@@ -44,7 +44,7 @@ Read the state before acting:
 
 - `.izanagi/config.env`. If it is missing and `docs/agents/jalon.md` exists, the framework is from before 0.4: ask the user to run `/izanagi:upgrade` and stop. If both are missing, ask them to run `/izanagi:init`;
 - `state.sh get`, which prints the current branch's state or exits with 1 if there is none;
-- `git remote -v`. Without a remote, PRs are impossible: before the slices phase, have the remote repository created. With `mattpocock-skills:wizard`, start it. Otherwise, propose `gh repo create <name> --private --source . --remote origin` and run it with the user's agreement;
+- `git remote -v`. Without a remote, PRs are impossible: before the slices phase, have the remote repository created. With `mattpocock-skills:wizard`, start it. Otherwise, propose `gh repo create <name> --private --source . --remote origin` and run it with the user's agreement. Then push the main branch first, `git push -u origin <main branch>`, before any other branch: the first branch pushed becomes the remote's default branch, and the PRs target the main branch. The push hook lets this first push of the main branch through, since the remote does not have it yet;
 - the current branch and `git log` of the main branch;
 - the milestone plan in the plans and its journals (the milestone journal and the slice journals), if they exist.
 - the CVE alerts of the repository: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/cve.sh" list`, handled per "At the start of a flow" in `${CLAUDE_PLUGIN_ROOT}/references/cve-alerts.md`.
