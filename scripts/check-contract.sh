@@ -115,10 +115,12 @@ for f in "$check" "$ci" "$secu" "$dev"; do
   fi
 done
 
-# Rule 6: installs without a lock file.
+# Rule 6: installs without a lock file. A `pip install` with --require-hashes
+# installs from a file where each package has its hash: that file stands in for
+# a lock file (#113).
 for f in "$check" "$ci" "$dev"; do
   [[ -f $projet/$f ]] || continue
-  texte="$(sans_commentaires "$projet/$f")"
+  texte="$(sans_commentaires "$projet/$f" | grep -vE '(^|[^[:alnum:]_-])pip3? install .*--require-hashes' || true)"
   motifs=(
     '(^|[^[:alnum:]_-])npm (install|i)( |$)'
     '(^|[^[:alnum:]_-])pip3? install'

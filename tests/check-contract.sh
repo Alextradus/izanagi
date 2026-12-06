@@ -53,7 +53,7 @@ sed -i 's/^\( *\)# TO WRITE: dependency audit of api (zig).*/\1- run: echo audit
 sortie="$("$contrat" "$tmp/zig")" || echoue "filled zig refused: $sortie"
 
 # Install without a lock file.
-for ajout in 'npm install' 'pip install x' 'uv sync' 'cargo build'; do
+for ajout in 'npm install' 'pip install x' 'uv pip install -r x.txt' 'uv sync' 'cargo build'; do
   cp -r "$tmp/ok" "$tmp/nl"
   sed -i "s/^    echo \"-- cli: format\"/    $ajout\n&/" "$tmp/nl/scripts/check.sh"
   if sortie="$("$contrat" "$tmp/nl")"; then echoue "\"$ajout\" accepted"; fi
@@ -62,7 +62,7 @@ for ajout in 'npm install' 'pip install x' 'uv sync' 'cargo build'; do
 done
 # The locked forms and the comments pass.
 cp -r "$tmp/ok" "$tmp/nl"
-sed -i 's/^    echo "-- cli: format"/    # npm install\n    uv sync --locked\n    npm ci\n&/' "$tmp/nl/scripts/check.sh"
+sed -i 's/^    echo "-- cli: format"/    # npm install\n    uv sync --locked\n    npm ci\n    uv pip install --python x --require-hashes -r tools\/python\/x.txt\n&/' "$tmp/nl/scripts/check.sh"
 "$contrat" "$tmp/nl" >/dev/null || echoue "locked forms refused"
 rm -rf "$tmp/nl"
 

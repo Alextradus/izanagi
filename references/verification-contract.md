@@ -10,13 +10,13 @@ The step labels, messages and markers quoted below (`-- <name>: unit`, `# TO WRI
 - **No input.** The script asks no question and waits for no input.
 - **Order of the steps.** For each component: install from the lock file, format in check mode (without rewriting), lint, then one step per declared test layer: `unit`, `integration`, and `functional` only with `--full`. The project's functional entry, if it exists, runs after all components, and runs `npm ci` at the root before its command when the root has a `package-lock.json`. The script stops at the first failure.
 - **Exit code.** 0 if everything passes, another code otherwise.
-- **Lock file.** Dependencies are installed from the lock file: `npm ci`, `uv sync --locked`, `cargo ... --locked`.
+- **Lock file.** Dependencies are installed from the lock file: `npm ci`, `uv sync --locked`, `cargo ... --locked`. A Python tool of the checks (gdtoolkit, Semgrep, pip-audit) is installed with `--require-hashes` from its file in `tools/python/`, where each package carries its hash.
 
 ## Secrets and dependencies
 
 `check.sh` looks for secrets before checking the components, with the template's `verify_secrets` function. It runs `gitleaks git --redact` on the branch's commits that are not on the main branch, with the project's `.gitleaks.toml` configuration. It takes the range `<branch>..HEAD`, otherwise `origin/<branch>..HEAD`, otherwise the whole history. It depends on no stack: a stack without a template keeps it as is. Outside a git repository, as in the WSL copy, it says it skips the step. Without `gitleaks`, it fails and points to `/izanagi:doctor`.
 
-The dependency audit runs in the CI, not in `check.sh`: it needs the network, and a vulnerability published later would otherwise block the push of an unrelated change. The `audit` job of `ci.yml` runs it on each PR, and `security.yml` runs it again every week with `gitleaks` on the whole history. A high or critical vulnerability makes the job fail (`cargo audit` with `severity_threshold`, `npm audit --audit-level=high`). `pip-audit` does not filter by severity: for Python, any known vulnerability makes the job fail. The CI actions are pinned by SHA, and `.github/dependabot.yml` proposes their updates.
+The dependency audit runs in the CI, not in `check.sh`: it needs the network, and a vulnerability published later would otherwise block the push of an unrelated change. The `audit` job of `ci.yml` runs it on each PR, and `security.yml` runs it again every week with `gitleaks` on the whole history. A high or critical vulnerability makes the job fail (`cargo audit` with `severity_threshold`, `npm audit --audit-level=high`). `pip-audit` does not filter by severity: for Python, any known vulnerability makes the job fail. The CI actions are pinned by SHA, `setup-uv` installs a fixed version of uv, and the Python tools of the CI install from `tools/python/` with `--require-hashes`. `.github/dependabot.yml` proposes the updates of both.
 
 ## WSL
 
@@ -72,7 +72,7 @@ The check looks for the marker `# --- component <name> (`. The `( ... )` subshel
 3. `check.sh` handles `--host` and `--clean`.
 4. No `TO WRITE` remains in `check.sh`, `ci.yml`, `security.yml` or `dev.sh`.
 5. Each component of `harness.md` has its section `# --- component <name> (`.
-6. No install without a lock file: no `npm install`, no `pip install`, no `uv sync` without `--locked`, no `cargo build`, `test` or `clippy` without `--locked`.
+6. No install without a lock file: no `npm install`, no `pip install` without `--require-hashes`, no `uv sync` without `--locked`, no `cargo build`, `test` or `clippy` without `--locked`. A `pip install --require-hashes -r <file>` (or `uv pip install`) reads a file where each package carries its hash, which stands in for a lock file.
 7. The CI's `check` job runs `bash scripts/check.sh --host --full`, on a line of its own (after `run:` or in a `run: |` block), and its `os: [...]` line matches the systems of `harness.md`.
 8. `docs/agents/harness.md` exists.
 9. `check.sh` runs the secret search (`gitleaks git`).
