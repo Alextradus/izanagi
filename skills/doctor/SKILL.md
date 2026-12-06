@@ -17,6 +17,8 @@ bash "${CLAUDE_PLUGIN_ROOT}/scripts/doctor.sh" <project root>
 
 The script returns one line per check: `ok      <check>`, `gap     <check>: <detail>`, `warn    <check>: <detail>` or `skip    <check>: <detail>`. It exits with 1 if there is a gap, and a `warn` line never changes the code. It runs in any git repository. Outside an Izanagi project it checks the machine (`git`, `bash`, `gh`, `gh logged in`) and the command of each `.mcp.json` server, then prints `skip    framework: not an Izanagi project, /izanagi:init sets it up`. If it exits with 2, the call was wrong or the folder is not in a git repository (`not in a git repository`): say so and stop.
 
+The script also reads the agent configuration: `.claude/settings.json`, `.claude/settings.local.json` and `.mcp.json` of the project (`agent project <file>`, reported as gaps), and the `~/.claude/settings.json` and the `mcpServers` of `~/.claude.json` of the user (`agent user <file>`, reported as `warn` lines). It runs in every git repository, with or without Izanagi.
+
 Outside an Izanagi project, skip the checks of section 2 that read `CLAUDE.md` (the priority line). End the report by saying that `/izanagi:init` would set up the framework: the hooks, `.izanagi/config.env`, `docs/agents/harness.md` and the permissions of `.claude/settings.json`.
 
 ## 2. Add what the script does not see
@@ -59,6 +61,10 @@ Return the script's output in a code block, then the list of gaps. For each, giv
 | `mcp <name>` | a server of `.mcp.json` whose command is missing: install it from the `## MCP` section of the engine or tool sheet (`${CLAUDE_PLUGIN_ROOT}/references/engines/`, `references/tools/`), with the user's agreement, or remove the server from `.mcp.json`. No check depends on a server, so the gap blocks nothing |
 | `godot`, `godot (WSL)` | install the Godot version of `.godot-version` (https://github.com/godotengine/godot-builds/releases) and put it on the `PATH` as `godot`, in WSL for the second line; or change `.godot-version` with the user's agreement |
 | `state` | git wins. On a flow branch, `/izanagi:milestone` fixes the state. On the main branch, delete `.izanagi/state.env` through a PR |
+| `agent project <file>` | a `gap` on a project file (`.claude/settings.json`, `.claude/settings.local.json`, `.mcp.json`). Each line names the key and the fix: remove the `Bash(*)` or the `Edit`/`Write` rule that reaches outside the project, set `defaultMode` back to `default`, pin the package to an exact version (`pkg@1.2.3`), use `https://` for a remote MCP server, replace a downloaded script run in a hook by a local copy you have read. A token in a tracked file: move it out, revoke it, and use `${NAME}` in the file. `cannot read it as JSON`: repair the file. Show the change and make it with the user's agreement, with the Edit tool |
+| `agent user <file>` | a `warn` on `~/.claude/settings.json` or `~/.claude.json`, with the same fixes as the project row. These files belong to the user: never edit them, show the change for the user to make |
+
+The `warn` lines come after the gaps, in a second list. They are not gaps: they do not change the exit code and do not count in the number of gaps. Give each `warn` line with its fix, as for a gap. A project file is changed with the user's agreement. The skill never edits `~/.claude/` or `~/.claude.json`: it shows the change and the user makes it.
 
 Wait for the user's agreement before running a fix.
 

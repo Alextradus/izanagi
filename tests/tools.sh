@@ -1851,6 +1851,63 @@ grep -qxF "$m mcpServers.s runs @scope/pkg without a pinned version: pin an exac
 [[ $code -eq 1 ]] || echoue "doctor agent: code $code with a truncated settings.json"
 rm -r "$tmp/hors/.claude" "$tmp/hors/.mcp.json"
 
+# The user's own files (decision 251): `warn` lines, never a gap, and never a write.
+# HOME has a space in its name; the label prints `~/`, not the expanded path.
+mkdir -p "$tmp/home dir/.claude" "$tmp/izp/.izanagi"
+printf 'team=solo\n' >"$tmp/izp/.izanagi/config.env"
+echo "fixture" >"$tmp/izp/README.md"
+depot "$tmp/izp"
+# user_diag <project>: fills $sortie and $code with HOME set to the folder with a space.
+user_diag() {
+  code=0
+  sortie="$(env HOME="$tmp/home dir" PATH="$tmp/hg-bin:$PATH" bash "$doctor" "$1" 2>&1)" || code=$?
+}
+somme_user() { cksum "$tmp/home dir/.claude/settings.json" "$tmp/home dir/.claude.json" 2>/dev/null; }
+printf '{ "permissions": { "allow": ["Bash(*)"] } }\n' >"$tmp/home dir/.claude/settings.json"
+printf '{ "mcpServers": { "s": { "command": "npx", "args": ["-y", "pkg"] } }, "projects": { "/x": { "mcpServers": { "p": { "command": "npx", "args": ["-y", "other"] } } } }, "env": { "K": "sk-ant-zzzzzzzz" } }\n' >"$tmp/home dir/.claude.json"
+avant="$(somme_user)"
+for p in "$tmp/hors" "$tmp/izp"; do
+  user_diag "$p"
+  w='warn    agent user ~/.claude/settings.json:'
+  grep -qxF "$w permissions.allow[0] Bash(*) allows every command: remove the rule or allow commands one by one" <<<"$sortie" || echoue "doctor user: settings.json warn missing in $p: $sortie"
+  w='warn    agent user ~/.claude.json:'
+  grep -qxF "$w mcpServers.s runs pkg without a pinned version: pin an exact version" <<<"$sortie" || echoue "doctor user: .claude.json warn missing in $p: $sortie"
+  grep -qF 'other' <<<"$sortie" && echoue "doctor user: a project server of .claude.json is reported: $sortie"
+  grep -qF 'zzzzzzzz' <<<"$sortie" && echoue "doctor user: a token is printed: $sortie"
+  grep -q 'token' <<<"$sortie" && echoue "doctor user: a token of a user file is reported: $sortie"
+  grep -qF "$tmp/home dir" <<<"$sortie" && echoue "doctor user: the expanded HOME is printed: $sortie"
+  grep '^gap     agent ' <<<"$sortie" && echoue "doctor user: a user file gives a gap: $sortie"
+done
+# A warn never changes the code: same code without the user files.
+user_diag "$tmp/hors"
+[[ $code -eq 0 ]] || echoue "doctor user: code $code with warn lines in a repository without Izanagi: $sortie"
+user_diag "$tmp/izp"
+izp_avec=$code
+mv "$tmp/home dir/.claude/settings.json" "$tmp/s.json"
+mv "$tmp/home dir/.claude.json" "$tmp/c.json"
+user_diag "$tmp/izp"
+[[ $code -eq $izp_avec ]] || echoue "doctor user: warn lines changed the code of an Izanagi project ($izp_avec, then $code)"
+grep -q '^warn    agent user' <<<"$sortie" && echoue "doctor user: warn without the files: $sortie"
+mv "$tmp/s.json" "$tmp/home dir/.claude/settings.json"
+mv "$tmp/c.json" "$tmp/home dir/.claude.json"
+[[ $(somme_user) == "$avant" ]] || echoue "doctor user: a user file changed"
+# A truncated user file.
+printf '{ "mcpServers": {' >"$tmp/home dir/.claude.json"
+printf '{ "permissions": { "allow": [' >"$tmp/home dir/.claude/settings.json"
+avant="$(somme_user)"
+user_diag "$tmp/hors"
+grep -qxF 'warn    agent user ~/.claude.json: cannot read it as JSON' <<<"$sortie" || echoue "doctor user: truncated .claude.json: $sortie"
+grep -qxF 'warn    agent user ~/.claude/settings.json: cannot read it as JSON' <<<"$sortie" || echoue "doctor user: truncated settings.json: $sortie"
+[[ $code -eq 0 ]] || echoue "doctor user: code $code with truncated user files"
+[[ $(somme_user) == "$avant" ]] || echoue "doctor user: a truncated file changed"
+# Clean user files give ok lines.
+printf '{}\n' >"$tmp/home dir/.claude/settings.json"
+printf '{}\n' >"$tmp/home dir/.claude.json"
+user_diag "$tmp/hors"
+grep -qxF 'ok      agent user ~/.claude/settings.json' <<<"$sortie" || echoue "doctor user: ok line missing: $sortie"
+rm -r "$tmp/home dir" "$tmp/izp"
+
+
 
 # ============ mutation.sh ============
 mutation="$racine/scripts/mutation.sh"

@@ -7,7 +7,8 @@
 # `warn    <check>: <detail>` or `skip    <check>: <detail>`. Outside an Izanagi
 # project (neither .izanagi/config.env nor docs/agents/jalon.md), it runs the
 # machine checks, the command of each .mcp.json server and the agent configuration
-# (.claude/settings.json, .claude/settings.local.json, .mcp.json), skips the rest with one
+# (.claude/settings.json, .claude/settings.local.json, .mcp.json; and, as warn lines,
+# ~/.claude/settings.json and ~/.claude.json), skips the rest with one
 # `skip    framework` line, and writes nothing in the working tree.
 # Exits with 0 without a gap, with 1 with at least one gap (a warn line never
 # changes the code), and with 2 for a wrong call: no argument, a folder that does
@@ -448,6 +449,13 @@ agent_check() {
 agent_check project "agent project .claude/settings.json" "$cible/.claude/settings.json"
 agent_check project "agent project .claude/settings.local.json" "$cible/.claude/settings.local.json"
 agent_check project "agent project .mcp.json" "$cible/.mcp.json"
+# The user's own files (decision 251): reported with `warn`, never changed. HOME is
+# unset in some environments: nothing is read then. The label prints `~/`, not the
+# expanded path.
+if [[ -n ${HOME:-} ]]; then
+  agent_check user "agent user ~/.claude/settings.json" "$HOME/.claude/settings.json"
+  agent_check user "agent user ~/.claude.json" "$HOME/.claude.json"
+fi
 
 # Playwright browsers and mutation tools. `browser` and `mutation` are read in
 # config.env; a missing key means `no`, without a check or a gap.

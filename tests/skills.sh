@@ -709,4 +709,10 @@ grep -qE '^    timeout-minutes: 60$' "$f" || echoue "$f has no timeout-minutes: 
 grep -qF 'claude plugin validate .' "$f" || echoue "$f does not run claude plugin validate ."
 grep -B3 'claude plugin validate \.' "$f" | grep -qE "if: runner\.os == 'Linux'" || echoue "$f: validate is not limited to Linux"
 
+# 0.14, decisions 249 to 252: doctor reports the agent configuration; the user's own
+# files give `warn` lines after the gaps, which are not gaps, and are never edited.
+for mot in '`warn`' 'after the gaps' 'not gaps' '~/.claude/' '~/.claude.json' 'shows the change' '`agent project <file>`' '`agent user <file>`'; do
+  grep -qF -- "$mot" skills/doctor/SKILL.md || echoue "skills/doctor does not say \"$mot\""
+done
+
 echo "skills.sh: all cases pass"
