@@ -273,7 +273,27 @@ for n in 1 2; do
   [[ $(git rev-parse HEAD) == "$tete" ]] || echoue "restore twice committed"
   [[ -z $(git status --porcelain -- .izanagi/state.env) ]] || echoue "restore left the file changed"
 done
+# restore --with (#110): the slice journal's closing line goes in the same commit.
+git switch -q -c jalon-t3 jalon
+bash "$state" set slice=3 round=1 --commit
+mkdir -p .izanagi/journal
+printf '# Journal\nSlice 3: merged\n' >.izanagi/journal/j-t3.md
+bash "$state" restore jalon --with .izanagi/journal/j-t3.md
+[[ $(git log -1 --format=%s) == 'chore(izanagi): state restored from jalon' ]] || echoue "restore --with: message $(git log -1 --format=%s)"
+[[ $(git show --name-only --format= HEAD | sort | tr '
+' ' ') == '.izanagi/journal/j-t3.md .izanagi/state.env ' ]] || echoue "restore --with: files $(git show --name-only --format= HEAD)"
+[[ -z $(git status --porcelain) ]] || echoue "restore --with left changes: $(git status --porcelain)"
+# The state already matches: the journal is committed alone.
+echo "Decision: x" >>.izanagi/journal/j-t3.md
+bash "$state" restore jalon --with .izanagi/journal/j-t3.md >/dev/null
+[[ $(git log -1 --format=%s) == 'chore(izanagi): journal, state matches jalon' ]] || echoue "restore --with, state unchanged: message $(git log -1 --format=%s)"
+[[ $(git show --name-only --format= HEAD) == .izanagi/journal/j-t3.md ]] || echoue "restore --with, state unchanged: files"
+tete="$(git rev-parse HEAD)"
+bash "$state" restore jalon --with .izanagi/journal/j-t3.md >/dev/null
+[[ $(git rev-parse HEAD) == "$tete" ]] || echoue "restore --with with nothing to commit made a commit"
+code 2 bash "$state" set slice=4 --with .izanagi/journal/j-t3.md
 git switch -q jalon
+git branch -q -D jalon-t3
 git merge -q --no-edit jalon-t1 || echoue "merge of slice 1"
 git merge -q --no-edit jalon-t2 || echoue "merge of slice 2: conflict on state.env"
 [[ $(bash "$state" get phase) == slices ]] || echoue "milestone state after merges"

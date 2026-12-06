@@ -399,6 +399,21 @@ done
 grep -qF 'references/languages/index.md' skills/planning/SKILL.md || echoue "the plan review does not read the language rules"
 grep -qF '**Language rules.**' skills/planning/SKILL.md || echoue "the plan review has no language rules check"
 grep -qF '**Test data:**' skills/planning/SKILL.md || echoue "the plan has no Test data line"
+# Tracking commits (#110): none per task, the review round and the restore carry them.
+grep -qF 'journal, task N' skills/task-loop/SKILL.md && echoue "skills/task-loop still commits the journal after each task"
+grep -qF 'journal, slice N' skills/milestone/SKILL.md && echoue "skills/milestone still commits the slice journal alone"
+grep -qF 'state.sh restore <milestone branch> --with <the slice journal>' skills/milestone/SKILL.md || echoue "skills/milestone does not restore with the journal"
+grep -qF 'state.sh set slice=<N> round=0`, without `--commit`' skills/milestone/SKILL.md || echoue "skills/milestone commits the slice start"
+grep -qF -- '--with <the plan>' skills/review/SKILL.md || echoue "skills/review does not commit the plan ticks of a slice"
+grep -qF 'Never `git add -A`' agents/implementer.md || echoue "the implementer may sweep the journal into its commits"
+# Boundary cases of a rule the plan writes (#111).
+grep -qF '**An algorithm the plan writes.**' skills/planning/SKILL.md || echoue "skills/planning: no boundary cases for a rule the plan writes"
+grep -qF 'one line per boundary case' skills/planning/SKILL.md || echoue "the plan review does not check the boundary cases"
+# A fix in a milestone closes its issue by hand (#120).
+grep -qF 'slices.sh" close <n> <PR number>' skills/fix/SKILL.md || echoue "skills/fix does not close the issue of a fix in a milestone"
+# The Nits and Judgments applied after convergence get a Spec round (#121).
+grep -qF '**Fixes applied after convergence.**' skills/review/SKILL.md || echoue "skills/review: applied Nits and Judgments not reviewed"
+grep -qF 'does not count toward the cap' skills/review/SKILL.md || echoue "skills/review: the round after convergence counts toward the cap"
 grep -qF '**Test data:**' skills/milestone/SKILL.md || echoue "the slices phase does not check the test data"
 grep -F '5. **Targeted test**' skills/milestone/SKILL.md | grep -qF 'check that the data exists (`test -e <path>`), before the user runs anything' || echoue "the test data is not checked before the targeted test"
 grep -qF 'layer of each seam' skills/planning/SKILL.md || echoue "the plan review does not check the layer of each seam"

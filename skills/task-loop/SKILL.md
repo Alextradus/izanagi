@@ -20,7 +20,7 @@ Run all the tasks of the slice without asking the user whether to continue. Betw
 
 A conflict, an ambiguity or a defect of the plan does not stop you. Settle it: the spec is authoritative, the plan derives from it, and your judgment settles what neither says. Note each decision in the journal as `Decision: <what you decided>, because <reason>. If wrong: <what it costs>.`
 
-**Corrections.** When the user corrects an instruction, takes back a piece of work or recalls a rule, add a line `Correction: <what they took back, in one sentence>` to the journal, and commit it with the next journal line. The milestone retrospective reads these lines to draw rules from them.
+**Corrections.** When the user corrects an instruction, takes back a piece of work or recalls a rule, add a line `Correction: <what they took back, in one sentence>` to the journal. The next tracking commit carries it with the other lines. The milestone retrospective reads these lines to draw rules from them.
 
 Four cases stop you, and only them. Then ask the user:
 
@@ -33,7 +33,7 @@ Four cases stop you, and only them. Then ask the user:
 
 The conversation's memory does not survive a compaction. The journal says where you are, and the commits it cites exist in git even when you no longer remember creating them. After a compaction, trust the journal and `git log` rather than your memory.
 
-- The journal of a slice is `.izanagi/journal/<plan name without extension>-t<N>.md`, where `<N>` is the slice's number in the plan. It is versioned on the slice branch: you commit it when you close each task. Nobody writes the milestone journal `.izanagi/journal/<plan name without extension>.md` during the slices phase.
+- The journal of a slice is `.izanagi/journal/<plan name without extension>-t<N>.md`, where `<N>` is the slice's number in the plan. It is versioned on the slice branch, but you do not commit it task by task: its lines and the ticks of the plan stay uncommitted until the slice review commits its first round with them (`izanagi:review`, section 5), and the restore before the merge commits the last ones. One tracking commit per review round and one at the merge, instead of one per task. The working tree keeps the lines across a compaction; before pushing the slice branch, check with `git status --short .izanagi docs/plans` that nothing of the journal or the plan is left out of a commit. Nobody writes the milestone journal `.izanagi/journal/<plan name without extension>.md` during the slices phase.
 - **Milestone opened before 0.11.** If the single journal `.izanagi/journal/<plan name without extension>.md` already has `Task` lines, keep writing there and do not create a `-t<N>` journal.
 - The **plan folder** is `.izanagi/journal/<plan name without extension>/`. It receives the briefs, the reports and the diffs of this plan. Git ignores it (`.izanagi/.gitignore`).
 - The first line of the journal identifies it: `# Journal, plan: <plan path>` (`# Journal, plan: <plan path>, slice <N>` in a slice journal).
@@ -142,7 +142,7 @@ When the review returns no more Important, or each remaining Important is noted 
 - `Task N: done (commits <base>..<head>, clean review)`, or
 - `Task N: done (commits <base>..<head>, <k> findings noted)`.
 
-Tick the task's steps in the plan. Commit the journal and the plan together (`chore(izanagi): journal, task N`), then go to the next task.
+Tick the task's steps in the plan. Commit neither the journal nor the plan: the slice review's first round commits them (see "Journal" above). Then go to the next task.
 
 ## End of the slice
 

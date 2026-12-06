@@ -106,7 +106,7 @@ End: the review is over, and at the high level the user has read the diff.
 ## 6. PR and test
 
 1. **Version.** Outside a milestone, bump the patch in the version file (`${CLAUDE_PLUGIN_ROOT}/references/versions.md`) and commit. If the branch's version is already ahead of the main branch, you bumped it on an earlier pass: do not bump it again. In a milestone, do not touch the version.
-2. **PR.** Push the branch. If the PR already exists (`gh pr view` succeeds), update its body with `gh pr edit --body-file`. Otherwise, open it: `gh pr create --base <base>`, body passed through `--body-file`. The body follows the four headings of the project's `.github/pull_request_template.md`: the first says the action that showed the bug and the fix, the second says the cause, the third pastes the full verification output, the fourth gives the retained level. It ends with `Closes #<n>` if an issue exists.
+2. **PR.** Push the branch. If the PR already exists (`gh pr view` succeeds), update its body with `gh pr edit --body-file`. Otherwise, open it: `gh pr create --base <base>`, body passed through `--body-file`. The body follows the four headings of the project's `.github/pull_request_template.md`: the first says the action that showed the bug and the fix, the second says the cause, the third pastes the full verification output, the fourth gives the retained level. It ends with `Closes #<n>` if an issue exists. In a milestone, the PR's base is the milestone branch, where this line closes nothing: step 4 of "In a milestone" closes the issue.
 3. Outside a milestone, run `state.sh set phase=test --commit --with .izanagi/journal/fix-<short name>.md` and push.
 4. **Test.** The user repeats the action that showed the bug, from the branch. If the review retained the low level, there is no test: go to the closing.
 
@@ -132,8 +132,9 @@ End: the PR is open and the user confirms the bug is gone.
 1. Add the line `Fix <short name>: <cause in one sentence>` to the journal of the table above. Do not ask the lesson question: the milestone retrospective will read this journal.
 2. Run `state.sh set fix= --commit --with <the journal of the table above>`, which removes the key and commits the pending journal lines in the same commit. Check with `git diff <base> -- .izanagi/state.env` that the state no longer differs from the base's except by its date, then push.
 3. Merge the PR into the base, with the user's agreement, once its CI is finished and green ("Waiting for the CI", outside steps).
-4. Go back to the up-to-date base, then delete the `fix/<short name>` branch, locally and on the remote.
-5. Hand back to the `izanagi:milestone` phase that started the fix.
+4. If an issue exists, close it: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/slices.sh" close <n> <PR number>`, which closes it with the comment `Merged in #<PR number>.`. GitHub only closes an issue named by `Closes #<n>` on a merge into the default branch, and the base here is the milestone branch.
+5. Go back to the up-to-date base, then delete the `fix/<short name>` branch, locally and on the remote.
+6. Hand back to the `izanagi:milestone` phase that started the fix.
 
 End: the PR is merged, the fix branch deleted, and the base carries neither a fix state nor a `fix` key.
 

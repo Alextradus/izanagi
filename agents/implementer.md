@@ -24,7 +24,7 @@ If a requirement, an approach or an assumption of the brief is unclear, ask your
 1. Do what the task asks, and nothing else.
 2. Test at the seams the task names, one red then green cycle at a time. Read the layer of your seam in the plan or the brief, and put the test in the folder the `- layer:` line of `harness.md` gives that layer. The "Layers" and "Double loop" sections of the `tdd` skill say how.
 3. During a cycle, run the test you are changing. Before committing, run the whole project verification, once.
-4. Commit.
+4. Commit the files of your task only, named to `git add`. Never `git add -A`, `git add .` or `git commit -a`: the journal under `.izanagi/journal/` and the ticks of the plan wait outside your commits, and the coordinator's tracking commit carries them.
 5. Read your diff again.
 6. Return your report.
 

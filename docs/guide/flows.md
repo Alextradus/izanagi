@@ -227,7 +227,7 @@ Right after a push, GitHub has not yet registered the checks of the new commit: 
 - the `Correction:` lines, each one a correction from you;
 - the review reports;
 - the hook refusals (`.izanagi/refusals.log`);
-- the branch's git history (`scripts/history.sh`), which counts the commits per type. More than a quarter of `chore(izanagi)` follow-up commits is a lesson about the harness, like a series of corrections after a review. The flows make one such commit per step: `state.sh set … --commit --with <journal>` commits the state and the journal's pending lines together, and a review round that changes only the round commits it with its journal lines, never alone.
+- the branch's git history (`scripts/history.sh`), which counts the commits per type. More than a quarter of `chore(izanagi)` follow-up commits is a lesson about the harness, like a series of corrections after a review. The flows make one such commit per step: `state.sh set … --commit --with <journal>` commits the state and the journal's pending lines together, and a review round that changes only the round commits it with its journal lines, never alone. In a slice, the task lines and the ticks of the plan wait for the first review round's commit, and the line of the merge goes in the commit of `state.sh restore … --with <journal>`: a slice makes one tracking commit per review round and one at its merge.
 
 A lesson is a finding that comes back, or a cost you named. Each one becomes a line proposed in the right file (`docs/CODING_STANDARDS.md`, `docs/standards/<language>.md`, `CLAUDE.md`, `CONTEXT.md`, `sensitive_paths`), written only if you accept it. A lesson about Izanagi itself becomes an issue draft, without the project's name or paths, opened only with your approval.
 

@@ -5,15 +5,18 @@
 #   state.sh start <flow> <name> [--commit]   flow: milestone, task or fix
 #   state.sh set <key>=<value>… [--commit]    keys: phase, slice, round, plan,
 #                                             risk, issue, fix, owner
-#   state.sh restore <branch>                 writes the state of <branch> (or of origin/<branch> if only
-#                                             the remote has it), commits it alone
+#   state.sh restore <branch> [--with <path>]…
+#                                             writes the state of <branch> (or of origin/<branch> if only
+#                                             the remote has it) and commits it, with the --with paths
 #   state.sh get [key]
 #   state.sh clear [--commit]
 #
 # `--commit` commits the state file alone after writing. `--with <path>` (repeatable,
 # with `--commit`) adds that file or folder, the journal for instance, to the same
 # commit: one tracking commit per step instead of one for the state and one for the
-# journal. If only the added paths changed, the commit holds them alone.
+# journal. If only the added paths changed, the commit holds them alone. `restore`
+# always commits and takes `--with` without `--commit`: the closing line of a slice
+# journal goes in the same commit as the restored state (#110).
 # Codes: 0 success, 1 no state or missing key (get), 2 call or value refused.
 set -euo pipefail
 
@@ -40,8 +43,8 @@ while (($#)); do
   esac
   shift
 done
-if ((${#avec[@]} && !commit)); then refuse "--with needs --commit"; fi
 commande="${args[0]:-}"
+if ((${#avec[@]} && !commit)) && [[ $commande != restore ]]; then refuse "--with needs --commit"; fi
 
 racine="$(project_root)" || refuse "not an Izanagi project"
 [[ -f $racine/.izanagi/config.env ]] || refuse "not an Izanagi project"
@@ -77,12 +80,13 @@ ecrire() {
   mv "$tmp" "$fichier"
 }
 
-# commiter <end of message>: commits the state file, if it changed, with the `--with`
-# paths that changed. Nothing else goes in: the commit names its paths.
+# commiter <end of message> [<message without a state change>]: commits the state
+# file, if it changed, with the `--with` paths that changed. Nothing else goes in:
+# the commit names its paths.
 commiter() {
   [[ $commit -eq 1 ]] || return 0
   local -a chemins=() cibles=()
-  local p etat_change=0 message="state $1"
+  local p etat_change=0 message="state $1" sans_etat="${2:-journal $1}"
   git -C "$racine" add -A -- .izanagi/state.env 2>/dev/null || true
   git -C "$racine" diff --cached --quiet -- .izanagi/state.env || etat_change=1
   ((etat_change)) && chemins+=(.izanagi/state.env)
@@ -92,7 +96,7 @@ commiter() {
   done
   chemins+=("${cibles[@]}")
   ((${#chemins[@]})) || return 0
-  ((etat_change)) || message="journal $1"
+  ((etat_change)) || message="$sans_etat"
   git -C "$racine" commit -q -m "chore(izanagi): $message" -- "${chemins[@]}"
 }
 
@@ -178,13 +182,13 @@ case "$commande" in
     # $(…) drops the trailing newlines: compare and write with one added back.
     if [[ -f $fichier && $(<"$fichier") == "$contenu" ]]; then
       echo "state.sh: state already matches $branche"
-      exit 0
+    else
+      tmp="$(mktemp "$racine/.izanagi/state.XXXXXX")"
+      printf '%s\n' "$contenu" >"$tmp"
+      mv "$tmp" "$fichier"
     fi
-    tmp="$(mktemp "$racine/.izanagi/state.XXXXXX")"
-    printf '%s\n' "$contenu" >"$tmp"
-    mv "$tmp" "$fichier"
-    git -C "$racine" add -A -- .izanagi/state.env
-    git -C "$racine" commit -q -m "chore(izanagi): state restored from $branche" -- .izanagi/state.env
+    commit=1
+    commiter "restored from $branche" "journal, state matches $branche"
     ;;
   get)
     [[ -f $fichier ]] || exit 1
