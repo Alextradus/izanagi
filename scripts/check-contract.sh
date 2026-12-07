@@ -143,8 +143,9 @@ done
 # of the coverage job, prefixed by IZANAGI_COVERAGE=1, does not count.
 #
 if [[ -f $projet/$ci ]]; then
-  sans_commentaires "$projet/$ci" |
-    grep -qE '^[[:space:]]*(-[[:space:]]*)?(run:[[:space:]]*)?bash scripts/check\.sh --host --full[[:space:]]*$' ||
+  # Read into a variable: `grep -q` exits at the first match, which breaks the pipe under pipefail.
+  texte_ci="$(sans_commentaires "$projet/$ci")"
+  grep -qE '^[[:space:]]*(-[[:space:]]*)?(run:[[:space:]]*)?bash scripts/check\.sh --host --full[[:space:]]*$' <<<"$texte_ci" ||
     ecart "$ci" "does not run bash scripts/check.sh --host --full"
   attendu=""
   IFS=',' read -r -a liste <<<"$systemes"

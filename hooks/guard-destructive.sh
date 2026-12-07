@@ -52,8 +52,26 @@ fi
 # the command's `cd`, in order; empty when the hook cannot resolve the folder
 # (`cd "$X"`, `cd -`): a relative target then counts as outside the repository.
 #
-racine_abs="$(cd "$racine" && pwd)"
-ici="$(pwd)"
+# Under Git Bash, one folder has several forms: /tmp/x, /c/Users/u/Temp/x, and the same
+# with an 8.3 short name (RUNNER~1). `canon` gives the form with the long names under /c/.
+canon() {
+  local base=$1 reste="" c
+  [[ ($OSTYPE == msys* || $OSTYPE == cygwin*) && $1 == /* ]] || { printf '%s' "$1"; return; }
+  # The long names only exist for a folder that exists: convert its deepest existing parent.
+  while [[ $base != / && $base != . && ! -e $base ]]; do
+    reste="/${base##*/}$reste"
+    base="${base%/*}"
+    [[ -n $base ]] || base=/
+  done
+  if c="$(cygpath -u "$(cygpath -w -l "$base")" 2>/dev/null)" && [[ -n $c ]]; then
+    c="${c%/}$reste"
+    printf '%s' "${c:-/}"
+  else
+    printf '%s' "$1"
+  fi
+}
+racine_abs="$(canon "$(cd "$racine" && pwd)")"
+ici="$(canon "$(pwd)")"
 motif=""
 depot_git=""
 
@@ -77,6 +95,7 @@ tmp_abs=""
 for r in /tmp /var/tmp /private/tmp "${TMPDIR:-}"; do
   [[ -n $r ]] || continue
   r_abs="$(cd "$r" 2>/dev/null && pwd)" || continue
+  r_abs="$(canon "$r_abs")"
   [[ $r == "${TMPDIR:-}" ]] && tmp_abs="$r_abs"
   [[ $racine_abs == "$r_abs" || $racine_abs == "$r_abs"/* ]] && continue
   racines_tmp+=("$r_abs")
@@ -147,7 +166,7 @@ absolu() {
     [[ -n $ici ]] || return 1
     cible="$ici/$cible"
   fi
-  normaliser "$cible"
+  canon "$(normaliser "$cible")"
 }
 
 # suivre_cd <cd arguments>: updates `ici` after a `cd` or a `pushd` of the command.
@@ -162,7 +181,7 @@ suivre_cd() {
     shift
   done
   if (($# == 0)); then
-    ici="$(normaliser "$HOME")"
+    ici="$(canon "$(normaliser "$HOME")")"
   elif [[ $1 == - ]] || ! ici="$(absolu "$1")"; then
     ici=""
   fi

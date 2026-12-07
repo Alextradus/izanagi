@@ -194,7 +194,9 @@ At the high level, a third reviewer, `reviewer-security`, looks for the vulnerab
 
 Each finding carries a label. An **Important** is fixed, on all its occurrences in the repository. A **Nit** is fixed if it takes one line. A **Pre-existing** becomes an issue. A **Judgment** is presented to you, and your answer applies. Each dismissed finding is noted in the journal with its reason. The next rounds only read the diff of the corrections. When Nits and Judgments are applied after a round without an Important, a Spec round reads their diff; it does not count toward the three rounds. The review converges on a round without an Important, in three rounds at most. If the third still returns one, it stops and suggests you revisit the approach or the split.
 
-`/izanagi:milestone convergent` runs this review alone, for a pull request outside any flow.
+`/izanagi:review [<pull request number> or <base>]` runs this review alone, in any git repository, with or without the framework. `/izanagi:milestone convergent` starts the same review for a pull request outside any flow.
+
+Without an argument, `/izanagi:review` reviews the current branch against the main branch. A base reviews against that base. A number reviews a pull request: when you can push to its branch, the flow checks it out (with your agreement) and fixes in rounds as usual. When you cannot (a fork without maintainer edits, or you lack write access), it runs in findings-only mode: it does not check out the branch, runs one round on `gh pr diff`, applies no fix, opens no issue, commits nothing and writes nothing to the pull request. It gives the findings, the number of rounds and the level in its last message. Without `.izanagi/config.env`, the diff goes in `.git/izanagi-review/`, and a high-risk review asks you the application type and the security domains as `/izanagi:audit` does.
 
 ## Risk levels
 
@@ -239,7 +241,7 @@ The closing of a milestone runs `retro`. `task` and `fix` ask you "a lesson to k
 
 ## Internal skills and subagents
 
-The flows load eight skills of the plugin, absent from the command menu:
+The flows load seven skills of the plugin, absent from the command menu:
 
 | Skill | Role |
 |---|---|
@@ -248,7 +250,6 @@ The flows load eight skills of the plugin, absent from the command menu:
 | `planning` | writes the plan in tasks and slices, with the risk and the dependencies of each slice |
 | `task-loop` | runs the tasks of a slice and keeps the slice's journal |
 | `tdd` | sets the test rules, the layers and the double loop |
-| `review` | drives the convergent review |
 | `diagnosing` | looks for the cause of a bug |
 | `merge-conflicts` | resolves a merge or rebase conflict |
 

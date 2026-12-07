@@ -29,7 +29,7 @@ champ() {
 }
 
 skills=(grilling domain-modeling brainstorming planning tdd task-loop review diagnosing merge-conflicts milestone init upgrade status doctor task fix retro contribute audit)
-commandes=" init milestone grilling upgrade status doctor task fix retro contribute audit "
+commandes=" init milestone grilling upgrade status doctor task fix retro contribute audit review "
 
 for s in "${skills[@]}"; do
   f="skills/$s/SKILL.md"
@@ -388,6 +388,19 @@ for mot in 'plugin declared' 'gh write access' '`team`'; do
   grep -qF -- "$mot" skills/doctor/SKILL.md || echoue "skills/doctor does not name \"$mot\""
 done
 
+# 0.14: `review` is a public command that the flows still start through the Skill tool.
+grep -qF 'argument-hint:' skills/review/SKILL.md || echoue "skills/review has no argument-hint"
+[[ -z $(champ skills/review/SKILL.md disable-model-invocation) ]] || echoue "skills/review carries disable-model-invocation: the flows could not start it"
+[[ $(champ skills/review/SKILL.md description) == *'/izanagi:review'* ]] || echoue "skills/review: the description does not name /izanagi:review"
+for s in task fix milestone task-loop; do
+  grep -qF 'izanagi:review' "skills/$s/SKILL.md" || echoue "skills/$s does not start izanagi:review"
+done
+for mot in 'gh pr checkout' 'refs/remotes/origin/HEAD' 'made only of digits' 'what the change is meant to do' 'propose the `normal` level' 'skills/audit/SKILL.md' '`supply-chain`' 'without fix rounds' '/izanagi:init' 'gh pr diff' 'Record the starting branch' 'git switch <starting branch>' 'isCrossRepository,maintainerCanModify' 'viewerPermission' 'skip sections 4 to 6'; do
+  grep -qF -- "$mot" skills/review/SKILL.md || echoue "skills/review does not name \"$mot\""
+done
+grep -qF '/izanagi:init' skills/audit/SKILL.md || echoue "skills/audit does not end with the line on /izanagi:init"
+grep -qF 'same review as `/izanagi:review`' skills/milestone/SKILL.md || echoue "skills/milestone: convergent does not start the same review as /izanagi:review"
+
 # Each `izanagi:<name>` reference names a skill or a subagent of the plugin.
 while IFS= read -r nom; do
   [[ -f skills/$nom/SKILL.md || -f agents/$nom.md ]] || echoue "izanagi:$nom reference without a skill or a subagent"
@@ -688,5 +701,47 @@ grep -qF 'status.sh" --cve' skills/status/SKILL.md || echoue "skills/status does
 for mot in 'cve thresholds' 'dependabot alerts'; do
   grep -qF -- "| \`$mot\` |" skills/doctor/SKILL.md || echoue "skills/doctor has no row $mot"
 done
+
+# 0.14, decisions 254 to 256: the plugin's own CI runs the suites on Linux and Windows.
+f=.github/workflows/tests.yml
+[[ -f $f ]] || echoue "$f missing"
+grep -qE '^  pull_request:' "$f" || echoue "$f does not run on pull_request"
+awk '/^  push:/ { p = 1; next } p && /branches:/ { print; exit }' "$f" | grep -qE '\[ *main *\]' || echoue "$f does not run on push to main"
+perm="$(awk '/^permissions:/ { d = 1; next } d && /^[^ ]/ { exit } d && NF' "$f" | tr -d ' \r')"
+[[ $perm == "contents:read" ]] || echoue "$f: permissions other than contents: read: $perm"
+grep -qE '^ +permissions:' "$f" && echoue "$f: a job widens the permissions"
+sansep="$(grep -E '^[[:space:]-]*uses:' "$f" | grep -vE 'uses: [^@ ]+@[0-9a-f]{40}( |$)' || true)"
+[[ -z $sansep ]] || echoue "$f: an action is not pinned by a 40-character SHA: $sansep"
+grep -qE '^[[:space:]-]*uses:' "$f" || echoue "$f uses no action"
+grep -qF 'secrets.' "$f" && echoue "$f names a secret"
+grep -qF 'ubuntu-latest' "$f" && grep -qF 'windows-latest' "$f" || echoue "$f: the matrix does not name ubuntu-latest and windows-latest"
+for s in install check-contract skills state hooks risk audit cve tools; do
+  grep -qF "tests/$s.sh" "$f" || echoue "$f does not run tests/$s.sh"
+done
+grep -qE '^    timeout-minutes: 60$' "$f" || echoue "$f has no timeout-minutes: 60"
+grep -qF 'claude plugin validate .' "$f" || echoue "$f does not run claude plugin validate ."
+grep -B3 'claude plugin validate \.' "$f" | grep -qE "if: runner\.os == 'Linux'" || echoue "$f: validate is not limited to Linux"
+
+# 0.14, decisions 249 to 252: doctor reports the agent configuration; the user's own
+# files give `warn` lines after the gaps, which are not gaps, and are never edited.
+for mot in '`warn`' 'after the gaps' 'not gaps' '~/.claude/' '~/.claude.json' 'shows the change' '`agent project <file>`' '`agent user <file>`'; do
+  grep -qF -- "$mot" skills/doctor/SKILL.md || echoue "skills/doctor does not say \"$mot\""
+done
+
+# 0.14, decisions 257 to 259: the guide and the README describe the adoption path.
+grep -qF '| `/izanagi:review' README.md || echoue "README: no /izanagi:review row in the skills table"
+grep -E '^\| `/izanagi:doctor`' README.md | grep -qF 'any git repository' || echoue "README: the doctor row does not say any git repository"
+grep -qE '^\| 0\.14 \|' README.md || echoue "README: the roadmap has no 0.14 row"
+grep -qF '### Next: 0.14' README.md && echoue "README: 0.14 is still under Next"
+grep -qF '## Trying Izanagi without init' docs/guide/getting-started.md || echoue "getting-started: no section 'Trying Izanagi without init'"
+grep -qF '/izanagi:review' docs/guide/flows.md || echoue "flows: no /izanagi:review"
+for mot in '`warn`' 'bypassPermissions' 'Agent configuration'; do
+  grep -qF -- "$mot" docs/guide/guardrails.md || echoue "guardrails does not say \"$mot\""
+done
+grep -qF '## [0.14.0]' CHANGELOG.md || echoue "CHANGELOG: no 0.14.0 section"
+for f in .claude-plugin/plugin.json .claude-plugin/marketplace.json; do
+  grep -qF '"version": "0.14.0"' "$f" || echoue "$f is not at 0.14.0"
+done
+[[ ! -e scripts/migrations/0.14.0.sh ]] || echoue "0.14.0 has no migration script"
 
 echo "skills.sh: all cases pass"

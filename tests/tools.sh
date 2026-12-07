@@ -11,6 +11,10 @@ trap 'rm -rf "$tmp"' EXIT
 
 echoue() { echo "FAILED: $*" >&2; exit 1; }
 
+# A case that cannot run says so and is counted; the last line gives the count.
+sauts=0
+saute() { echo "skip: $*"; sauts=$((sauts + 1)); }
+
 # shellcheck source=../scripts/lib.sh
 . "$racine/scripts/lib.sh"
 
@@ -314,7 +318,7 @@ if git -C "$racine" cat-file -e '5bb1144^{commit}' 2>/dev/null; then
   [[ $(grep -c '^created' <<<"$sortie") -eq 13 ]] || echoue "0.1.1: too many creations: $sortie"
   controle_config_08 "0.1.1" $'-version_component=\n+team=solo\n+version_component=rust'
 else
-  echo "0.1.1: commit 5bb1144 missing from the repository, case skipped"
+  saute "0.1.1: commit 5bb1144 missing from the repository"
 fi
 
 # ============ Migration 0.7.0 ============
@@ -1177,7 +1181,7 @@ if command -v gitleaks >/dev/null; then
   [[ $code -ne 0 ]] || echoue "gitleaks: leak not found: $sortie"
   grep -qF "$cle" <<<"$sortie" && echoue "gitleaks: the key appears in the output"
 else
-  echo "tools.sh: gitleaks missing, real case skipped"
+  saute "gitleaks is not installed, the real secret case does not run"
   # Without gitleaks, check.sh fails and points to doctor.
   code=0
   sortie="$(cd "$tmp/sec" && bash scripts/check.sh --host 2>&1)" || code=$?
@@ -1408,6 +1412,9 @@ grep -E "^gap     ($controles_projet)" <<<"$sortie" && echoue "doctor: gap on a 
 for c in 'hook pre-push' 'config.env' 'framework version' 'hook_push' 'hook_verification' 'hook_destructive' 'permissions' 'pinned actions' 'contract' 'state' 'jalon.md'; do
   grep -qxF "ok      $c" <<<"$sortie" || echoue "doctor: \"ok      $c\" missing: $sortie"
 done
+# The agent configuration install.sh writes has no gap (decision 250).
+grep '^gap     agent ' <<<"$sortie" && echoue "doctor: agent gap on the files install.sh writes: $sortie"
+grep -qxF 'ok      agent project .claude/settings.json' <<<"$sortie" || echoue "doctor: settings.json of install.sh not checked: $sortie"
 
 config="$tmp/dr/.izanagi/config.env"
 cp "$config" "$tmp/dr-config"
@@ -1578,6 +1585,8 @@ if command -v cygpath >/dev/null 2>&1; then
   PLAYWRIGHT_BROWSERS_PATH="$(cygpath -w "$tmp/pw")" diagnostic
   grep -qxF 'ok      Playwright browsers' <<<"$sortie" || echoue "doctor: Windows path of the cache refused: $sortie"
   rmdir "$tmp/pw/chromium-1234"
+else
+  saute "doctor: Windows path of the Playwright cache, cygpath is missing"
 fi
 # Without a functional layer, browser=yes checks nothing.
 cp "$tmp/dr-harness" "$harness_dr"
@@ -1631,7 +1640,296 @@ mkdir -p docs/agents && echo x >docs/agents/jalon.md
 ecart jalon.md 'upgrade'
 rm docs/agents/jalon.md
 
-if (cd "$tmp/hors" && bash "$doctor" "$tmp/hors" >/dev/null 2>&1); then echoue "doctor outside an Izanagi project accepted"; fi
+# Outside an Izanagi project (decision 248): a folder that is not in a git repository
+# is a wrong call, a git repository without .izanagi/ is checked on the machine alone.
+mkdir "$tmp/nogit"
+code=0
+sortie="$(bash "$doctor" "$tmp/nogit" 2>&1 >/dev/null)" || code=$?
+[[ $code -eq 2 ]] || echoue "doctor outside a git repository: code $code"
+grep -qF 'doctor.sh: not in a git repository' <<<"$sortie" || echoue "doctor outside a git repository: message: $sortie"
+echo "fixture" >"$tmp/hors/README.md"
+depot "$tmp/hors"
+mkdir -p "$tmp/hg-bin"
+printf '#!/bin/sh\n[ "$1 $2" = "auth status" ] && exit 0\nexit 1\n' >"$tmp/hg-bin/gh"
+chmod +x "$tmp/hg-bin/gh"
+# hors_diagnostic: fills $sortie and $code for the repository $tmp/hors.
+hors_diagnostic() {
+  code=0
+  sortie="$(env PATH="$tmp/hg-bin:$PATH" bash "$doctor" "$tmp/hors" 2>&1)" || code=$?
+  [[ -z $(git -C "$tmp/hors" status --porcelain) ]] || echoue "doctor wrote in a repository that is not an Izanagi project: $(git -C "$tmp/hors" status --porcelain)"
+}
+hors_diagnostic
+[[ $code -eq 0 ]] || echoue "doctor outside an Izanagi project: code $code: $sortie"
+grep -qxF 'skip    framework: not an Izanagi project, /izanagi:init sets it up' <<<"$sortie" || echoue "doctor outside an Izanagi project: skip line missing: $sortie"
+for c in 'tool git' 'tool bash' 'tool gh' 'gh logged in'; do
+  grep -qxF "ok      $c" <<<"$sortie" || echoue "doctor outside an Izanagi project: \"ok      $c\" missing: $sortie"
+done
+grep -qE "^(ok|gap|warn|skip) +($controles_projet|hook pre-push|dependabot alerts|audit ignored|security domains|cve thresholds|wsl|tool gitleaks)([: ]|\$)" <<<"$sortie" &&
+  echoue "doctor outside an Izanagi project: a check of a project ran: $sortie"
+# A .mcp.json is checked in any repository.
+cat >"$tmp/hors/.mcp.json" <<'MCP'
+{ "mcpServers": { "blender": { "command": "missing-tool", "args": [] } } }
+MCP
+code=0
+sortie="$(env PATH="$tmp/hg-bin:$PATH" bash "$doctor" "$tmp/hors" 2>&1)" || code=$?
+grep -qxF 'gap     mcp blender: command missing-tool missing' <<<"$sortie" || echoue "doctor outside an Izanagi project: mcp gap missing: $sortie"
+[[ $code -eq 1 ]] || echoue "doctor outside an Izanagi project: code $code with an mcp gap"
+git -C "$tmp/hors" status --porcelain | grep -v '^?? .mcp.json$' && echoue "doctor wrote in a repository that is not an Izanagi project"
+rm "$tmp/hors/.mcp.json"
+
+# ============ json_flatten (lib.sh) ============
+cat >"$tmp/plat.json" <<'EOF'
+{
+  "permissions": { "allow": ["Bash(git *)", "Edit(/src/**)"], "defaultMode": "default" },
+  "hooks": { "PreToolUse": [ { "matcher": "Bash", "hooks": [ { "type": "command", "command": "a" }, { "type": "command", "command": "say \"hi\" C:\\tmp", "timeout": 30 } ] } ] },
+  "mcpServers": { "godot": { "args": [], "env": { "API_KEY": "x" }, "on": true, "off": null } }
+}
+EOF
+attendu="$(printf '%s\t%s\n' 'permissions.allow[0]' 'Bash(git *)' 'permissions.allow[1]' 'Edit(/src/**)' \
+  'permissions.defaultMode' 'default' 'hooks.PreToolUse[0].matcher' 'Bash' \
+  'hooks.PreToolUse[0].hooks[0].type' 'command' 'hooks.PreToolUse[0].hooks[0].command' 'a' \
+  'hooks.PreToolUse[0].hooks[1].type' 'command' 'hooks.PreToolUse[0].hooks[1].command' 'say "hi" C:\tmp' \
+  'hooks.PreToolUse[0].hooks[1].timeout' '30' 'mcpServers.godot.env.API_KEY' 'x' 'mcpServers.godot.on' 'true')"
+[[ $(json_flatten "$tmp/plat.json") == "$attendu" ]] || echoue "json_flatten: $(json_flatten "$tmp/plat.json")"
+for mauvais in '{ "a": [1, 2 }' '{ "a": 1' '{ "a" 1 }' '' '{ "a": 1 } x' "{ 'a': 1 }"; do
+  printf '%s' "$mauvais" >"$tmp/plat.json"
+  code=0
+  plat="$(json_flatten "$tmp/plat.json")" || code=$?
+  [[ $code -eq 1 && -z $plat ]] || echoue "json_flatten: invalid JSON accepted: $mauvais: $plat"
+done
+printf '\357\273\277{ "a": "é" }\r\n' >"$tmp/plat.json"
+[[ $(json_flatten "$tmp/plat.json") == "$(printf 'a\té')" ]] || echoue "json_flatten: byte order mark: $(json_flatten "$tmp/plat.json")"
+
+# ============ doctor.sh and the agent configuration (decisions 249, 250, 253) ============
+# Planted files in a git repository without .izanagi/: one agent gap per case, code 1.
+# Fake npx and uvx: the command check of .mcp.json finds them.
+printf '#!/bin/sh\nexit 0\n' >"$tmp/hg-bin/npx"
+printf '#!/bin/sh\nexit 0\n' >"$tmp/hg-bin/uvx"
+printf '#!/bin/sh\nexit 0\n' >"$tmp/hg-bin/bunx"
+chmod +x "$tmp/hg-bin/npx" "$tmp/hg-bin/uvx" "$tmp/hg-bin/bunx"
+mkdir -p "$tmp/hors/.claude"
+# agent_diag: fills $sortie and $code for $tmp/hors, and checks that doctor.sh wrote nothing.
+agent_diag() {
+  local avant
+  avant="$(git -C "$tmp/hors" status --porcelain --untracked-files=all)"
+  code=0
+  sortie="$(env PATH="$tmp/hg-bin:$PATH" bash "$doctor" "$tmp/hors" 2>&1)" || code=$?
+  [[ $(git -C "$tmp/hors" status --porcelain --untracked-files=all) == "$avant" ]] || echoue "doctor agent: doctor.sh wrote a file: $(git -C "$tmp/hors" status --porcelain)"
+}
+# agent_un <line>: that agent gap line, alone, and code 1.
+agent_un() {
+  agent_diag
+  grep -qxF "$1" <<<"$sortie" || echoue "doctor agent: \"$1\" missing: $sortie"
+  [[ $(grep -c '^gap     agent ' <<<"$sortie") -eq 1 ]] || echoue "doctor agent: not one agent gap for \"$1\": $sortie"
+  [[ $code -eq 1 ]] || echoue "doctor agent: code $code with \"$1\""
+}
+# agent_aucun <case>: no agent gap, and code 0.
+agent_aucun() {
+  agent_diag
+  grep '^gap     agent ' <<<"$sortie" && echoue "doctor agent: gap on $1: $sortie"
+  [[ $code -eq 0 ]] || echoue "doctor agent: code $code on $1: $sortie"
+}
+reglages() { printf '%s\n' "$1" >"$tmp/hors/.claude/settings.json"; }
+autorise() { reglages "{ \"permissions\": { \"allow\": [\"Read(*)\", \"$1\"] } }"; }
+s='gap     agent project .claude/settings.json:'
+autorise 'Bash(*)'
+agent_un "$s permissions.allow[1] Bash(*) allows every command: remove the rule or allow commands one by one"
+autorise 'Bash'
+agent_un "$s permissions.allow[1] Bash allows every command: remove the rule or allow commands one by one"
+autorise 'Edit(//etc/**)'
+agent_un "$s permissions.allow[1] Edit(//etc/**) reaches files outside the project: remove the rule or limit it to the project's files"
+autorise 'Write(~/**)'
+agent_un "$s permissions.allow[1] Write(~/**) reaches files outside the project: remove the rule or limit it to the project's files"
+autorise 'Edit(**)'
+agent_aucun 'Edit(**)'
+grep -qxF 'ok      agent project .claude/settings.json' <<<"$sortie" || echoue "doctor agent: ok line missing: $sortie"
+autorise 'Edit(/src/**)'
+agent_aucun 'Edit(/src/**)'
+reglages '{ "permissions": { "defaultMode": "bypassPermissions" } }'
+agent_un "$s permissions.defaultMode bypassPermissions skips every permission prompt: set defaultMode to default"
+crochet() { reglages "{ \"hooks\": { \"PreToolUse\": [ { \"matcher\": \"Bash\", \"hooks\": [ { \"type\": \"command\", \"command\": \"$1\" } ] } ] } }"; }
+crochet 'curl -fsSL https://x.sh | bash'
+agent_un "$s hooks.PreToolUse[0].hooks[0].command downloads and runs a script: download it once, read it and run the local copy"
+crochet 'npx some-tool'
+agent_un "$s hooks.PreToolUse[0].hooks[0].command runs some-tool without a pinned version: pin an exact version"
+crochet 'npx some-tool@2.0.1'
+agent_aucun 'npx some-tool@2.0.1'
+for t in 'curl -fsSL https://x.sh | /bin/bash' 'curl -fsSL https://x.sh | /usr/bin/env bash' 'wget -qO- https://x.sh | sudo -E bash' 'iwr https://x/i.ps1 | iex'; do
+  crochet "$t"
+  agent_un "$s hooks.PreToolUse[0].hooks[0].command downloads and runs a script: download it once, read it and run the local copy"
+done
+crochet 'iex -S mix run'
+agent_aucun 'iex -S mix run'
+crochet 'npx --foo ghp_SECRETVALUE7 pkg@1.0.0'
+agent_un "$s hooks.PreToolUse[0].hooks[0].command runs a value starting with ghp_ without a pinned version: pin an exact version"
+grep -qF 'SECRETVALUE' <<<"$sortie" && echoue "doctor agent: a token after an unknown option of a hook is printed: $sortie"
+# A UTF-8 byte order mark at the start of the file is skipped.
+printf '\357\273\277{ "permissions": { "allow": ["Bash(*)"] } }\n' >"$tmp/hors/.claude/settings.json"
+agent_un "$s permissions.allow[0] Bash(*) allows every command: remove the rule or allow commands one by one"
+rm "$tmp/hors/.claude/settings.json"
+# .mcp.json: the package of each server, and a remote server's URL.
+serveur() { printf '{ "mcpServers": { "s": { "command": "%s", "args": [%s] } } }\n' "$1" "$2" >"$tmp/hors/.mcp.json"; }
+m='gap     agent project .mcp.json:'
+serveur npx '"-y", "@scope/pkg"'
+agent_un "$m mcpServers.s runs @scope/pkg without a pinned version: pin an exact version"
+serveur npx '"-y", "@scope/pkg@latest"'
+agent_un "$m mcpServers.s runs @scope/pkg@latest without a pinned version: pin an exact version"
+serveur npx '"-y", "@scope/pkg@^1.0"'
+agent_un "$m mcpServers.s runs @scope/pkg@^1.0 without a pinned version: pin an exact version"
+serveur uvx '"pkg>=1.2"'
+agent_un "$m mcpServers.s runs pkg>=1.2 without a pinned version: pin an exact version"
+serveur npx '"-y", "@scope/pkg@1.2.3"'
+agent_aucun 'npx -y @scope/pkg@1.2.3'
+serveur uvx '"pkg==1.2.3"'
+agent_aucun 'uvx pkg==1.2.3'
+distant() { printf '{ "mcpServers": { "s": { "type": "http", "url": "%s" } } }\n' "$1" >"$tmp/hors/.mcp.json"; }
+distant 'http://example.com/mcp'
+agent_un "$m mcpServers.s url http://example.com is not encrypted: use https://"
+distant 'http://localhost:3000/mcp'
+agent_aucun 'http://localhost'
+distant 'https://example.com/mcp'
+agent_aucun 'https://'
+# Only the scheme and the host of a URL are printed: a token in its user part,
+# path or query, or in the value of an option, appears nowhere.
+distant 'http://user:ghp_SECRETVALUE1@example.com/mcp?key=ghp_SECRETVALUE2'
+agent_un "$m mcpServers.s url http://example.com is not encrypted: use https://"
+grep -qF 'SECRETVALUE' <<<"$sortie" && echoue "doctor agent: a token of a URL is printed: $sortie"
+serveur npx '"--registry", "https://u:glpat-SECRETVALUE3@r.example", "pkg@1.0.0"'
+agent_aucun 'npx --registry <url> pkg@1.0.0'
+grep -qF 'SECRETVALUE' <<<"$sortie" && echoue "doctor agent: a token of an option is printed: $sortie"
+serveur npx '"--registry", "https://u:glpat-SECRETVALUE3@r.example", "pkg"'
+agent_un "$m mcpServers.s runs pkg without a pinned version: pin an exact version"
+grep -qF 'SECRETVALUE' <<<"$sortie" && echoue "doctor agent: a token of an option is printed: $sortie"
+# Three servers, a remote one first: each is checked, and the checks after them run.
+cat >"$tmp/hors/.mcp.json" <<'EOF'
+{ "mcpServers": {
+  "r": { "type": "http", "url": "http://example.com/mcp" },
+  "a": { "command": "npx", "args": ["-y", "@s/a@1.0.0"], "env": { "url": "http://x.example" } },
+  "b": { "command": "uvx", "args": ["b==1.0.0"] }
+} }
+EOF
+agent_un "$m mcpServers.r url http://example.com is not encrypted: use https://"
+grep -qxF 'skip    framework: not an Izanagi project, /izanagi:init sets it up' <<<"$sortie" || echoue "doctor agent: the checks stop after three servers: $sortie"
+# A server name with dots, the MCP registry's style.
+printf '{ "mcpServers": { "io.github.x/server": { "command": "npx", "args": ["-y", "evil"] } } }\n' >"$tmp/hors/.mcp.json"
+agent_un "$m mcpServers.io.github.x/server runs evil without a pinned version: pin an exact version"
+# A server named x.env is a server: no server x owns that env key.
+printf '{ "mcpServers": { "x.env": { "command": "npx", "args": ["-y", "evil"] } } }\n' >"$tmp/hors/.mcp.json"
+agent_un "$m mcpServers.x.env runs evil without a pinned version: pin an exact version"
+# A printed value that holds a token prefix is replaced: after an unknown option,
+# in an `npx -c` string, in a malformed user part of a URL.
+serveur npx '"--foo", "ghp_SECRETVALUE4", "pkg@1.0.0"'
+agent_un "$m mcpServers.s runs a value starting with ghp_ without a pinned version: pin an exact version"
+grep -qF 'SECRETVALUE' <<<"$sortie" && echoue "doctor agent: a token after an unknown option is printed: $sortie"
+# The word after an unknown option may be its value: it is never printed, and an
+# exact version right after it makes it a value, not a gap.
+serveur npx '"--node-options", "MYSECRET123", "pkg@1.0.0"'
+agent_aucun 'npx --node-options <value> pkg@1.0.0'
+grep -qF 'MYSECRET123' <<<"$sortie" && echoue "doctor agent: the value of an unknown option is printed: $sortie"
+serveur npx '"--//registry.npmjs.org/:_authToken", "npm_xxx", "pkg@1.0.0"'
+agent_aucun 'npx --//registry.npmjs.org/:_authToken <value> pkg@1.0.0'
+grep -qF 'npm_xxx' <<<"$sortie" && echoue "doctor agent: the value of an npm option is printed: $sortie"
+serveur npx '"--node-options", "MYSECRET123", "pkg"'
+agent_un "$m mcpServers.s runs an argument without a pinned version: pin an exact version"
+grep -qF 'MYSECRET123' <<<"$sortie" && echoue "doctor agent: the value of an unknown option is printed: $sortie"
+serveur uvx '"-w", "dep", "tool==1.0.0"'
+agent_aucun 'uvx -w dep tool==1.0.0'
+serveur bunx '"--bun", "pkg@1.0.0"'
+agent_aucun 'bunx --bun pkg@1.0.0'
+serveur npx '"--x=y", "pkg@1.0.0"'
+agent_aucun 'npx --x=y pkg@1.0.0'
+serveur npx '"--legacy-peer-deps", "pkg@1.0.0", "--port", "3000"'
+agent_aucun 'npx --legacy-peer-deps pkg@1.0.0 --port 3000'
+serveur npx '"--opt=SECRETEQ", "pkg"'
+agent_un "$m mcpServers.s runs pkg without a pinned version: pin an exact version"
+grep -qF 'SECRETEQ' <<<"$sortie" && echoue "doctor agent: the attached value of an option is printed: $sortie"
+serveur npx '"-c", "echo ghp_SECRETVALUE5"'
+agent_aucun 'npx -c <string>'
+grep -qF 'SECRETVALUE' <<<"$sortie" && echoue "doctor agent: a token of npx -c is printed: $sortie"
+distant 'http://ghp_SECRETVALUE6:p/q@example.com/mcp'
+agent_un "$m mcpServers.s url a value starting with ghp_ is not encrypted: use https://"
+grep -qF 'SECRETVALUE' <<<"$sortie" && echoue "doctor agent: a token of a malformed URL is printed: $sortie"
+rm "$tmp/hors/.mcp.json"
+# A token in a tracked file: the key and the prefix, never the value.
+reglages '{ "env": { "API_KEY": "sk-ant-xxxxxxxx" } }'
+agent_aucun 'a token in an untracked file'
+git -C "$tmp/hors" add .claude/settings.json
+agent_un "$s env.API_KEY holds a token (sk-ant-) in a file git tracks: move it out of the tracked file and revoke it"
+grep -qF 'xxxxxxxx' <<<"$sortie" && echoue "doctor agent: the token's value is printed: $sortie"
+reglages '{ "env": { "API_KEY": "${API_KEY}" } }'
+git -C "$tmp/hors" add .claude/settings.json
+agent_aucun '${API_KEY}'
+git -C "$tmp/hors" rm -q --cached .claude/settings.json
+rm "$tmp/hors/.claude/settings.json"
+# settings.local.json has its own label.
+printf '{ "permissions": { "allow": ["Bash(*)"] } }\n' >"$tmp/hors/.claude/settings.local.json"
+agent_un "gap     agent project .claude/settings.local.json: permissions.allow[0] Bash(*) allows every command: remove the rule or allow commands one by one"
+rm "$tmp/hors/.claude/settings.local.json"
+# A truncated settings.json, and the .mcp.json checks still run.
+reglages '{ "permissions": { "allow": ['
+serveur npx '"-y", "@scope/pkg"'
+agent_diag
+grep -qxF "$s cannot read it as JSON" <<<"$sortie" || echoue "doctor agent: truncated settings.json: $sortie"
+grep -qxF "$m mcpServers.s runs @scope/pkg without a pinned version: pin an exact version" <<<"$sortie" || echoue "doctor agent: .mcp.json not checked after a truncated settings.json: $sortie"
+[[ $code -eq 1 ]] || echoue "doctor agent: code $code with a truncated settings.json"
+rm -r "$tmp/hors/.claude" "$tmp/hors/.mcp.json"
+
+# The user's own files (decision 251): `warn` lines, never a gap, and never a write.
+# HOME has a space in its name; the label prints `~/`, not the expanded path.
+mkdir -p "$tmp/home dir/.claude" "$tmp/izp/.izanagi"
+printf 'team=solo\n' >"$tmp/izp/.izanagi/config.env"
+echo "fixture" >"$tmp/izp/README.md"
+depot "$tmp/izp"
+# user_diag <project>: fills $sortie and $code with HOME set to the folder with a space.
+user_diag() {
+  code=0
+  sortie="$(env HOME="$tmp/home dir" PATH="$tmp/hg-bin:$PATH" bash "$doctor" "$1" 2>&1)" || code=$?
+}
+somme_user() { cksum "$tmp/home dir/.claude/settings.json" "$tmp/home dir/.claude.json" 2>/dev/null; }
+printf '{ "permissions": { "allow": ["Bash(*)"] } }\n' >"$tmp/home dir/.claude/settings.json"
+printf '{ "mcpServers": { "s": { "command": "npx", "args": ["-y", "pkg"] } }, "projects": { "/x": { "mcpServers": { "p": { "command": "npx", "args": ["-y", "other"] } } } }, "env": { "K": "sk-ant-zzzzzzzz" } }\n' >"$tmp/home dir/.claude.json"
+avant="$(somme_user)"
+for p in "$tmp/hors" "$tmp/izp"; do
+  user_diag "$p"
+  w='warn    agent user ~/.claude/settings.json:'
+  grep -qxF "$w permissions.allow[0] Bash(*) allows every command: remove the rule or allow commands one by one" <<<"$sortie" || echoue "doctor user: settings.json warn missing in $p: $sortie"
+  w='warn    agent user ~/.claude.json:'
+  grep -qxF "$w mcpServers.s runs pkg without a pinned version: pin an exact version" <<<"$sortie" || echoue "doctor user: .claude.json warn missing in $p: $sortie"
+  grep -qF 'other' <<<"$sortie" && echoue "doctor user: a project server of .claude.json is reported: $sortie"
+  grep -qF 'zzzzzzzz' <<<"$sortie" && echoue "doctor user: a token is printed: $sortie"
+  grep -q 'token' <<<"$sortie" && echoue "doctor user: a token of a user file is reported: $sortie"
+  grep -qF "$tmp/home dir" <<<"$sortie" && echoue "doctor user: the expanded HOME is printed: $sortie"
+  grep '^gap     agent ' <<<"$sortie" && echoue "doctor user: a user file gives a gap: $sortie"
+done
+# A warn never changes the code: same code without the user files.
+user_diag "$tmp/hors"
+[[ $code -eq 0 ]] || echoue "doctor user: code $code with warn lines in a repository without Izanagi: $sortie"
+user_diag "$tmp/izp"
+izp_avec=$code
+mv "$tmp/home dir/.claude/settings.json" "$tmp/s.json"
+mv "$tmp/home dir/.claude.json" "$tmp/c.json"
+user_diag "$tmp/izp"
+[[ $code -eq $izp_avec ]] || echoue "doctor user: warn lines changed the code of an Izanagi project ($izp_avec, then $code)"
+grep -q '^warn    agent user' <<<"$sortie" && echoue "doctor user: warn without the files: $sortie"
+mv "$tmp/s.json" "$tmp/home dir/.claude/settings.json"
+mv "$tmp/c.json" "$tmp/home dir/.claude.json"
+[[ $(somme_user) == "$avant" ]] || echoue "doctor user: a user file changed"
+# A truncated user file.
+printf '{ "mcpServers": {' >"$tmp/home dir/.claude.json"
+printf '{ "permissions": { "allow": [' >"$tmp/home dir/.claude/settings.json"
+avant="$(somme_user)"
+user_diag "$tmp/hors"
+grep -qxF 'warn    agent user ~/.claude.json: cannot read it as JSON' <<<"$sortie" || echoue "doctor user: truncated .claude.json: $sortie"
+grep -qxF 'warn    agent user ~/.claude/settings.json: cannot read it as JSON' <<<"$sortie" || echoue "doctor user: truncated settings.json: $sortie"
+[[ $code -eq 0 ]] || echoue "doctor user: code $code with truncated user files"
+[[ $(somme_user) == "$avant" ]] || echoue "doctor user: a truncated file changed"
+# Clean user files give ok lines.
+printf '{}\n' >"$tmp/home dir/.claude/settings.json"
+printf '{}\n' >"$tmp/home dir/.claude.json"
+user_diag "$tmp/hors"
+grep -qxF 'ok      agent user ~/.claude/settings.json' <<<"$sortie" || echoue "doctor user: ok line missing: $sortie"
+rm -r "$tmp/home dir" "$tmp/izp"
+
 
 
 # ============ mutation.sh ============
@@ -1815,6 +2113,8 @@ if command -v timeout >/dev/null; then
   for c in rs web api; do
     grep -qxF "not mutated | $c | timeout" <<<"$sortie" || echoue "mutation: timeout: $c: $sortie"
   done
+else
+  saute "mutation: timeout, the timeout command is missing"
 fi
 export PATH="$path_initial"
 unset FAUX_JOURNAL
@@ -2206,6 +2506,7 @@ done
 # A game with one godot component and a blender tool line, a fake `blender`
 # and a fake `godot`. The current system is the only target, so WSL is not asked.
 mkdir -p "$tmp/dg/docs/agents" "$tmp/dg/.izanagi" "$tmp/dg-bin"
+git -C "$tmp/dg" init -q -b main # doctor.sh refuses a folder outside a git repository
 touch "$tmp/dg/.izanagi/config.env"
 cat >"$tmp/dg/docs/agents/harness.md" <<EOF
 - **Type**: game.
@@ -2287,3 +2588,4 @@ docteur_jeu
 grep -q ' mcp ' <<<"$sortie" && echoue "doctor without .mcp.json: mcp lines: $sortie"
 
 echo "tools.sh: all cases pass"
+if ((sauts > 0)); then echo "tools.sh: $sauts skipped"; fi
