@@ -171,7 +171,7 @@ The flows read it through `scripts/refusals.sh <branch>`, which prints the lines
 
 ## Agent configuration
 
-`/izanagi:doctor` reads the configuration that sets what the agent may do, in any git repository, with or without the Izanagi framework. It does not edit any of these files.
+`/izanagi:doctor` reads the configuration that sets what the agent may do, in any git repository, with or without the Izanagi framework. `doctor.sh` writes no file. The skill changes a project file only with your agreement, and never edits your user files.
 
 ### What it reads
 
@@ -180,7 +180,7 @@ The flows read it through `scripts/refusals.sh <branch>`, which prints the lines
 | Project | `.claude/settings.json`, `.claude/settings.local.json`, `.mcp.json` | `gap` |
 | User | `~/.claude/settings.json`, and the `mcpServers` of `~/.claude.json` | `warn` |
 
-A `gap` is a finding in a file the project controls, and it makes `doctor.sh` exit with 1. A `warn` is a finding in your own files, which `doctor` reports after the gaps. A `warn` is not a gap, never changes the exit code and has no fix to apply: you decide what your own configuration allows. A file that is missing gives no line. A file that is not valid JSON gives one line saying so.
+A `gap` is a finding in a file the project controls, and it makes `doctor.sh` exit with 1. A `warn` is a finding in your own files, which `doctor` reports after the gaps. A `warn` is not a gap, never changes the exit code. It comes with a fix that you apply yourself, since `doctor` never edits your user files. A file that is missing gives no line. A file that is not valid JSON gives one line saying so.
 
 ### What counts as a finding
 
@@ -195,7 +195,7 @@ Each line names the file and the key path, and says what to change. In a user fi
 
 ### Tokens are masked
 
-`doctor` never prints a token. A value that holds one of the prefixes above is printed as `a value starting with <prefix>`, in every line. For a token in a tracked file, the line gives the prefix and says to move the token out of the file and revoke it, since git history keeps it. For an MCP `url`, the line gives the scheme and the host only: the user part, the path and the query can hold a token.
+`doctor` never prints a token. A value that holds one of the prefixes above is printed as `a value starting with <prefix>`, in every line. For a token in a tracked file, the line gives the prefix and says to move the token out of the file and revoke it. Revoking matters because git history keeps the old value. For an MCP `url`, the line gives the scheme and the host only: the user part, the path and the query can hold a token.
 
 ```text
 gap     agent project .mcp.json: mcpServers.search runs example-mcp without a pinned version: pin an exact version

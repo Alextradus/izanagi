@@ -65,7 +65,7 @@ Three commands run in any git repository, with no `.izanagi/` folder and no fram
 
 Without `.izanagi/config.env`, `review` takes the repository's default branch as the base and the verification that `CLAUDE.md` or `README.md` names, and asks you for it when neither names one. It takes the pull request's description as the Spec axis, or asks you what the change is meant to do. It proposes the `normal` risk level, and you can change it.
 
-`review` applies the fixes of its rounds as commits on the branch that is checked out. When you give a pull request number, it needs the pull request's head branch checked out, proposes `gh pr checkout <number>` and runs it with your agreement. When you cannot push to the pull request's branch (a fork without maintainer edits), `review` runs in findings-only mode: one round, no checkout, no fix, no commit, nothing written to the pull request. It lists the findings in its answer.
+`review` applies the fixes of its rounds as commits on the branch that is checked out. When you give a pull request number, it needs the pull request's head branch checked out, proposes `gh pr checkout <number>` and runs it with your agreement. When you cannot push to the pull request's branch (a fork without maintainer edits, or you lack write access), `review` runs in findings-only mode: one round, no checkout, no fix, no commit, nothing written to the pull request. It lists the findings in its answer.
 
 `audit` writes nothing in the project's files. It publishes a confirmed finding (a draft security advisory or an issue) only with your agreement. `doctor` fixes nothing without your agreement, and never edits your own files in `~/.claude/` ([Guardrails](guardrails.md#agent-configuration) lists what it reads there).
 

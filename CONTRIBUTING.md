@@ -23,7 +23,7 @@ Izanagi's own repository is not an Izanagi project: it has no `.izanagi/config.e
 
 ## Making a change
 
-Izanagi has no milestones. Each change goes through a branch and a pull request to `main`. `/izanagi:milestone convergent` reviews the pull request.
+Izanagi has no milestones. Each change goes through a branch and a pull request to `main`. `/izanagi:review <number>` reviews the pull request. When you cannot push to its branch, it runs in findings-only mode and reports its findings without a fix.
 
 - **Commits.** The title follows the form `type: sentence`. The types in use are `feat`, `fix`, `docs`, `test`, `refactor` and `chore`.
 - **Pull request.** The body follows the four headings of the template: What, Why, Verification, Risk. The Why section links the issue it handles (`Closes #N`).
