@@ -1705,7 +1705,8 @@ printf '\357\273\277{ "a": "é" }\r\n' >"$tmp/plat.json"
 # Fake npx and uvx: the command check of .mcp.json finds them.
 printf '#!/bin/sh\nexit 0\n' >"$tmp/hg-bin/npx"
 printf '#!/bin/sh\nexit 0\n' >"$tmp/hg-bin/uvx"
-chmod +x "$tmp/hg-bin/npx" "$tmp/hg-bin/uvx"
+printf '#!/bin/sh\nexit 0\n' >"$tmp/hg-bin/bunx"
+chmod +x "$tmp/hg-bin/npx" "$tmp/hg-bin/uvx" "$tmp/hg-bin/bunx"
 mkdir -p "$tmp/hors/.claude"
 # agent_diag: fills $sortie and $code for $tmp/hors, and checks that doctor.sh wrote nothing.
 agent_diag() {
@@ -1833,6 +1834,15 @@ agent_un "$m mcpServers.s runs an argument without a pinned version: pin an exac
 grep -qF 'MYSECRET123' <<<"$sortie" && echoue "doctor agent: the value of an unknown option is printed: $sortie"
 serveur uvx '"-w", "dep", "tool==1.0.0"'
 agent_aucun 'uvx -w dep tool==1.0.0'
+serveur bunx '"--bun", "pkg@1.0.0"'
+agent_aucun 'bunx --bun pkg@1.0.0'
+serveur npx '"--x=y", "pkg@1.0.0"'
+agent_aucun 'npx --x=y pkg@1.0.0'
+serveur npx '"--legacy-peer-deps", "pkg@1.0.0", "--port", "3000"'
+agent_aucun 'npx --legacy-peer-deps pkg@1.0.0 --port 3000'
+serveur npx '"--opt=SECRETEQ", "pkg"'
+agent_un "$m mcpServers.s runs pkg without a pinned version: pin an exact version"
+grep -qF 'SECRETEQ' <<<"$sortie" && echoue "doctor agent: the attached value of an option is printed: $sortie"
 serveur npx '"-c", "echo ghp_SECRETVALUE5"'
 agent_aucun 'npx -c <string>'
 grep -qF 'SECRETVALUE' <<<"$sortie" && echoue "doctor agent: a token of npx -c is printed: $sortie"

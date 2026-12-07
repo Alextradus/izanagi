@@ -340,6 +340,8 @@ paquets_non_epingles() {
           --offline | --no-cache | --refresh | --upgrade | -U | --reinstall | --isolated | \
           --no-config | --no-progress | --native-tls | --locked | --frozen | --fresh | -v | --verbose) ;;
         -w) lanceur=3 ;;
+        # --opt=value: the value is attached, the scan goes on.
+        --*=*) ;;
         # An unknown option may or may not take a value: state 4 decides.
         -*) lanceur=4 ;;
         *)
@@ -362,7 +364,8 @@ paquets_non_epingles() {
             for p in $prefixes_jeton; do
               [[ $paquet == *"$p"* ]] && { printf '%s\n' "$paquet"; paquet=""; break; }
             done
-            [[ -n $paquet ]] && printf 'an argument\n'
+            # A word that is an exact version of a package is not a gap.
+            [[ -n $paquet ]] && ! version_epinglee "$paquet" && printf 'an argument\n'
           else
             version_epinglee "$paquet" || printf '%s\n' "$paquet"
           fi
