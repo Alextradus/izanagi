@@ -34,7 +34,7 @@ Read `.izanagi/config.env`: the `verification` key gives the verification, the `
 
 **Remote check before a slice review.** Run `git fetch` first. If it fails, warn and go on. Look for the remote branch `<milestone branch>-tN` and for an open PR with that head (`gh pr list --head <branch> --json number,author`). Read your login once, with `gh api user --jq .login`. The branch or the PR is yours when its author's login equals yours, compared without case: the author of a PR is `author.login`, the author of a branch with no PR is `gh api repos/{owner}/{repo}/commits/<branch> --jq .author.login`. If it is yours, resume it without asking: it is you on another machine. If it is another person's, say whose it is and ask the user before going on. If `gh` gives no login, say so and ask the user instead of resuming.
 
-**Outside a milestone.** For a PR outside any milestone, the base is the main branch and the Spec axis is the issue or the PR description. In a repository without `.izanagi/config.env`, take the repository's default branch and the verification that `CLAUDE.md` or `README.md` names, otherwise ask the user for it. It writes nothing in the working tree, only under `.git/`. The number of rounds and the level go in the pull request description, or in your last message when there is no pull request.
+**Outside a milestone.** For a PR outside any milestone, the base is the main branch and the Spec axis is the issue or the PR description (see the Spec axis rule of "Arguments" when none exists). In a repository without `.izanagi/config.env`, take the repository's default branch and the verification that `CLAUDE.md` or `README.md` names, otherwise ask the user for it. In a repository without `.izanagi/config.env`, it writes nothing in the working tree, only under `.git/`. The number of rounds and the level go in the pull request description, or in your last message when there is no pull request.
 
 ## Arguments
 
@@ -42,11 +42,13 @@ Read them first, before section 1. This section applies when the user starts `/i
 
 - **No argument.** Review the current branch against the main branch: the `branch` key of `.izanagi/config.env`, otherwise the remote's default branch (`git symbolic-ref refs/remotes/origin/HEAD`, which prints `refs/remotes/origin/HEAD` pointing at `origin/<branch>`), otherwise ask the user.
 - **A base.** Review the current branch against that base. Git must know it (`git rev-parse <base>`); otherwise say so and ask again.
-- **A pull request number.** An argument made only of digits is a pull request number. Anything else is a base. The review needs `gh` logged in for a number: without it, say so and ask for the base instead. The current branch must be the head branch of that pull request (`gh pr view <number> --json headRefName`). If it is not, propose `gh pr checkout <number>` and run it with the user's agreement. A review applies fixes, so it needs the branch checked out.
+- **A pull request number.** An argument made only of digits is a pull request number. Anything else is a base. The review needs `gh` logged in for a number: without it, say so and ask for the base instead. First decide the mode. Run `gh pr view <number> --json isCrossRepository,maintainerCanModify,headRefName` and `gh repo view --json viewerPermission`. The user can push to the pull request's branch when the pull request is not cross-repository, or when `maintainerCanModify` is true, and `viewerPermission` is `WRITE`, `MAINTAIN` or `ADMIN`. Otherwise run in findings-only mode (below).
 
-**Fork without push rights.** If the user cannot push to the pull request's branch (a fork without maintainer edits), run the review without fix rounds: give the findings to the user and stop after the first round.
+**Full mode.** The current branch must be the head branch of that pull request (`headRefName`). If it is not, tell the user which branch they are on, and propose `gh pr checkout <number>`. Run it with their agreement. A review applies fixes, so it needs the branch checked out. If the working tree is dirty and the checkout fails, say so and stop: do not stash. Record the starting branch, and offer to return to it (`git switch <starting branch>`) in your last message.
 
-**Spec axis.** In a repository without `.izanagi/config.env`, the Spec axis is the pull request's description and the issues it closes. Without a pull request or an issue, ask the user what the change is meant to do, in one or two sentences, and take the answer as the Spec axis.
+**Findings-only mode.** The user cannot push to the pull request's branch (a fork without maintainer edits). Run the review without fix rounds. Do not check out the branch. Write the diff of section 1 from `gh pr diff <number>` instead of `git diff`, run one round, and skip sections 4 to 6: no fix, no issue, no commit. Write nothing to the pull request. Put the findings in your last message, and the number of rounds and the level with them.
+
+**Spec axis.** The Spec axis is the pull request's description and the issues it closes. When no Spec axis was given and there is no pull request or issue (this also holds in an Izanagi project, where the milestone or the flows normally give it), ask the user what the change is meant to do, in one or two sentences, and take the answer as the Spec axis.
 
 ## 1. Prepare the diff
 
@@ -120,7 +122,7 @@ Handle each finding according to its label:
 
 - **Important**: have it fixed by an `izanagi:implementer` subagent, like a task. A bug class is fixed on all its occurrences, searched in the whole repository, not only those the reviewer cites. If you think the finding is wrong or intended, present it to the user with your reason and apply their answer.
 - **Nit**: fix it if it fits in one line, otherwise leave it.
-- **Pre-existing**: open an issue (`docs/agents/issue-tracker.md`) and leave the code as it is in this branch.
+- **Pre-existing**: open an issue (`docs/agents/issue-tracker.md`; when that file does not exist, propose `gh issue create` and run it with the user's agreement) and leave the code as it is in this branch.
 - **Judgment**: present it to the user and apply their answer.
 
 Note each dismissed finding in the journal, with its reason. Outside a milestone, without a journal, note them in the PR description.
@@ -155,8 +157,8 @@ The review is over on a round with no Important, or on the user's decision at th
 
 **`high` level: the user reads the diff.** Once the review is over, give the user what they need to read the whole diff: the PR link if it exists, otherwise the command `git diff <base>...HEAD`. Tell them which sensitive paths the diff touches. Wait until they say they have read it, and handle their remarks as Judgment findings. The phase that called you merges nothing before.
 
-At any level, note the number of rounds and the retained level in the journal (for a slice, the slice journal), and commit the line. Without a journal, note them in the PR description. Outside a flow, then delete `.izanagi/journal/outside-milestone/` or `.git/izanagi-review/`.
-
-In a repository without `.izanagi/config.env`, end your last message with one line on what `/izanagi:init` would add: the project's rules for the Standards reviewer, the verification, the sensitive paths that raise the risk level, and the journal the retrospective reads. An Izanagi project does not get this line, even when part of its framework is missing: `doctor` reports that.
+At any level, note the number of rounds and the retained level in the journal (for a slice, the slice journal), and commit the line. Without a journal, note them in the PR description (in findings-only mode, in your last message). Outside a flow, then delete `.izanagi/journal/outside-milestone/` or `.git/izanagi-review/`.
 
 Return to the phase that called you a short report: the retained risk level, the count of findings per axis and per label, the number of rounds, the dismissed findings and the opened issues.
+
+In a repository without `.izanagi/config.env`, end the final message to the user, after any report to a calling phase, with one line on what `/izanagi:init` would add: the project's rules for the Standards reviewer, the verification, the sensitive paths that raise the risk level, and the journal the retrospective reads. An Izanagi project does not get this line, even when part of its framework is missing: `doctor` reports that.

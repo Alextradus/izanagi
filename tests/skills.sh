@@ -395,7 +395,7 @@ grep -qF 'argument-hint:' skills/review/SKILL.md || echoue "skills/review has no
 for s in task fix milestone task-loop; do
   grep -qF 'izanagi:review' "skills/$s/SKILL.md" || echoue "skills/$s does not start izanagi:review"
 done
-for mot in 'gh pr checkout' 'refs/remotes/origin/HEAD' 'made only of digits' 'what the change is meant to do' 'propose the `normal` level' 'skills/audit/SKILL.md' '`supply-chain`' 'without fix rounds' '/izanagi:init'; do
+for mot in 'gh pr checkout' 'refs/remotes/origin/HEAD' 'made only of digits' 'what the change is meant to do' 'propose the `normal` level' 'skills/audit/SKILL.md' '`supply-chain`' 'without fix rounds' '/izanagi:init' 'gh pr diff' 'Record the starting branch' 'git switch <starting branch>' 'isCrossRepository,maintainerCanModify' 'viewerPermission' 'skip sections 4 to 6'; do
   grep -qF -- "$mot" skills/review/SKILL.md || echoue "skills/review does not name \"$mot\""
 done
 grep -qF '/izanagi:init' skills/audit/SKILL.md || echoue "skills/audit does not end with the line on /izanagi:init"
