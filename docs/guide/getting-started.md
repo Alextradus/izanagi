@@ -53,6 +53,24 @@ In a `group` project, `init` also creates the `slice` label once the GitHub remo
 
 At the end, `init` runs the verification, checks the verification contract and enables the `pre-push` hook (`git config core.hooksPath .githooks`). Then run `/izanagi:doctor`: no `gap` line is expected.
 
+## Trying Izanagi without init
+
+Three commands run in any git repository, with no `.izanagi/` folder and no framework. Use them to see what Izanagi finds before you set anything up.
+
+| Command | What it does | What it writes |
+|---|---|---|
+| `/izanagi:review [<pull request number> or <base>]` | reviews the current branch against its main branch or against a base, or reviews a pull request, with the [convergent review](flows.md#the-convergent-review) | the diff, in `.git/izanagi-review/`. Nothing else in the working tree, except the fixes of a round (below) |
+| `/izanagi:audit [--since <ref> or paths]` | audits the security of the source, after asking you the application type and the security domains | the run, in `.git/izanagi-audit/` |
+| `/izanagi:doctor` | checks `git`, `bash`, `gh`, the command of each `.mcp.json` server and the agent configuration | nothing |
+
+Without `.izanagi/config.env`, `review` takes the repository's default branch as the base and the verification that `CLAUDE.md` or `README.md` names, and asks you for it when neither names one. It takes the pull request's description as the Spec axis, or asks you what the change is meant to do. It proposes the `normal` risk level, and you can change it.
+
+`review` applies the fixes of its rounds as commits on the branch that is checked out. When you give a pull request number, it needs the pull request's head branch checked out, proposes `gh pr checkout <number>` and runs it with your agreement. When you cannot push to the pull request's branch (a fork without maintainer edits), `review` runs in findings-only mode: one round, no checkout, no fix, no commit, nothing written to the pull request. It lists the findings in its answer.
+
+`audit` writes nothing in the project's files. It publishes a confirmed finding (a draft security advisory or an issue) only with your agreement. `doctor` fixes nothing without your agreement, and never edits your own files in `~/.claude/` ([Guardrails](guardrails.md#agent-configuration) lists what it reads there).
+
+`init` then adds what these commands cannot find in a bare repository: `.izanagi/config.env` with the main branch and the verification, `CLAUDE.md` and `docs/CODING_STANDARDS.md`, the rules the Standards reviewer reads, the sensitive paths that raise the risk level, the hooks, `scripts/check.sh`, the CI, and the journal that the retrospective reads.
+
 ## The language
 
 The plugin is written in English. The `language` key of `.izanagi/config.env` holds an ISO 639-1 code (`en` by default, `fr`, `es`…). It sets:
@@ -117,8 +135,12 @@ On Windows, when `linux` is a target system, `check.sh` copies the working tree 
 ## Keeping the framework up to date
 
 - `/izanagi:upgrade` updates the framework of a project already set up, and applies a change of the `team` key. It applies the migrations one by one on a `task/izanagi-upgrade-<version>` branch, shows the gaps with the template, only overwrites a changed file with your approval and opens a pull request. The start hook warns you when the framework lags behind the plugin.
-- `/izanagi:doctor` checks the machine and the framework: tools, hooks, settings, framework version, verification contract, consistency of the state with git, the `team` key, the plugin declaration, the audit folder and the security domains, the CVE thresholds and the Dependabot alerts, the command of each server of `.mcp.json` and, in `group`, the write access to the repository. In a game, it also checks Git LFS, each tool of `harness.md` and its version, and the Godot version of each Godot component. On Windows with `linux` as a target, it checks each tool of `check.sh` in WSL too, and gives the install command. It suggests a fix for each gap.
+- `/izanagi:doctor` checks the machine, the agent configuration and the framework: tools, hooks, settings, framework version, verification contract, consistency of the state with git, the `team` key, the plugin declaration, the audit folder and the security domains, the CVE thresholds and the Dependabot alerts, the command of each server of `.mcp.json` and, in `group`, the write access to the repository. In a game, it also checks Git LFS, each tool of `harness.md` and its version, and the Godot version of each Godot component. On Windows with `linux` as a target, it checks each tool of `check.sh` in WSL too, and gives the install command. It suggests a fix for each gap.
 - `/izanagi:status` lists the open flows, from the `milestone/*`, `task/*` and `fix/*` branches, with the phase, slice and review round of each. In `group`, it adds the slice issues of each milestone. It ends with the count of blocking and watched CVE alerts.
+
+### Moving to 0.14
+
+0.14 has no migration. `/izanagi:upgrade` finds no script above the framework's version, writes `0.14.0` in `izanagi_version` of `.izanagi/config.env` and commits. `doctor` now also reads the agent configuration ([Guardrails](guardrails.md#agent-configuration)), and `/izanagi:review` is a command of its own, which `/izanagi:milestone convergent` also starts.
 
 ### Moving to 0.13
 

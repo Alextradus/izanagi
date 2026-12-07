@@ -28,6 +28,8 @@ claude plugin marketplace add Alextradus/izanagi
 claude plugin install izanagi@izanagi
 ```
 
+To try Izanagi on a repository first, run `/izanagi:review`, `/izanagi:audit` or `/izanagi:doctor` there without `init`. [Getting started](docs/guide/getting-started.md#trying-izanagi-without-init) says what each one writes.
+
 ## Starting a project
 
 In the project folder, empty or not, run:
@@ -122,7 +124,8 @@ An agent forgets between sessions, grades its own work generously and follows an
 | `/izanagi:upgrade` | updates the framework of a project already set up, and applies a change of `team`, as a pull request |
 | `/izanagi:status` | lists the open flows, with their phase, slice and review round, and in `group` the slice issues of each milestone |
 | `/izanagi:audit [--since <ref> or paths]` | audits the security of the project by reading its source, with a coverage registry and a verifier per finding, and proposes to publish each confirmed finding privately and to fix it |
-| `/izanagi:doctor` | checks the machine and the framework (in `group`, also `gh` and the write access), and suggests a fix for each gap |
+| `/izanagi:review [<pull request number> or <base>]` | reviews a branch or a pull request with the convergent review, in any git repository. For a pull request you cannot push to, it only reports findings |
+| `/izanagi:doctor` | checks the machine and, in any git repository, the agent configuration (permissions, hooks, MCP servers, tokens in tracked files). In an Izanagi project, it also checks the framework (in `group`, also `gh` and the write access), and it suggests a fix for each gap |
 
 The flows also use eight internal skills (spec, glossary, plan, task loop, TDD, review, diagnosis, merge conflicts) and seven subagents (an implementer, three read-only reviewers, a security hunter, a security verifier, a diagnostician). [Flows](docs/guide/flows.md#internal-skills-and-subagents) describes them.
 
@@ -130,10 +133,10 @@ The flows also use eight internal skills (spec, glossary, plan, task loop, TDD, 
 
 The [guide](docs/guide/README.md) goes into the details:
 
-- [Getting started](docs/guide/getting-started.md): prerequisites, `init`, the team, joining a project from another machine, the files set up, the stacks, `upgrade`, `doctor` and `status`;
+- [Getting started](docs/guide/getting-started.md): prerequisites, `init`, trying Izanagi without `init`, the team, joining a project from another machine, the files set up, the stacks, `upgrade`, `doctor` and `status`;
 - [Flows](docs/guide/flows.md): the milestone phase by phase, working as a group, `task`, `fix`, the convergent review, the risk levels, the retrospective;
 - [Tests](docs/guide/tests.md): the test layers, the double loop, mutation testing, the rules per language;
-- [Guardrails](docs/guide/guardrails.md): the hooks, the project's security, the security domains and the CVE alerts;
+- [Guardrails](docs/guide/guardrails.md): the hooks, the checks of the agent configuration, the project's security, the security domains and the CVE alerts;
 - [Release](docs/guide/release.md): changelog, release, deliverable and deployment;
 - [Games](docs/guide/games.md): the GDD, the engines, the tools and assets, Git LFS and the MCP servers of a game.
 
@@ -159,12 +162,9 @@ The decisions behind each behaviour are in `docs/specs/`, and the plans of each 
 | 0.12 | a verifier per security finding, the security domains, `/izanagi:audit` and the CVE gate |
 | 0.13 | the `game` type: the GDD, engine and tool sheets, a full Godot stack, the asset export, Git LFS and MCP servers |
 | 0.13.1 | the fixes found by the reception of 0.13 on two games |
+| 0.14 | `/izanagi:review` on any branch or pull request, `/izanagi:doctor` in any git repository with the agent configuration checks, and a CI for the plugin's own suites on Linux and Windows |
 
 Each version has its spec in `docs/specs/` and its plan in `docs/plans/`. [CHANGELOG.md](CHANGELOG.md) lists every change.
-
-### Next: 0.14
-
-0.14 lets someone try Izanagi on a repository without running `init` first. `/izanagi:review` reviews any branch or pull request, `/izanagi:doctor` runs in any git repository and checks the agent's configuration (permissions, hooks, MCP servers, tokens in tracked files), and a CI runs the plugin's own tests on Linux and Windows. The issues are [#134](https://github.com/Alextradus/izanagi/issues/134), [#135](https://github.com/Alextradus/izanagi/issues/135) and [#136](https://github.com/Alextradus/izanagi/issues/136).
 
 ### 1.0
 

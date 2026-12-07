@@ -2,7 +2,7 @@
 
 [Guide](README.md) · [Getting started](getting-started.md) · [Flows](flows.md) · [Tests](tests.md) · [Guardrails](guardrails.md) · [Release](release.md)
 
-Izanagi enforces its rules at two levels. Four Claude Code hooks watch what the agent does during the session. The security set up in the project (the local verification, the CI, a weekly workflow and Dependabot) watches what goes into a pull request and what the project depends on. The flows add a third check on top: they read the open Dependabot alerts and stop the closing of a milestone, and the tag of a fix, on a blocking one.
+Izanagi enforces its rules at two levels. Four Claude Code hooks watch what the agent does during the session, and `/izanagi:doctor` [checks the configuration](#agent-configuration) that sets what the agent may do. The security set up in the project (the local verification, the CI, a weekly workflow and Dependabot) watches what goes into a pull request and what the project depends on. The flows add a third check on top: they read the open Dependabot alerts and stop the closing of a milestone, and the tag of a fix, on a blocking one.
 
 ```mermaid
 flowchart LR
@@ -168,6 +168,41 @@ The flows read it through `scripts/refusals.sh <branch>`, which prints the lines
 ### Permissions written by `init`
 
 `init` writes `permissions.deny` rules into the project's `.claude/settings.json`. Claude Code enforces them itself: its `Read` and `Edit` tools refuse the secrets files listed above, `.env.example` excepted. The same file declares the plugin's marketplace and enables the plugin, so that anyone who opens a clone is offered the install. It holds what the team shares: put personal settings in `.claude/settings.local.json`, which `.claude/.gitignore` keeps out of git.
+
+## Agent configuration
+
+`/izanagi:doctor` reads the configuration that sets what the agent may do, in any git repository, with or without the Izanagi framework. It does not edit any of these files.
+
+### What it reads
+
+| Scope | Files | Reported as |
+|---|---|---|
+| Project | `.claude/settings.json`, `.claude/settings.local.json`, `.mcp.json` | `gap` |
+| User | `~/.claude/settings.json`, and the `mcpServers` of `~/.claude.json` | `warn` |
+
+A `gap` is a finding in a file the project controls, and it makes `doctor.sh` exit with 1. A `warn` is a finding in your own files, which `doctor` reports after the gaps. A `warn` is not a gap, never changes the exit code and has no fix to apply: you decide what your own configuration allows. A file that is missing gives no line. A file that is not valid JSON gives one line saying so.
+
+### What counts as a finding
+
+- **`permissions.allow`**: `Bash`, `Bash(*)` or `Bash(:*)`, which allow every command. `Edit` or `Write` without a pattern, or with a pattern that leaves the project: one that starts with `//` (absolute from the filesystem root), with `~` or `~/` (the home folder), or with a drive letter.
+- **`permissions.defaultMode`** set to `bypassPermissions`, which skips every permission prompt.
+- **Hooks**: a `command` that downloads a script and pipes it into a shell (`curl … | bash`, `wget … | sh`), or a PowerShell download run with `iex` or `Invoke-Expression`.
+- **A package started without an exact version**, in a hook or an MCP server: `npx`, `bunx`, `uvx`, `pnpm dlx` or `pipx run` with a package that has no `@1.2.3` or `==1.2.3`. A local path is not a package.
+- **An MCP server with a `url` that starts with `http://`**, unless its host is `localhost`, `127.0.0.1` or `[::1]`.
+- **A token in a tracked file**: a value under an `env` key of a project file that git tracks and that starts with `sk-ant-`, `ghp_`, `gho_`, `github_pat_`, `glpat-`, `xoxb-`, `xoxp-`, `AKIA` or `AIza`. A file in `.gitignore`, such as `.claude/settings.local.json`, is not checked for tokens.
+
+Each line names the file and the key path, and says what to change. In a user file, the same line is a `warn`.
+
+### Tokens are masked
+
+`doctor` never prints a token. A value that holds one of the prefixes above is printed as `a value starting with <prefix>`, in every line. For a token in a tracked file, the line gives the prefix and says to move the token out of the file and revoke it, since git history keeps it. For an MCP `url`, the line gives the scheme and the host only: the user part, the path and the query can hold a token.
+
+```text
+gap     agent project .mcp.json: mcpServers.search runs example-mcp without a pinned version: pin an exact version
+gap     agent project .claude/settings.json: permissions.defaultMode bypassPermissions skips every permission prompt: set defaultMode to default
+warn    agent user ~/.claude/settings.json: permissions.allow[2] Bash(*) allows every command: remove the rule or allow commands one by one
+ok      agent project .claude/settings.local.json
+```
 
 ## Project security
 

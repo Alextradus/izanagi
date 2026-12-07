@@ -4,6 +4,24 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and t
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-07
+
+0.14 lets you try Izanagi on a repository that has no framework. `/izanagi:review`, `/izanagi:audit` and `/izanagi:doctor` run in any git repository, and a CI runs the plugin's own suites on Linux and Windows. The upgrade from 0.13.x has no migration script: `/izanagi:upgrade` writes the version.
+
+### Added
+
+- A CI for the plugin, `.github/workflows/tests.yml`. On each pull request to `main` and each push to `main`, it runs the nine suites of `tests/` on `ubuntu-latest` and `windows-latest` (Git Bash), and `claude plugin validate .` on Linux. The actions are pinned by SHA, the token is read-only and the job has a 60-minute timeout. A case that cannot run in an environment (no `gitleaks`, `cygpath` or `timeout`, or a Windows short-name check on Linux) prints a line `skip: <reason>` and the suite counts it. `CONTRIBUTING.md` describes the CI (#134).
+- `/izanagi:review [<pull request number> | <base>]` reviews the current branch against its main branch, a base or a pull request, with or without `.izanagi/config.env`. Without the framework, the diff goes in `.git/izanagi-review/`, the risk level is `normal` unless you change it, and the Spec axis is the pull request's description or your answer to one question. A number needs the pull request's head branch checked out, which the review proposes with `gh pr checkout`. When you cannot push to that branch, the review runs in findings-only mode: one round on `gh pr diff`, no checkout, no fix, no issue, no commit, and the findings in its last message. `/izanagi:milestone convergent` starts the same review (#135).
+- `/izanagi:doctor` runs in any git repository. Outside an Izanagi project, it checks `git`, `bash`, `gh`, `gh logged in` and the command of each `.mcp.json` server, then prints `skip    framework: not an Izanagi project, /izanagi:init sets it up`. It exits with 2 only for a wrong call or a folder outside a git repository (#136).
+- `doctor` reads the agent configuration: `.claude/settings.json`, `.claude/settings.local.json` and `.mcp.json` of the project, reported as `gap` lines, and `~/.claude/settings.json` and the `mcpServers` of `~/.claude.json`, reported as `warn` lines. It reports `Bash`, `Bash(*)` and `Bash(:*)` in `permissions.allow`; `Edit` and `Write` without a pattern or with a pattern outside the project; `permissions.defaultMode` set to `bypassPermissions`; a hook that pipes a download into a shell; a package started by `npx`, `bunx`, `uvx`, `pnpm dlx` or `pipx run` without an exact version, in a hook or an MCP server; an MCP `url` in `http://` that is not local; and a token in the `env` of a tracked project file. A `warn` line never changes the exit code, and `doctor` never edits your files. A token is never printed: the line names its prefix (#136).
+- `/izanagi:audit` ends, in a repository without `.izanagi/config.env`, with one line on what `/izanagi:init` would add (#135).
+
+### Fixed
+
+- The destructive command guard compares paths in one form under Git Bash. `/tmp/x`, `/c/Users/u/Temp/x` and the same path with an 8.3 short name (`RUNNER~1`) are now one folder, including for a path that does not exist yet, so that the guard no longer misjudges whether a `rm -rf` target is inside the repository or in a temporary folder (#134).
+- `check-contract.sh` reads the CI file into a variable before it searches it with `grep -q`, which failed under `set -o pipefail` (#134).
+- `tests/tools.sh` runs in a git repository when it checks `doctor` on a game (#136).
+
 ## [0.13.1] - 2026-12-06
 
 ### Fixed
