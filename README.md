@@ -88,6 +88,26 @@ Each change gets a risk level (low, normal or high), which sets the depth of the
 
 The details of each flow are in [Flows](docs/guide/flows.md).
 
+## How Izanagi is designed
+
+An agent forgets between sessions, grades its own work generously and follows an instruction most of the time, not every time. Each design choice of Izanagi answers one of these limits.
+
+**The rules live in the repository.** `init` writes the framework into the project: `CLAUDE.md`, `docs/CODING_STANDARDS.md`, `docs/agents/`, `.izanagi/config.env`, `scripts/check.sh` and the CI. These files are committed and reviewed like code, so every clone and every contributor works under the same rules, and a rule changes through a pull request. `config.env` records the framework's version, and `/izanagi:upgrade` brings an older project up to date, also as a pull request. The plugin holds the flows; the project holds its own rules.
+
+**A flow keeps its state on its branch.** Each flow writes its phase, slice and review round to `.izanagi/state.env`, and its decisions and review rounds to a journal, both committed on the flow's branch. When a session ends or its context is compacted, the next one reads these files: the session start hook puts the state in the context, and the flow resumes at the step it reached. `/izanagi:status` lists the open flows from the same files.
+
+**Tests come first.** An implementer writes a failing test at the agreed seam, then the code that makes it pass. A fix starts with a red test that shows the bug. The tests are written before the code, so they check what was asked for, not what the code happens to do. In a milestone, a fresh implementer takes each task. It never receives the session's history, only a brief with the task, the interfaces it touches and the project's constraints.
+
+**Reviewers are independent and read-only.** The reviewers are separate subagents that start without the implementer's context and have only the `Read`, `Grep` and `Glob` tools. They judge the diff against the spec and the project's rules, and cannot change the code they judge. The review repeats in rounds until a round finds nothing Important, three rounds at most, and a security finding has to survive a verifier that tries to refute it.
+
+**The risk level sets the effort.** A low-risk change gets one reviewer and no manual test; a high-risk one gets three reviewers, the mutation pass and your reading of the diff. A diff that touches a path of `sensitive_paths` is raised to high by `scripts/risk.sh`, not by the model's judgement.
+
+**You approve what leaves the machine.** Nothing is merged, published or opened on GitHub without your agreement. At the normal and high risk levels, a change ends with your own test before its merge, and the flow offers a merge only once the CI is green.
+
+**Hooks enforce what must always hold.** An instruction in a prompt can be skipped; a hook runs on every matching event. The hooks refuse a push to the main branch, ask before a destructive command or the reading of a secrets file, and run the verification again when an implementer says it is done. [Guardrails](docs/guide/guardrails.md) describes them.
+
+**The retrospective turns costs into rules.** At the end of a flow, `/izanagi:retro` reads what the flow cost: review rounds, hook refusals, your corrections and the branch's git history. It proposes one rule per lesson, in the project file where it belongs, and writes only the rules you accept. The next flows read them, so the same mistake costs less the second time. A lesson about Izanagi itself becomes an issue draft for the plugin.
+
 ## Skills
 
 | Command | What it does |
@@ -121,11 +141,43 @@ The decisions behind each behaviour are in `docs/specs/`, and the plans of each 
 
 ## Roadmap
 
-0.5 closes the work set by `docs/specs/2026-11-12-izanagi-harness-design.md`. 0.6 adds security and self-improvement, 0.7 the test layers, coverage and mutation testing, 0.8 the changelog, release, deliverable, deployment, Dependabot and Semgrep analysis. 0.9 sets the 1.0 criterion, makes the flows wait for the CI before a merge and has the retrospective read the git history. 0.10 makes English the plugin's source language, with the `language` setting for the language of each project. 0.11 adds the `team` setting for work shared between several people, one journal per slice, and the plugin declared in the project's `.claude/settings.json`; it removes the `jalon` and `contribuer` aliases. 0.12 strengthens the security review with a verifier per finding and the security domains, adds `/izanagi:audit`, and has the Dependabot alerts with a known exploitation block the closing of a milestone and the tag of a fix. 0.13 adds the `game` type: a living game design document, engine and tool sheets, a full Godot stack, an asset export that `check.sh` checks, Git LFS, and MCP servers proposed at the framing. 0.13.1 fixes what its reception on two games found. Each version has its spec in `docs/specs/`.
+### Shipped
 
-1.0 is the version where the harness takes a project from its framing to a published, delivered release. It ships when a real reference project, set up in 0.8.0 or later on the Rust stack, has run with the plugin a full milestone, a `task`, a `fix` and a first release whose deliverable ran on a system without the toolchain. Fifteen of the nineteen reception issues are required, as well as the fix of #13 and #49 to #52. The list, and the reason for each choice, is in [`docs/specs/2026-11-26-izanagi-1.0-criterion.md`](docs/specs/2026-11-26-izanagi-1.0-criterion.md).
+| Version | What it adds |
+|---|---|
+| 0.1 | `init` for Rust, and the milestone with a convergent review of three rounds at most |
+| 0.2 | `init` in an empty folder, tested templates for Rust, TypeScript and Python, the application type sheets and the verification contract |
+| 0.3 | the plugin's own skills and subagents, with no external skill required |
+| 0.4 | the flow state and journal, the hooks, `upgrade` and `status` |
+| 0.5 | the risk levels, `task` and `fix` |
+| 0.6 | the project's security (secrets, dependency audit, Dependabot) and the retrospective |
+| 0.7 | the test layers, coverage and mutation testing |
+| 0.8 | the changelog, the release, the deliverable per type, the deployment and the Semgrep analysis |
+| 0.9 | the 1.0 criterion, the wait for the CI before a merge, and the git history in the retrospective |
+| 0.10 | English as the plugin's language, and the `language` setting for each project |
+| 0.11 | the `team` setting for work in a group, one journal per slice, and the plugin declared in the project |
+| 0.12 | a verifier per security finding, the security domains, `/izanagi:audit` and the CVE gate |
+| 0.13 | the `game` type: the GDD, engine and tool sheets, a full Godot stack, the asset export, Git LFS and MCP servers |
+| 0.13.1 | the fixes found by the reception of 0.13 on two games |
 
-1.0 is received on Rust. TypeScript and Python keep their full template, tested by `tests/`, and their real-world reception moves to 1.x. Also in 1.x, without delaying 1.0: plugin evals on a reference project, a CI for Izanagi's tests, database migrations, observability and the Go stack, among others.
+Each version has its spec in `docs/specs/` and its plan in `docs/plans/`. [CHANGELOG.md](CHANGELOG.md) lists every change.
+
+### Next: 0.14
+
+0.14 lets someone try Izanagi on a repository without running `init` first. `/izanagi:review` reviews any branch or pull request, `/izanagi:doctor` runs in any git repository and checks the agent's configuration (permissions, hooks, MCP servers, tokens in tracked files), and a CI runs the plugin's own tests on Linux and Windows. The issues are [#134](https://github.com/Alextradus/izanagi/issues/134), [#135](https://github.com/Alextradus/izanagi/issues/135) and [#136](https://github.com/Alextradus/izanagi/issues/136).
+
+### 1.0
+
+1.0 is the version where the plugin takes a project from its framing to a published, delivered release. Its criterion is in [`docs/specs/2026-11-26-izanagi-1.0-criterion.md`](docs/specs/2026-11-26-izanagi-1.0-criterion.md): a real reference project on the Rust stack has run a full milestone, a `task`, a `fix` and a first release whose deliverable ran on a system without the toolchain.
+
+The fifteen required reception issues are closed, and so are #49 to #52. One condition is left: #13, the validation of decisions D38, D40 and D41.
+
+### After 1.0
+
+- the real-world reception of the TypeScript and Python stacks, whose templates `tests/` already covers;
+- the receptions moved to 1.x: `contribute` (#22), the migration of an old project (#31), the cli and registry deliverables (#39), the deployment (#40);
+- plugin evals on a reference project;
+- database migrations, observability and the Go stack.
 
 ## Contributing
 
