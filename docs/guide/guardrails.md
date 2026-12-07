@@ -180,7 +180,7 @@ The flows read it through `scripts/refusals.sh <branch>`, which prints the lines
 | Project | `.claude/settings.json`, `.claude/settings.local.json`, `.mcp.json` | `gap` |
 | User | `~/.claude/settings.json`, and the `mcpServers` of `~/.claude.json` | `warn` |
 
-A `gap` is a finding in a file the project controls, and it makes `doctor.sh` exit with 1. A `warn` is a finding in your own files, which `doctor` reports after the gaps. A `warn` is not a gap, never changes the exit code. It comes with a fix that you apply yourself, since `doctor` never edits your user files. A file that is missing gives no line. A file that is not valid JSON gives one line saying so.
+A `gap` is a finding in a file the project controls, and it makes `doctor.sh` exit with 1. A `warn` is a finding in your own files, which `doctor` reports after the gaps. A `warn` is not a gap and never changes the exit code. It comes with a fix that you apply yourself, because `doctor` never edits your user files. A file that is missing gives no line. A file that is not valid JSON gives one line saying so.
 
 ### What counts as a finding
 
@@ -189,13 +189,13 @@ A `gap` is a finding in a file the project controls, and it makes `doctor.sh` ex
 - **Hooks**: a `command` that downloads a script and pipes it into a shell (`curl … | bash`, `wget … | sh`), or a PowerShell download run with `iex` or `Invoke-Expression`.
 - **A package started without an exact version**, in a hook or an MCP server: `npx`, `bunx`, `uvx`, `pnpm dlx` or `pipx run` with a package that has no `@1.2.3` or `==1.2.3`. A local path is not a package.
 - **An MCP server with a `url` that starts with `http://`**, unless its host is `localhost`, `127.0.0.1` or `[::1]`.
-- **A token in a tracked file**: a value under an `env` key of a project file that git tracks and that starts with `sk-ant-`, `ghp_`, `gho_`, `github_pat_`, `glpat-`, `xoxb-`, `xoxp-`, `AKIA` or `AIza`. A file in `.gitignore`, such as `.claude/settings.local.json`, is not checked for tokens.
+- **A token in a tracked file**: a value under an `env` key of a project file that git tracks and that starts with `sk-ant-`, `ghp_`, `gho_`, `github_pat_`, `glpat-`, `xoxb-`, `xoxp-`, `AKIA` or `AIza`. A file that git does not track, such as `.claude/settings.local.json`, is not checked for tokens.
 
 Each line names the file and the key path, and says what to change. In a user file, the same line is a `warn`.
 
 ### Tokens are masked
 
-`doctor` never prints a token. A value that holds one of the prefixes above is printed as `a value starting with <prefix>`, in every line. For a token in a tracked file, the line gives the prefix and says to move the token out of the file and revoke it. Revoking matters because git history keeps the old value. For an MCP `url`, the line gives the scheme and the host only: the user part, the path and the query can hold a token.
+`doctor` never prints a token. A value that holds one of the prefixes above is printed as `a value starting with <prefix>`, in every line. The word after an option that `doctor` does not know is printed as `an argument`, because it can be the option's value. For a token in a tracked file, the line gives the prefix and says to move the token out of the file and revoke it. Revoking matters because git history keeps the old value. For an MCP `url`, the line gives the scheme and the host only: the user part, the path and the query can hold a token.
 
 ```text
 gap     agent project .mcp.json: mcpServers.search runs example-mcp without a pinned version: pin an exact version

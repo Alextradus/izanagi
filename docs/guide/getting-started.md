@@ -61,7 +61,7 @@ Three commands run in any git repository, with no `.izanagi/` folder and no fram
 |---|---|---|
 | `/izanagi:review [<pull request number> or <base>]` | reviews the current branch against its main branch or against a base, or reviews a pull request, with the [convergent review](flows.md#the-convergent-review) | the diff, in `.git/izanagi-review/`. Nothing else in the working tree, except the fixes of a round (below) |
 | `/izanagi:audit [--since <ref> or paths]` | audits the security of the source, after asking you the application type and the security domains | the run, in `.git/izanagi-audit/` |
-| `/izanagi:doctor` | checks `git`, `bash`, `gh`, the command of each `.mcp.json` server and the agent configuration | nothing |
+| `/izanagi:doctor` | checks `git`, `bash`, `gh`, the command of each `.mcp.json` server and the agent configuration | nothing: the script writes nothing, and the skill changes a project file only with your agreement |
 
 Without `.izanagi/config.env`, `review` takes the repository's default branch as the base and the verification that `CLAUDE.md` or `README.md` names, and asks you for it when neither names one. It takes the pull request's description as the Spec axis, or asks you what the change is meant to do. It proposes the `normal` risk level, and you can change it.
 

@@ -279,12 +279,15 @@ version_epinglee() {
 # bunx, uvx, pnpm dlx or pipx run starts in the command without an exact version.
 # The package is the first argument that does not start with `-`, or the value of
 # `--from` (uvx), `--spec` (pipx), `--package` or `-p` (npx). The value of an option
-# that takes one (`--registry`, `--index-url`…) is skipped. A local path is not a
+# that takes one (`--registry`, `--index-url`…) is skipped. The word after an option the script
+# does not know is a value when an exact version follows it, and otherwise is printed
+# as `an argument`, never as itself (a token prefix is still hidden by `masque`).
+# A local path is not a
 # package. A word with `://` is never a package and is never printed: it can hold
 # a token. The command is split on spaces and on `;`, `&`, `|`, `(` and `)`;
 # quotes are dropped.
 paquets_non_epingles() {
-  local texte=$1 mot precedent="" lanceur=0 paquet=""
+  local texte=$1 mot precedent="" lanceur=0 paquet="" ambigu="" flou=0 p
   local -a mots
   texte="${texte//[\"\']/}"
   read -ra mots <<<"${texte//[;&|()]/ ; }"
@@ -293,10 +296,33 @@ paquets_non_epingles() {
       # A URL: the value of an option is consumed, a URL package is not checked.
       case $lanceur in
         3) lanceur=1 ;;
-        1 | 2) lanceur=0 ;;
+        1 | 2 | 5) lanceur=0 ;;
+        4) lanceur=1 ;;
       esac
+      if ((lanceur == 0)) && [[ -n $ambigu ]]; then
+        paquet=$ambigu flou=1 ambigu=""
+      fi
     elif [[ $mot == ";" ]]; then
+      if ((lanceur == 5)); then
+        paquet=$ambigu flou=1 ambigu=""
+      fi
       lanceur=0
+    elif ((lanceur == 4)); then
+      # The word after an unknown option: its value, or the package. The next
+      # word tells: an exact version after it makes this one a value, unless it holds
+      # a token prefix, which is always reported (masked).
+      if [[ $mot != -* ]]; then
+        ambigu=$mot
+        lanceur=5
+      fi
+    elif ((lanceur == 5)); then
+      if [[ $mot != -* ]] && version_epinglee "$mot" && [[ $(masque "$ambigu") == "$ambigu" ]]; then
+        lanceur=0
+        ambigu=""
+      else
+        paquet=$ambigu flou=1 ambigu=""
+        lanceur=0
+      fi
     elif ((lanceur == 2)); then
       paquet=$mot
       lanceur=0
@@ -310,7 +336,12 @@ paquets_non_epingles() {
         --registry | --cache | --userconfig | --prefix | --python | \
           --index | --index-url | --default-index | --extra-index-url | --find-links | -f | \
           --with | --with-requirements | --pip-args | --python-preference | --cache-dir | --config-file) lanceur=3 ;;
-        -*) ;;
+        -y | --yes | -q | --quiet | --silent | --no-install | --prefer-offline | --prefer-online | \
+          --offline | --no-cache | --refresh | --upgrade | -U | --reinstall | --isolated | \
+          --no-config | --no-progress | --native-tls | --locked | --frozen | --fresh | -v | --verbose) ;;
+        -w) lanceur=3 ;;
+        # An unknown option may or may not take a value: state 4 decides.
+        -*) lanceur=4 ;;
         *)
           paquet=$mot
           lanceur=0
@@ -324,9 +355,20 @@ paquets_non_epingles() {
     if [[ -n $paquet ]]; then
       case "$paquet" in
         . | .. | ./* | ../* | /* | ~* | [A-Za-z]:*) ;;
-        *) version_epinglee "$paquet" || printf '%s\n' "$paquet" ;;
+        *)
+          if ((flou)); then
+            # Found after an unknown option, so possibly an option's value: it is
+            # never printed, unless a token prefix makes masque replace it.
+            for p in $prefixes_jeton; do
+              [[ $paquet == *"$p"* ]] && { printf '%s\n' "$paquet"; paquet=""; break; }
+            done
+            [[ -n $paquet ]] && printf 'an argument\n'
+          else
+            version_epinglee "$paquet" || printf '%s\n' "$paquet"
+          fi
+          ;;
       esac
-      paquet=""
+      paquet="" flou=0
     fi
     precedent=$mot
   done

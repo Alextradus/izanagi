@@ -1820,6 +1820,19 @@ agent_un "$m mcpServers.x.env runs evil without a pinned version: pin an exact v
 serveur npx '"--foo", "ghp_SECRETVALUE4", "pkg@1.0.0"'
 agent_un "$m mcpServers.s runs a value starting with ghp_ without a pinned version: pin an exact version"
 grep -qF 'SECRETVALUE' <<<"$sortie" && echoue "doctor agent: a token after an unknown option is printed: $sortie"
+# The word after an unknown option may be its value: it is never printed, and an
+# exact version right after it makes it a value, not a gap.
+serveur npx '"--node-options", "MYSECRET123", "pkg@1.0.0"'
+agent_aucun 'npx --node-options <value> pkg@1.0.0'
+grep -qF 'MYSECRET123' <<<"$sortie" && echoue "doctor agent: the value of an unknown option is printed: $sortie"
+serveur npx '"--//registry.npmjs.org/:_authToken", "npm_xxx", "pkg@1.0.0"'
+agent_aucun 'npx --//registry.npmjs.org/:_authToken <value> pkg@1.0.0'
+grep -qF 'npm_xxx' <<<"$sortie" && echoue "doctor agent: the value of an npm option is printed: $sortie"
+serveur npx '"--node-options", "MYSECRET123", "pkg"'
+agent_un "$m mcpServers.s runs an argument without a pinned version: pin an exact version"
+grep -qF 'MYSECRET123' <<<"$sortie" && echoue "doctor agent: the value of an unknown option is printed: $sortie"
+serveur uvx '"-w", "dep", "tool==1.0.0"'
+agent_aucun 'uvx -w dep tool==1.0.0'
 serveur npx '"-c", "echo ghp_SECRETVALUE5"'
 agent_aucun 'npx -c <string>'
 grep -qF 'SECRETVALUE' <<<"$sortie" && echoue "doctor agent: a token of npx -c is printed: $sortie"

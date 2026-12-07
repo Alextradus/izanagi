@@ -1,6 +1,6 @@
 ---
 name: doctor
-description: Check the machine and the Izanagi framework of a project (tools, Playwright browsers, mutation tools, hooks, settings, framework version, verification contract, audit folder and security domains, CVE thresholds and Dependabot alerts, consistency of the state with git) and propose the fix of each gap. Run it when a flow behaves unexpectedly or after changing machines.
+description: Check the machine, the agent configuration (project and user files) and, in an Izanagi project, the framework (tools, Playwright browsers, mutation tools, hooks, settings, framework version, verification contract, audit folder and security domains, CVE thresholds and Dependabot alerts, consistency of the state with git) and propose the fix of each gap. Runs in any git repository. Run it when a flow behaves unexpectedly or after changing machines.
 ---
 
 # Doctor
@@ -23,7 +23,7 @@ Outside an Izanagi project, skip the checks of section 2 that read `CLAUDE.md` (
 
 ## 2. Add what the script does not see
 
-**Plugin hooks.** The script checks the setting of the `hook_push`, `hook_verification` and `hook_destructive` keys, not the loading of the hooks by Claude Code. Tell the user that `/hooks` lists the loaded hooks, and that they should see `session-start.sh`, `guard-push.sh`, `guard-destructive.sh` and `verify-implementer.sh` there.
+**Plugin hooks.** Outside an Izanagi project, skip this paragraph: the `hook_*` keys do not exist there. In a project, the script checks the setting of the `hook_push`, `hook_verification` and `hook_destructive` keys, not the loading of the hooks by Claude Code. Tell the user that `/hooks` lists the loaded hooks, and that they should see `session-start.sh`, `guard-push.sh`, `guard-destructive.sh` and `verify-implementer.sh` there.
 
 **Duplicate skills.** Look at your list of skills. A skill from another plugin that has the role of an Izanagi skill is a duplicate: `superpowers:brainstorming`, `superpowers:writing-plans`, `superpowers:subagent-driven-development`, `superpowers:test-driven-development`, `superpowers:systematic-debugging`, `mattpocock-skills:grilling`, `mattpocock-skills:tdd`, `mattpocock-skills:code-review`, `mattpocock-skills:diagnosing-bugs`, `mattpocock-skills:domain-modeling`. Report those you see, one line each. The project's `CLAUDE.md` already says the `izanagi:*` skills take precedence, so a duplicate is not a failure. If Superpowers is active, say that its startup hook pushes its own skills at each session, and that the user can disable it for this project.
 

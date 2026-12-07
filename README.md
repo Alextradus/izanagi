@@ -127,7 +127,7 @@ An agent forgets between sessions, grades its own work generously and follows an
 | `/izanagi:review [<pull request number> or <base>]` | reviews a branch or a pull request with the convergent review, in any git repository. For a pull request you cannot push to, it only reports findings |
 | `/izanagi:doctor` | checks the machine and, in any git repository, the agent configuration (permissions, hooks, MCP servers, tokens in tracked files). In an Izanagi project, it also checks the framework (in `group`, also `gh` and the write access), and it suggests a fix for each gap |
 
-The flows also use eight internal skills (spec, glossary, plan, task loop, TDD, review, diagnosis, merge conflicts) and seven subagents (an implementer, three read-only reviewers, a security hunter, a security verifier, a diagnostician). [Flows](docs/guide/flows.md#internal-skills-and-subagents) describes them.
+The flows also use seven internal skills (spec, glossary, plan, task loop, TDD, diagnosis, merge conflicts) and seven subagents (an implementer, three read-only reviewers, a security hunter, a security verifier, a diagnostician). [Flows](docs/guide/flows.md#internal-skills-and-subagents) describes them.
 
 ## Documentation
 

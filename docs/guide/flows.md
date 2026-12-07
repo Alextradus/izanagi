@@ -241,7 +241,7 @@ The closing of a milestone runs `retro`. `task` and `fix` ask you "a lesson to k
 
 ## Internal skills and subagents
 
-The flows load eight skills of the plugin, absent from the command menu:
+The flows load seven skills of the plugin, absent from the command menu:
 
 | Skill | Role |
 |---|---|
@@ -250,7 +250,6 @@ The flows load eight skills of the plugin, absent from the command menu:
 | `planning` | writes the plan in tasks and slices, with the risk and the dependencies of each slice |
 | `task-loop` | runs the tasks of a slice and keeps the slice's journal |
 | `tdd` | sets the test rules, the layers and the double loop |
-| `review` | drives the convergent review |
 | `diagnosing` | looks for the cause of a bug |
 | `merge-conflicts` | resolves a merge or rebase conflict |
 
