@@ -29,7 +29,7 @@ champ() {
 }
 
 skills=(grilling domain-modeling brainstorming planning tdd task-loop review diagnosing merge-conflicts milestone init upgrade status doctor task fix retro contribute audit)
-commandes=" init milestone grilling upgrade status doctor task fix retro contribute audit "
+commandes=" init milestone grilling upgrade status doctor task fix retro contribute audit review "
 
 for s in "${skills[@]}"; do
   f="skills/$s/SKILL.md"
@@ -387,6 +387,19 @@ grep -qF 'enabledPlugins' skills/upgrade/SKILL.md || echoue "skills/upgrade does
 for mot in 'plugin declared' 'gh write access' '`team`'; do
   grep -qF -- "$mot" skills/doctor/SKILL.md || echoue "skills/doctor does not name \"$mot\""
 done
+
+# 0.14: `review` is a public command that the flows still start through the Skill tool.
+grep -qF 'argument-hint:' skills/review/SKILL.md || echoue "skills/review has no argument-hint"
+[[ -z $(champ skills/review/SKILL.md disable-model-invocation) ]] || echoue "skills/review carries disable-model-invocation: the flows could not start it"
+[[ $(champ skills/review/SKILL.md description) == *'/izanagi:review'* ]] || echoue "skills/review: the description does not name /izanagi:review"
+for s in task fix milestone task-loop; do
+  grep -qF 'izanagi:review' "skills/$s/SKILL.md" || echoue "skills/$s does not start izanagi:review"
+done
+for mot in 'gh pr checkout' 'refs/remotes/origin/HEAD' 'made only of digits' 'what the change is meant to do' 'propose the `normal` level' 'skills/audit/SKILL.md' '`supply-chain`' 'without fix rounds' '/izanagi:init'; do
+  grep -qF -- "$mot" skills/review/SKILL.md || echoue "skills/review does not name \"$mot\""
+done
+grep -qF '/izanagi:init' skills/audit/SKILL.md || echoue "skills/audit does not end with the line on /izanagi:init"
+grep -qF 'same review as `/izanagi:review`' skills/milestone/SKILL.md || echoue "skills/milestone: convergent does not start the same review as /izanagi:review"
 
 # Each `izanagi:<name>` reference names a skill or a subagent of the plugin.
 while IFS= read -r nom; do

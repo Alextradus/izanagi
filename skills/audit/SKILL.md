@@ -121,3 +121,5 @@ When the script refuses (not an administrator, no GitHub remote, `gh` failing), 
 For each confirmed finding, propose `/izanagi:fix` at the `high` level, with the record as the description of the bug. Inside a milestone, the fix goes through section 8 of `izanagi:milestone`, test feedback, as broken behaviour. On a public repository, the fix's branch name, commits and PR describe the change without the attack, and cite the advisory once it exists.
 
 End: the report is written, `audit.sh check` passes, and each confirmed finding has been proposed for publication and for a fix.
+
+In a repository without `.izanagi/config.env`, end your last message with one line on what `/izanagi:init` would add: the project's rules for the Standards reviewer, the verification, the sensitive paths that raise the risk level, and the journal the retrospective reads. An Izanagi project does not get this line, even when part of its framework is missing: `doctor` reports that.
