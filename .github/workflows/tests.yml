@@ -43,7 +43,8 @@ jobs:
           echo "$s  $RUNNER_TEMP/$f" | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/gitleaks"
           case "$f" in
-            *.zip) unzip -q -o "$RUNNER_TEMP/$f" -d "$RUNNER_TEMP/gitleaks" ;;
+            # The Windows image no longer ships unzip in Git Bash; 7-Zip is part of it.
+            *.zip) 7z x -y -o"$RUNNER_TEMP/gitleaks" "$RUNNER_TEMP/$f" >/dev/null ;;
             *) tar -xzf "$RUNNER_TEMP/$f" -C "$RUNNER_TEMP/gitleaks" ;;
           esac
           echo "$RUNNER_TEMP/gitleaks" >>"$GITHUB_PATH"
