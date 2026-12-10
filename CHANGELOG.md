@@ -4,6 +4,18 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and t
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-10
+
+1.0 meets the criterion of `docs/specs/2026-11-26-izanagi-1.0-criterion.md`. A reference project on the Rust stack ran a full milestone, a `task`, a `fix` and a first release whose deliverable ran on a system without the toolchain. The fifteen required reception issues are closed, as are the four frictions of the reference milestone (#49 to #52) and the validation of the decisions taken without agreement (#13). The upgrade from 0.14.0 has no migration script: `/izanagi:upgrade` writes the version.
+
+### Changed
+
+- The harness spec records that decisions 38, 40 and 41 are validated, with their names since 0.10: the `risk`, `issue` and `fix` keys of `state.env`, the `sensitive_paths` key of `config.env`, and the `start`, `work`, `review`, `test`, `closing` and `diagnosis` phases. Decisions 260 to 263 record what the 0.5 code did beyond its plan: `fix` can be started by `milestone`, a milestone fix keeps its round and level in the milestone journal, `fix` proposes the risk level after the diagnosis, and a given-up `task` or `fix` leaves neither state nor branch (#13).
+
+### Fixed
+
+- The plugin's CI extracts gitleaks with 7-Zip on Windows. The `windows-latest` image no longer has `unzip` in Git Bash, so the job stopped before the first suite (#149).
+
 ## [0.14.0] - 2026-12-07
 
 0.14 lets you try Izanagi on a repository that has no framework. `/izanagi:review`, `/izanagi:audit` and `/izanagi:doctor` run in any git repository, and a CI runs the plugin's own suites on Linux and Windows. The upgrade from 0.13.x has no migration script: `/izanagi:upgrade` writes the version.

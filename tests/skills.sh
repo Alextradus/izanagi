@@ -733,6 +733,9 @@ grep -qF '| `/izanagi:review' README.md || echoue "README: no /izanagi:review ro
 grep -E '^\| `/izanagi:doctor`' README.md | grep -qF 'any git repository' || echoue "README: the doctor row does not say any git repository"
 grep -qE '^\| 0\.14 \|' README.md || echoue "README: the roadmap has no 0.14 row"
 grep -qF '### Next: 0.14' README.md && echoue "README: 0.14 is still under Next"
+# 1.0, decision 148: the roadmap says the criterion is met.
+grep -qE '^\| 1\.0 \|' README.md || echoue "README: the roadmap has no 1.0 row"
+grep -qF 'One condition is left' README.md && echoue "README: 1.0 still has a condition left"
 grep -qF '## Trying Izanagi without init' docs/guide/getting-started.md || echoue "getting-started: no section 'Trying Izanagi without init'"
 grep -qF '/izanagi:review' docs/guide/flows.md || echoue "flows: no /izanagi:review"
 for mot in '`warn`' 'bypassPermissions' 'Agent configuration'; do
@@ -740,8 +743,10 @@ for mot in '`warn`' 'bypassPermissions' 'Agent configuration'; do
 done
 grep -qF '## [0.14.0]' CHANGELOG.md || echoue "CHANGELOG: no 0.14.0 section"
 for f in .claude-plugin/plugin.json .claude-plugin/marketplace.json; do
-  grep -qF '"version": "0.14.0"' "$f" || echoue "$f is not at 0.14.0"
+  grep -qF '"version": "1.0.0"' "$f" || echoue "$f is not at 1.0.0"
 done
 [[ ! -e scripts/migrations/0.14.0.sh ]] || echoue "0.14.0 has no migration script"
+grep -qF '## [1.0.0]' CHANGELOG.md || echoue "CHANGELOG: no 1.0.0 section"
+[[ ! -e scripts/migrations/1.0.0.sh ]] || echoue "1.0.0 has no migration script"
 
 echo "skills.sh: all cases pass"
