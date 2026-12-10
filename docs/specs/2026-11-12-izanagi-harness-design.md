@@ -120,6 +120,21 @@ These decisions clarify or correct earlier decisions, which stay written as they
 141. The milestone review takes the highest level of its slices and of its fixes, with `normal` at least. It looks for the gaps with the spec over the whole milestone: a milestone whose slices were all at the low level keeps the Spec reviewer (clarifies decision 26).
 142. At the low level, an Important finding in the single round raises the kept level to `normal`. The review continues with the Standards and Spec reviewers and the limit of three rounds, the first one included. In round 2, the Spec reviewer reads the whole diff, which it has not seen yet. The calling phase then applies the normal level, manual test included (replaces decision 39 on this point). Before, the fix went out without a review or a manual test.
 
+### Decisions validated on 2026-12-10, for 1.0
+
+The model took decisions 38, 40 and 41 while writing the 0.5 plan, and 0.5.0 applied them before anyone validated them (#13). The user validated all three on 2026-12-10, as the code applies them. Since 0.10, the code uses English names:
+
+- the `state.env` keys of decision 38 are `risk` (`low`, `normal` or `high`), `issue` and `fix`;
+- the `config.env` key of decision 40 is `sensitive_paths`;
+- the phases of decision 41 are `start`, `work`, `review`, `test` and `closing` for a `task`, and a `fix` outside a milestone starts with `diagnosis`.
+
+The four decisions below record what the 0.5 code did beyond its plan (#7). The user validated them on the same day.
+
+260. `fix` does not carry `disable-model-invocation`. That field would stop `milestone` from starting `fix` for test feedback. The skill's description tells the model to start it only when the user asks with `/izanagi:fix` or from `milestone`, and never just because a bug is mentioned.
+261. A milestone fix does not write its review round or its level into `state.env`, which belongs to the milestone (decision 42). `review` notes them in the milestone journal, so `status` does not show them.
+262. `fix` proposes the risk level after the diagnosis, not at the start: the cause helps choose the level, and the diagnosis runs without one (clarifies decision 26 for `fix`).
+263. When the user gives up a `task` or a `fix`, the flow leaves neither state nor branch. It clears the state (for a milestone fix, it removes only the `fix` key), closes the PR if one exists and deletes the branch, locally and on the remote. The issue stays open unless the user asks to close it.
+
 ## Out of scope
 
 - A project's release and deployment. The release stays in `jalon`'s closing.
