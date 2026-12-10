@@ -138,6 +138,10 @@ On Windows, when `linux` is a target system, `check.sh` copies the working tree 
 - `/izanagi:doctor` checks the machine, the agent configuration and the framework: tools, hooks, settings, framework version, verification contract, consistency of the state with git, the `team` key, the plugin declaration, the audit folder and the security domains, the CVE thresholds and the Dependabot alerts, the command of each server of `.mcp.json` and, in `group`, the write access to the repository. In a game, it also checks Git LFS, each tool of `harness.md` and its version, and the Godot version of each Godot component. On Windows with `linux` as a target, it checks each tool of `check.sh` in WSL too, and gives the install command. It suggests a fix for each gap.
 - `/izanagi:status` lists the open flows, from the `milestone/*`, `task/*` and `fix/*` branches, with the phase, slice and review round of each. In `group`, it adds the slice issues of each milestone. It ends with the count of blocking and watched CVE alerts.
 
+### Moving to 1.0
+
+1.0 has no migration. `/izanagi:upgrade` finds no script above the framework's version, writes `1.0.0` in `izanagi_version` of `.izanagi/config.env` and commits. Nothing changes in the flows: 1.0 records that the criterion is met.
+
 ### Moving to 0.14
 
 0.14 has no migration. `/izanagi:upgrade` finds no script above the framework's version, writes `0.14.0` in `izanagi_version` of `.izanagi/config.env` and commits. `doctor` now also reads the agent configuration ([Guardrails](guardrails.md#agent-configuration)), and `/izanagi:review` is a command of its own, which `/izanagi:milestone convergent` also starts.

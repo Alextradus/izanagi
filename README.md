@@ -163,6 +163,7 @@ The decisions behind each behaviour are in `docs/specs/`, and the plans of each 
 | 0.13 | the `game` type: the GDD, engine and tool sheets, a full Godot stack, the asset export, Git LFS and MCP servers |
 | 0.13.1 | the fixes found by the reception of 0.13 on two games |
 | 0.14 | `/izanagi:review` on any branch or pull request, `/izanagi:doctor` in any git repository with the agent configuration checks, and a CI for the plugin's own suites on Linux and Windows |
+| 1.0 | the 1.0 criterion met on a Rust reference project, and the validation of the decisions taken without agreement |
 
 Each version has its spec in `docs/specs/` and its plan in `docs/plans/`. [CHANGELOG.md](CHANGELOG.md) lists every change.
 
@@ -170,7 +171,7 @@ Each version has its spec in `docs/specs/` and its plan in `docs/plans/`. [CHANG
 
 1.0 is the version where the plugin takes a project from its framing to a published, delivered release. Its criterion is in [`docs/specs/2026-11-26-izanagi-1.0-criterion.md`](docs/specs/2026-11-26-izanagi-1.0-criterion.md): a real reference project on the Rust stack has run a full milestone, a `task`, a `fix` and a first release whose deliverable ran on a system without the toolchain.
 
-The fifteen required reception issues are closed, and so are #49 to #52. One condition is left: #13, the validation of decisions D38, D40 and D41.
+1.0.0 meets it. The fifteen required reception issues are closed, as are #49 to #52 and #13, the validation of decisions 38, 40 and 41.
 
 ### After 1.0
 
